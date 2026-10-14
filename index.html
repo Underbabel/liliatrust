@@ -58,7 +58,8 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
   <div class="box">
     <h2>Connexion LiliaTrust</h2>
     <p class="mut">Accès sécurisé plateforme</p><br>
-    <form id="login-form" onsubmit="event.preventDefault(); window.handleLogin();" style="display:grid;gap:10px;">
+    <!-- Clean form without inline onsubmit attributes -->
+    <form id="login-form" style="display:grid;gap:10px;">
       <label>Email professionnel</label>
       <input id="login-email" type="email" placeholder="nom@liliatrust.com" required>
       <label>Mot de passe</label>
@@ -103,48 +104,37 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 <div id="toast" role="status"></div>
 
 <script>
-// --- TOP-LEVEL PRIORITY LOGIN FUNCTION ---
-window.handleLogin = async function() {
-  const emailField = document.getElementById('login-email');
-  const passField = document.getElementById('login-pass');
-  
-  if(!emailField || !passField) return;
-  const email = emailField.value.toLowerCase().trim();
-  const password = passField.value.trim();
-
-  if (!email || !password) {
-    window.toast('Veuillez remplir l\'email et le mot de passe.');
-    return;
-  }
-
-  let foundUser = D.users.find(u => u.email.toLowerCase() === email);
-
-  if (!foundUser) {
-    if(email.includes('admin') || email.includes('karim') || email.includes('yassin')) {
-      foundUser = { name: 'Yassine Khaiar', email, phone: '0661122334', adresse: 'Casablanca', role: 'ADMIN' };
-    } else if(email.includes('partner') || email.includes('mehdi')) {
-      foundUser = { name: 'Mehdi Benjelloun', email, phone: '0662334455', adresse: 'Rabat', role: 'PARTNER' };
-    } else {
-      foundUser = { name: 'Agent', email, phone: '0663445566', adresse: 'Marrakech', role: 'AGENT' };
-    }
-    D.users.push(foundUser);
-    savePersistence();
-  }
-
-  window.currentUser = foundUser;
-  window.toast('✅ Connexion réussie : ' + window.currentUser.role);
-  
-  document.getElementById('auth-screen').style.display = 'none';
-  document.getElementById('app').classList.add('on');
-  document.getElementById('sidebar-role-badge').textContent = window.currentUser.role;
-  window.log('Connexion réussie (' + window.currentUser.role + ')');
-
-  const nav = document.getElementById('nav');
-  nav.innerHTML = `<div class="brand-container"><b>LiliaTrust</b><div class="role-badge">${window.currentUser.role}</div></div>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
-  window.go('dash');
-};
-
 window.supabaseClient = null;
 try {
   const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9
+  const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koejcp-AeA_hN1XWun6';
+  window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} catch(e) {
+  console.warn('Supabase offline mode active');
+}
+
+window.currentUser = null;
+window.stats = { cheq: 0, kyc: 0 };
+
+const savedUsers = localStorage.getItem('liliatrust_users');
+const savedAudit = localStorage.getItem('liliatrust_audit');
+
+window.D = {
+  users: savedUsers ? JSON.parse(savedUsers) : [
+    { name: 'Yassine Khaiar', email: 'yassin.khaiar@liliatrust.com', phone: '0661122334', adresse: 'Casablanca, Maroc', role: 'ADMIN' },
+    { name: 'Mehdi Benjelloun', email: 'partner@liliatrust.com', phone: '0662334455', adresse: 'Rabat, Maroc', role: 'PARTNER' },
+    { name: 'Sara El Amrani', email: 'agent@liliatrust.com', phone: '0663445566', adresse: 'Marrakech, Maroc', role: 'AGENT' }
+  ],
+  clients: [
+    {
+      id: 1, nom: 'Zitoun Distribution SARL', typeEnt: 'entreprise', rcCne: '184223', ice: '002301100000041', 
+      phone1: '0522000001', phone2: '0522000009', email: 'contact@zitoundist.ma', adresse: 'Quartier Industriel Ain Sebaâ, Casablanca',
+      rib: '011780000012340000123456',
+      inc: [
+        { id: 'INC-2026-0001', cat: 'Chèques', type: 'Chèque rejeté', mTot: 48000, mPaye: 0, mRest: 48000, d: '2026-06-14 10:30', retard: 4, workflow: 'En cours de vérification', declarantName: 'Mehdi Benjelloun', declarantEmail: 'partner@liliatrust.com' }
+      ]
+    }
+  ],
+  ompic:[
+    {ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible'}
+  ],
