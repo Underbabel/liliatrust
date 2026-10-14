@@ -33,7 +33,8 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 .f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.f > div{min-width:0}.f label{display:block;font-size:.85rem;color:var(--mut);line-height:1.4;margin-bottom:4px}.f select,.f input,.f textarea{min-width:0;max-width:100%;}select{white-space:normal;min-width:0}.tabs{flex-wrap:wrap}.tab-cheque{background:linear-gradient(135deg,#7f1d1d 0%,#dc2626 55%,#f87171 100%);color:#fff;border:0}.cheque-panel{border-top:4px solid #dc2626!important}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:600}
-.g{background:#dff3e6;color:#14603a}.o{background:#fbecd0;color:#7d4c00}.r{background:#f8dcd9;color:#8a2119}
+.g{background:#dff3e6;color:#14603a}.o{background:#fbecd0;color:#7d4c00}.r{background:#f8dcd9;color:#8a2119}.n{background:#e6eaed;color:#3d4a56}.b{background:#dbeaf8;color:#15477a}
+.wf-select{width:auto;min-width:200px;font-weight:600}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:.8rem;color:var(--mut)}
 .bar{display:flex;align-items:center;gap:8px;margin:6px 0}.bar i{display:block;height:14px;background:var(--ac);border-radius:4px}
 .note{font-size:.85rem;color:var(--mut);margin-top:8px}
@@ -214,7 +215,7 @@ window.D = {
       phone1: '0522000001', phone2: '0522000009', email: 'contact@zitoundist.ma', adresse: 'Quartier Industriel Ain Sebaâ, Casablanca',
       rib: '011780000012340000123456',
       inc: [
-        { id: 'INC-2026-0001', cat: 'Chèques', type: 'Chèque rejeté', mTot: 48000, mPaye: 0, mRest: 48000, d: '2026-06-14 10:30', retard: 4, workflow: 'En cours de vérification', declarantName: 'Mehdi Benjelloun', declarantEmail: 'partner@liliatrust.com' }
+        { id: 'INC-2026-0001', cat: 'Chèques', type: 'Chèque rejeté', mTot: 48000, mPaye: 0, mRest: 48000, d: '2026-06-14 10:30', retard: 4, workflow: 'En vérification', hist: [{ h: '2026-06-14 10:30', u: 'Mehdi Benjelloun', to: 'Soumis' }, { h: '2026-06-14 11:00', u: 'Système', from: 'Soumis', to: 'En vérification' }], declarantName: 'Mehdi Benjelloun', declarantEmail: 'partner@liliatrust.com' }
       ]
     }
   ],
@@ -354,6 +355,42 @@ window.closeModal = function() {
 };
 
 const sum = () => D.clients.flatMap(c => c.inc);
+
+// --- INCIDENT WORKFLOW (status) ---
+// Only ADMIN can change it (UI check; enforce server-side once incidents live in Supabase).
+window.WF = [
+  { v: 'Soumis',          cls: 'n' },
+  { v: 'En vérification', cls: 'b' },
+  { v: 'Confirmé',        cls: 'r' },
+  { v: 'Régularisé',      cls: 'g' },
+  { v: 'Rejeté',          cls: 'o' }
+];
+window.wfBadge = w => { const x = window.WF.find(s => s.v === w) || window.WF[0]; return `<span class="badge ${x.cls}">${x.v}</span>`; };
+window.nowStr = () => new Date().toLocaleString('fr-FR');
+// Map legacy free-text values onto the fixed steps
+window.normWf = function(inc) {
+  if (!window.WF.some(s => s.v === inc.workflow)) {
+    const w = String(inc.workflow || '').toLowerCase();
+    inc.workflow = w.includes('vérif') || w.includes('verif') || w.includes('vigilance') ? 'En vérification' : 'Soumis';
+  }
+  if (!Array.isArray(inc.hist)) inc.hist = [{ h: inc.d || window.nowStr(), u: inc.declarantName || 'Système', to: inc.workflow }];
+};
+D.clients.forEach(c => c.inc.forEach(window.normWf));
+window._wfFilter = '';
+window.setWfFilter = function(v) { window._wfFilter = v; window.renderIncList(); };
+
+window.setWorkflow = function(index, value) {
+  if (!window.currentUser || window.currentUser.role !== 'ADMIN') { window.toast('Seul un administrateur peut modifier le workflow.'); return; }
+  const inc = sum()[index];
+  if (!inc || !window.WF.some(s => s.v === value)) return;
+  const from = inc.workflow;
+  if (from === value) return;
+  inc.workflow = value;
+  inc.hist.push({ h: window.nowStr(), u: currentUser.name, from, to: value });
+  window.log(`Workflow ${inc.id} : ${from} → ${value}`);
+  window.toast('Workflow mis à jour : ' + value);
+  window.viewIncidentDetail(index);
+};
 function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
 
 window.V = {
@@ -374,6 +411,7 @@ window.V = {
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
       <div class="card"><h3>⚡️ Répartition par Catégorie</h3>${bars(allIncidents.reduce((acc, x) => { acc[x.cat || 'Autre'] = (acc[x.cat || 'Autre'] || 0) + 1; return acc; }, {}))}</div>
       <div class="card"><h3>⚡️ Indicateur de Risque Global</h3>${bars({'Aucun incident':D.clients.filter(c=>!c.inc.length).length,'Attention':D.clients.filter(c=>c.inc.length==1).length,'Incidents déclarés':D.clients.filter(c=>c.inc.length>1).length})}</div>
+      <div class="card"><h3>⚡️ Incidents par Workflow</h3>${bars(window.WF.reduce((acc, s) => { acc[s.v] = allIncidents.filter(x => x.workflow === s.v).length; return acc; }, {}))}</div>
     </div><br>
     <div class="card">
       <h3>📖 Annuaire des Partenaires & Déclarants Réseau</h3>
@@ -512,9 +550,17 @@ window.renderIncList = function() {
   const container = document.getElementById('inc-container');
   if(!container) return;
   const allInc = sum();
+  const shown = allInc.map((inc, i) => ({ inc, i })).filter(o => !window._wfFilter || o.inc.workflow === window._wfFilter);
   container.innerHTML = `
     <div class="card tw">
-      <h3>Déclarations Réseau Globales (${allInc.length})</h3>
+      <h3>Déclarations Réseau Globales (${shown.length}${shown.length !== allInc.length ? ' / ' + allInc.length : ''})</h3>
+      <div style="margin:8px 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="mut">Filtrer par workflow :</span>
+        <select class="wf-select" onchange="window.setWfFilter(this.value)">
+          <option value="">Tous les statuts</option>
+          ${window.WF.map(s => `<option value="${s.v}"${s.v === window._wfFilter ? ' selected' : ''}>${s.v}</option>`).join('')}
+        </select>
+      </div>
       <table>
         <tr>
           <th>Réf Incident</th>
@@ -525,7 +571,7 @@ window.renderIncList = function() {
           <th>Workflow</th>
           <th>Actions</th>
         </tr>
-        ${allInc.map((inc, i) => `
+        ${shown.map(({ inc, i }) => `
           <tr>
             <td><b>${inc.id || 'INC-2026-00' + (i+1)}</b></td>
             <td>${inc.clientNom || 'Client'}</td>
@@ -537,7 +583,7 @@ window.renderIncList = function() {
                 <b>${inc.declarantName || currentUser.name}</b>
               </a>
             </td> 
-          <td><span class="badge g">${inc.workflow || 'Soumis'}</span></td>
+          <td>${window.wfBadge(inc.workflow)}</td>
             <td><button class="sec" onclick="window.viewIncidentDetail(${i})">Consulter</button></td>
           </tr>
         `).join('') || '<tr><td colspan="7">Aucun incident déclaré.</td></tr>'}
@@ -630,7 +676,8 @@ window.submitIncidentDeclaration = function() {
     desc: document.getElementById('inc-desc').value,
     d: document.getElementById('inc-date').value,
     status: 'soumis',
-    workflow: 'Soumis au réseau',
+    workflow: 'Soumis',
+    hist: [{ h: window.nowStr(), u: currentUser.name, to: 'Soumis' }],
     declarantName: currentUser.name,
     declarantEmail: currentUser.email
   };
@@ -664,7 +711,19 @@ window.viewIncidentDetail = function(index) {
         <div><span class="mut">Montant restant :</span><br><b style="color:var(--ko)">${window.mad(inc.mRest)}</b></div>
         <div><span class="mut">Retard :</span><br><b style="color:var(--wa)">${inc.retard} jours</b></div>
         <div style="grid-column: 1 / -1;"><span class="mut">Description :</span><br><b>${inc.desc || 'Aucune description'}</b></div>
+        <div style="grid-column: 1 / -1;">
+          <span class="mut">Workflow :</span><br>
+          ${currentUser.role === 'ADMIN'
+            ? `<select class="wf-select" onchange="window.setWorkflow(${index}, this.value)">${window.WF.map(s => `<option${s.v === inc.workflow ? ' selected' : ''}>${s.v}</option>`).join('')}</select>`
+            : window.wfBadge(inc.workflow)}
+          ${currentUser.role !== 'ADMIN' ? '<div class="note">Seul un administrateur peut modifier le workflow.</div>' : ''}
+        </div>
       </div>
+      <h4 style="margin:16px 0 6px">Historique du workflow</h4>
+      <div class="tw"><table>
+        <tr><th>Date</th><th>Utilisateur</th><th>Changement</th></tr>
+        ${(inc.hist || []).slice().reverse().map(x => `<tr><td>${x.h}</td><td>${x.u}</td><td>${x.from ? window.wfBadge(x.from) + ' → ' : ''}${window.wfBadge(x.to)}</td></tr>`).join('')}
+      </table></div>
       <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
       <button class="sec" onclick="window.renderIncList()">← Retour</button>
       <button class="sf" onclick="window.mk('Recouvrement','${inc.clientNom}')">Recouvrement</button>
@@ -794,7 +853,7 @@ window.chk = async function(){
   }
 
   if(r.s === 'r' || r.s === 'o') {
-    targetClient.inc.push({ id: 'INC-2026-00' + (sum().length+1), clientNom: entity, cat: 'Chèques', type: r.t, mTot: +document.getElementById('ca').value || 10000, mPaye: 0, mRest: +document.getElementById('ca').value || 10000, retard: 5, d: new Date().toISOString().slice(0,10), status: 'confirmé', workflow: 'Déclaré par ' + currentUser.name, declarantName: currentUser.name, declarantEmail: currentUser.email });
+    targetClient.inc.push({ id: 'INC-2026-00' + (sum().length+1), clientNom: entity, cat: 'Chèques', type: r.t, mTot: +document.getElementById('ca').value || 10000, mPaye: 0, mRest: +document.getElementById('ca').value || 10000, retard: 5, d: new Date().toISOString().slice(0,10), status: 'confirmé', workflow: 'En vérification', hist: [{ h: window.nowStr(), u: currentUser.name, to: 'En vérification' }], declarantName: currentUser.name, declarantEmail: currentUser.email });
     window.toast('⚠️ Incident réseau déclaré suite au rejet de chèque !');
   }
 
@@ -822,7 +881,7 @@ window.kyc = async function(){
   }
 
   if(!r) {
-    targetClient.inc.push({ id: 'INC-2026-00' + (sum().length+1), clientNom: name, cat: 'Risques liés à la situation du client', type: 'Cessation d\'activité', mTot: 0, mPaye: 0, mRest: 0, retard: 0, d: new Date().toISOString().slice(0,10), status: 'confirmé', workflow: 'Vigilance réseau', declarantName: currentUser.name, declarantEmail: currentUser.email });
+    targetClient.inc.push({ id: 'INC-2026-00' + (sum().length+1), clientNom: name, cat: 'Risques liés à la situation du client', type: 'Cessation d\'activité', mTot: 0, mPaye: 0, mRest: 0, retard: 0, d: new Date().toISOString().slice(0,10), status: 'confirmé', workflow: 'En vérification', hist: [{ h: window.nowStr(), u: currentUser.name, to: 'En vérification' }], declarantName: currentUser.name, declarantEmail: currentUser.email });
     if(rs) rs.innerHTML=`<div class="res r"><b>🔴 Entreprise introuvable / non active</b><br>Converti en incident réseau de vigilance.</div>`;
   } else {
     if(rs) rs.innerHTML=`<div class="res g"><b>🟢 Entreprise trouvée et validée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}</div>`;
@@ -870,7 +929,7 @@ window.fiche = function(id){
               <td>${window.mad(inc.mRest || inc.mTot || 0)}</td>
               <td>${inc.d}</td>
               <td><a href="javascript:void(0)" onclick="window.showPartnerInfo('${inc.declarantEmail || currentUser.email}')"><b>${inc.declarantName || 'Réseau LiliaTrust'}</b></a></td>
-              <td><span class="badge g">${inc.workflow || 'Soumis'}</span></td>
+              <td>${window.wfBadge(inc.workflow)}</td>
             </tr>
           `).join('')}
         </table></div>
