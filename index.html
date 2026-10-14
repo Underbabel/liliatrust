@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sanad – Risque client pour grossistes</title>
+<title>LiliaTrust – Risque client pour grossistes</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f4f3;--card:#fff;--ink:#10243a;--mut:#5d6b78;--line:#dde3e6;--ac:#0e6e75;--sf:#e0a526;--ok:#1f8a4c;--wa:#c77d0a;--ko:#b3372f;box-sizing:border-box}
@@ -43,7 +43,7 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 <!-- Authentication Screen -->
 <div id="auth-screen">
   <div class="box">
-    <h2>Connexion Sanad</h2>
+    <h2>Connexion LiliaTrust</h2>
     <p class="mut">Connectez-vous à votre espace</p><br>
     <div style="display:grid;gap:10px;">
       <label>Email</label>
@@ -58,7 +58,7 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 </div>
 
 <div id="app">
-  <nav id="nav"><b>Sanad</b></nav>
+  <nav id="nav"><b>LiliaTrust</b></nav>
   <main>
     <div class="top">
       <input id="gs" placeholder="Rechercher un client, RC, ICE, CIN, téléphone..." aria-label="Recherche globale">
@@ -71,7 +71,6 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 <div id="toast" role="status"></div>
 
 <script>
-// Explicit Global Declarations to prevent ReferenceError
 window.supabaseClient = null;
 try {
   const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
@@ -147,7 +146,7 @@ window.supabaseLogin = async function() {
   const password = document.getElementById('login-pass').value;
 
   if (!email || !password) {
-    window.toast('Veuillez remplir tous le champs.');
+    window.toast('Veuillez remplir tous les champs.');
     return;
   }
 
@@ -168,7 +167,7 @@ window.supabaseLogin = async function() {
   window.log('Connexion en tant que ' + window.currentUser.role);
 
   const nav = document.getElementById('nav');
-  nav.innerHTML = `<b>Sanad (${window.currentUser.role})</b>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
+  nav.innerHTML = `<b>LiliaTrust (${window.currentUser.role})</b>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
   window.go('dash');
 }
 
