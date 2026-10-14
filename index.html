@@ -52,15 +52,16 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
   <div class="box">
     <h2>Connexion LiliaTrust</h2>
     <p class="mut">Connectez-vous à votre espace</p><br>
-    <div style="display:grid;gap:10px;">
+    <!-- Wrapped in a form element to satisfy browser security standards -->
+    <form id="login-form" onsubmit="event.preventDefault(); window.supabaseLogin();" style="display:grid;gap:10px;">
       <label>Email</label>
-      <input id="login-email" type="email" placeholder="admin@liliatrust.com" value="admin@liliatrust.com">
+      <input id="login-email" type="email" placeholder="admin@liliatrust.com" value="admin@liliatrust.com" required>
       <label>Mot de passe</label>
-      <input id="login-pass" type="password" placeholder="••••••••" value="password123">
+      <input id="login-pass" type="password" placeholder="••••••••" value="password123" required>
       <br>
-      <button type="button" id="login-btn">Se connecter</button>
+      <button type="submit">Se connecter</button>
       <p class="note" style="text-align:center;margin-top:4px;">Astuce rôles : Tapez "admin", "partner" ou "agent" dans l'email.</p>
-    </div>
+    </form>
   </div>
 </div>
 
@@ -98,7 +99,7 @@ window.D = {
   ],
   clients: [
     {
-      id: 1, nom: 'Zitoun Distribution SARL', typeEnt: 'Entreprise', rcCne: '184223', ice: '002301100000041', 
+      id: 1, nom: 'Zitoun Distribution SARL', typeEnt: 'entreprise', rcCne: '184223', ice: '002301100000041', 
       phone1: '0522000001', phone2: '0522000009', email: 'contact@zitoundist.ma', adresse: 'Quartier Industriel Ain Sebaâ, Casablanca',
       rib: '011780000012340000123456',
       inc: [
@@ -163,8 +164,7 @@ window.getNavItems = function() {
   }
 };
 
-// Safe event listener binding instead of inline onclick
-document.getElementById('login-btn').addEventListener('click', async function() {
+window.supabaseLogin = async function() {
   const email = document.getElementById('login-email').value.toLowerCase();
   const password = document.getElementById('login-pass').value;
 
@@ -192,19 +192,19 @@ document.getElementById('login-btn').addEventListener('click', async function() 
   const nav = document.getElementById('nav');
   nav.innerHTML = `<b>LiliaTrust (${window.currentUser.role})</b>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
   window.go('dash');
-});
+}
 
 window.setDemoRole = function(email) {
   if(email.includes('admin') || email.includes('karim')) window.currentUser = { name: 'Karim', email, role: 'ADMIN' };
   else if(email.includes('partner') || email.includes('mehdi')) window.currentUser = { name: 'Mehdi', email, role: 'PARTNER' };
   else window.currentUser = { name: 'Sara', email, role: 'AGENT' };
   window.toast('Connecté en mode : ' + window.currentUser.role);
-};
+}
 
 window.logout = function() {
   document.getElementById('app').classList.remove('on');
   document.getElementById('auth-screen').style.display = 'grid';
-};
+}
 
 window.go = function(p, q) {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
@@ -215,7 +215,7 @@ window.go = function(p, q) {
     if (p == 'clients') window.log('Recherche client : ' + (q || 'tous'));
     if (p == 'inc') window.renderIncList();
   }
-};
+}
 
 const sum = () => D.clients.flatMap(c => c.inc);
 function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
@@ -406,4 +406,17 @@ window.calcRetard = function() {
   const retField = document.getElementById('inc-retard');
   if(!ech || !retField) return;
   const diffTime = new Date() - new Date(ech);
-  const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60
+  const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+  retField.value = diffDays;
+};
+
+window.calcRest = function() {
+  const mTot = +document.getElementById('inc-mtot').value || 0;
+  const mPaye = +document.getElementById('inc-mpaye').value || 0;
+  const mRestField = document.getElementById('inc-mrest');
+  if(mRestField) mRestField.value = Math.max(0, mTot - mPaye);
+};
+
+window.submitIncidentDeclaration = function() {
+  const nom = document.getElementById('inc-nom').value;
+  const rcCne = document.getElementById('inc-rccne').value
