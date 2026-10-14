@@ -457,8 +457,13 @@ window.renderIncList = function() {
             <td>${inc.clientNom || 'Client'}</td>
             <td><small>${inc.cat}</small><br><b>${inc.type}</b></td>
             <td>${window.mad(inc.mRest || inc.mTot || 0)}</td>
-            <td><a href="javascript:void(0)" onclick="window.showPartnerInfo('${inc.declarantEmail \vert{}\vert{} currentUser.email}')"><b>${inc.declarantName || currentUser.name}</b></a></td>
-            <td><span class="badge g">${inc.workflow || 'Soumis'}</span></td>
+            <td>
+              <a href="javascript:void(0)"
+                 onclick="PartnerInfo('${inc.declarantEmail || currentUser.email}')">
+                <b>${inc.declarantName || currentUser.name}</b>
+              </a>
+            </td> 
+          <td><span class="badge g">${inc.workflow || 'Soumis'}</span></td>
             <td><button class="sec" onclick="window.viewIncidentDetail(${i})">Consulter</button></td>
           </tr>
         `).join('') || '<tr><td colspan="7">Aucun incident déclaré.</td></tr>'}
