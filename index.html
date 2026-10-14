@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LiliaTrust – Risque client pour grossistes</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<section id="land">
+  <div class="box">
+    <h1>Vérifiez. Prévenez. Protégez. Recouvrez.</h1>
+    <p>La plateforme B2B de gestion du risque client et des incidents de paiement pour les grossistes marocains.</p>
+    <p class="mut" style="color:#9fb8c2">Version connectée : Supabase Backend & Vercel.</p>
+    <button class="sf" onclick="enter()">Ouvrir l'application</button>
+  </div>
+</section>
+<div id="app">
+  <nav id="nav"><b>Sanad</b></nav>
+  <main>
+    <div class="top">
+      <input id="gs" placeholder="Rechercher un client, RC, ICE, CIN, téléphone..." aria-label="Recherche globale">
+      <button onclick="go('clients',gs.value)">Rechercher</button>
+    </div>
+    <div id="v"></div>
+  </main>
+</div>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
