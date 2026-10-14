@@ -59,7 +59,6 @@ const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let stats = { cheq: 0, kyc: 0 };
 
-// Initialize with immediate local data so UI renders instantly
 let D = {
   me: { nom: 'Karim (Grossiste – Atlas Négoce SARL)', role: 'grossiste' },
   clients: [
@@ -103,22 +102,6 @@ const toast = t => { const e = $('#toast'); e.textContent = t; e.style.display =
 const risk = c => (!c.inc || c.inc.length == 0) ? ['g', 'Aucun incident connu'] : c.inc.length < 2 ? ['o', 'Attention'] : ['r', 'Incidents déclarés'];
 const NAV = [['dash', '🏠 Dashboard'], ['verif', '🔍 Vérification'], ['inc', '⚠️ Incidents'], ['clients', '👥 Clients'], ['Juridique', '⚖️ Juridique'], ['Recouvrement', '💰 Recouvrement'], ['admin', '⚙️ Administration']];
 
-// Render UI immediately
-window.addEventListener('DOMContentLoaded', () => {
-  $('#nav').innerHTML = '<b>Sanad</b>' + NAV.map(n => `<a tabindex=0 data-p="${n[0]}" onclick="go('${n[0]}')">${n[1]}</a>`).join('');
-  logAction('Connexion directe');
-  go('dash');
-});
-
-function go(p, q) {
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
-  $('#v').innerHTML = V[p] ? V[p](q) : V.cases(p);
-  if (p == 'clients') logAction('Recherche client : ' + (q || 'tous'));
-}
-
-const sum = () => D.clients.flatMap(c => c.inc || []);
-const bars = o => { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k, v]) => `<div class="bar"><span style="width:110px" class="mut">${k}</span><i style="width:${v / mx * 60}%"></i><b>${v}</b></div>`).join(''); };
-
 const V = {
   dash() {
     const i = sum(), t = {}; i.forEach(x => t[x.t] = (t[x.t] || 0) + 1); const m = {}; i.forEach(x => { const k = x.d ? x.d.slice(0, 7) : '2026-09'; m[k] = (m[k] || 0) + 1; });
@@ -127,7 +110,7 @@ const V = {
     <div class="card"><h3>Répartition des risques</h3>${bars({ 'Aucun incident': D.clients.filter(c => !c.inc || !c.inc.length).length, 'Attention': D.clients.filter(c => c.inc && c.inc.length == 1).length, 'Incidents déclarés': D.clients.filter(c => c.inc && c.inc.length > 1).length })}</div>`;
   },
   verif() {
-    return `<h2>Vérification</h2><div class="tabs"><button onclick="tab('c')">Chèque</button><button class="sec" onclick="tab('k')">KYC entreprise</button></div><div id="tb"></div>` + (setTimeout(() => tab('c'), ''), '');
+    return `<h2>Vérification</h2><div class="tabs"><button onclick="tab('c')">Chèque</button><button class="sec" onclick="tab('k')">KYC entreprise</button></div><div id="tb"></div>`;
   },
   inc() {
     return `<h2>Déclarer un incident</h2><div class="card"><div class="f">
@@ -208,6 +191,21 @@ async function setS(n, s) {
   logAction(n + ' → ' + s);
   toast('Statut mis à jour');
 }
+
+function go(p, q) {
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
+  $('#v').innerHTML = V[p] ? V[p](q) : V.cases(p);
+  if(p=='verif') tab('c');
+  if (p == 'clients') logAction('Recherche client : ' + (q || 'tous'));
+}
+
+const sum = () => D.clients.flatMap(c => c.inc || []);
+const bars = o => { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k, v]) => `<div class="bar"><span style="width:110px" class="mut">${k}</span><i style="width:${v / mx * 60}%"></i><b>${v}</b></div>`).join(''); };
+
+// RUN INITIALIZATION IMMEDIATELY (No DOMContentLoaded waiting)
+document.getElementById('nav').innerHTML = '<b>Sanad</b>' + NAV.map(n => `<a tabindex=0 data-p="${n[0]}" onclick="go('${n[0]}')">${n[1]}</a>`).join('');
+logAction('Connexion directe');
+go('dash');
 </script>
 </body>
 </html>
