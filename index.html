@@ -52,14 +52,14 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
   <div class="box">
     <h2>Connexion LiliaTrust</h2>
     <p class="mut">Connectez-vous à votre espace</p><br>
-    <!-- Wrapped in a form element to satisfy browser security standards -->
-    <form id="login-form" onsubmit="event.preventDefault(); window.supabaseLogin();" style="display:grid;gap:10px;">
+    <!-- Clean form without inline handlers -->
+    <form id="login-form" style="display:grid;gap:10px;">
       <label>Email</label>
       <input id="login-email" type="email" placeholder="admin@liliatrust.com" value="admin@liliatrust.com" required>
       <label>Mot de passe</label>
       <input id="login-pass" type="password" placeholder="••••••••" value="password123" required>
       <br>
-      <button type="submit">Se connecter</button>
+      <button type="submit" id="login-btn">Se connecter</button>
       <p class="note" style="text-align:center;margin-top:4px;">Astuce rôles : Tapez "admin", "partner" ou "agent" dans l'email.</p>
     </form>
   </div>
@@ -164,7 +164,9 @@ window.getNavItems = function() {
   }
 };
 
-window.supabaseLogin = async function() {
+// Safe event listener attached after script loads
+document.getElementById('login-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
   const email = document.getElementById('login-email').value.toLowerCase();
   const password = document.getElementById('login-pass').value;
 
@@ -192,7 +194,7 @@ window.supabaseLogin = async function() {
   const nav = document.getElementById('nav');
   nav.innerHTML = `<b>LiliaTrust (${window.currentUser.role})</b>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
   window.go('dash');
-}
+});
 
 window.setDemoRole = function(email) {
   if(email.includes('admin') || email.includes('karim')) window.currentUser = { name: 'Karim', email, role: 'ADMIN' };
@@ -218,7 +220,7 @@ window.go = function(p, q) {
 }
 
 const sum = () => D.clients.flatMap(c => c.inc);
-function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
+function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${k}</span><i style="width:${v/mx*60}\%"></i><b>${v}</b></div>`).join(''); }
 
 window.V = {
   dash(){
@@ -313,110 +315,4 @@ window.V = {
         <td><span class="badge o">${u.role}</span></td>
         <td>
           ${u.name !== 'Karim' ? `
-            <button class="wa" onclick="window.resetPass(${idx})">Réinitialiser MDP</button>
-            <button class="ko" onclick="window.delUser(${idx})">Supprimer</button>
-          ` : '<span class="mut">Protégé</span>'}
-        </td>
-      </tr>`).join('')}
-      </table>
-    </div>
-    <div class="card tw"><h3>Journal d’audit</h3><table><tr><th>Heure</th><th>Utilisateur</th><th>Action</th></tr>${D.audit.map(a=>`<tr><td>${a.h}</td><td>${a.u}</td><td>${a.a}</td></tr>`).join('')}</table></div>`;
-  }
-};
-
-window.renderIncList = function() {
-  const container = document.getElementById('inc-container');
-  if(!container) return;
-  const allInc = sum();
-  container.innerHTML = `
-    <div class="card tw">
-      <h3>Mes Déclarations d'Incidents (${allInc.length})</h3>
-      <table>
-        <tr>
-          <th>Réf Incident</th>
-          <th>Client</th>
-          <th>Catégorie / Type</th>
-          <th>Montant Restant</th>
-          <th>Retard</th>
-          <th>Workflow</th>
-          <th>Actions</th>
-        </tr>
-        ${allInc.map((inc, i) => `
-          <tr>
-            <td><b>${inc.id || 'INC-2026-00' + (i+1)}</b></td>
-            <td>${inc.clientNom || 'Client'}</td>
-            <td><small>${inc.cat}</small><br><b>${inc.type}</b></td>
-            <td>${window.mad(inc.mRest || inc.mTot || 0)}</td>
-            <td><span class="badge ${inc.retard > 30 ? 'r' : 'o'}">${inc.retard || 0} jours</span></td>
-            <td><span class="badge g">${inc.workflow || 'Soumis'}</span></td>
-            <td><button class="sec" onclick="window.viewIncidentDetail(${i})">Consulter</button></td>
-          </tr>
-        `).join('') || '<tr><td colspan="7">Aucun incident déclaré.</td></tr>'}
-      </table>
-    </div>`;
-};
-
-window.renderIncForm = function() {
-  const container = document.getElementById('inc-container');
-  if(!container) return;
-  container.innerHTML = `
-    <div class="card" style="border-top:4px solid var(--ac)">
-      <h3>Déclarer un Nouvel Incident de Paiement</h3>
-      <div class="f">
-        <div><label>Type de client *</label><select id="inc-type-client"><option value="entreprise">Entreprise</option><option value="individu">Individu</option></select></div>
-        <div><label>Raison sociale ou nom complet *</label><input id="inc-nom" placeholder="Nom du client" required></div>
-        <div><label>ICE</label><input id="inc-ice" placeholder="002301100000041"></div>
-        <div><label>RC / CNE *</label><input id="inc-rccne" placeholder="RC ou CNE" required></div>
-        <div><label>Identifiant Fiscal (IF)</label><input id="inc-if" placeholder="IF si applicable"></div>
-        <div><label>Ville & Adresse professionnelle *</label><input id="inc-adresse" placeholder="Ville, Adresse" required></div>
-        <div><label>Téléphone</label><input id="inc-phone" placeholder="0600000000"></div>
-        
-        <div><label>Catégorie principale *</label><select id="inc-cat" onchange="window.updateSubCategories()">${Object.keys(window.INCIDENT_SUBS).map(k=>`<option value="${k}">${k}</option>`).join('')}</select></div>
-        <div><label>Type précis d'incident *</label><select id="inc-subcat"></select></div>
-        
-        <div><label>Date de l'incident *</label><input id="inc-date" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
-        <div><label>Date d'échéance initiale *</label><input id="inc-echeance" type="date" onchange="window.calcRetard()"></div>
-        <div><label>Nombre de jours de retard</label><input id="inc-retard" type="number" readonly value="0"></div>
-        
-        <div><label>Montant total (MAD) *</label><input id="inc-mtot" type="number" oninput="window.calcRest()"></div>
-        <div><label>Montant déjà payé (MAD)</label><input id="inc-mpaye" type="number" value="0" oninput="window.calcRest()"></div>
-        <div><label>Montant restant (MAD)</label><input id="inc-mrest" type="number" readonly style="font-weight:bold; color:var(--ko)"></div>
-        
-        <div><label>N° facture / chèque / LCN</label><input id="inc-num-ref" placeholder="N° de pièce"></div>
-        <div><label>Pièces justificatives</label><input id="inc-file" type="file" multiple></div>
-      </div>
-      <br>
-      <label class="mut">Description détaillée *</label>
-      <textarea id="inc-desc" rows="3" placeholder="Contexte de l'impayé..."></textarea><br><br>
-      <button onclick="window.submitIncidentDeclaration()">Soumettre la déclaration</button>
-    </div>`;
-  window.updateSubCategories();
-};
-
-window.updateSubCategories = function() {
-  const catSel = document.getElementById('inc-cat');
-  const subSel = document.getElementById('inc-subcat');
-  if(!catSel || !subSel) return;
-  const subs = window.INCIDENT_SUBS[catSel.value] || [];
-  subSel.innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join('');
-};
-
-window.calcRetard = function() {
-  const ech = document.getElementById('inc-echeance').value;
-  const retField = document.getElementById('inc-retard');
-  if(!ech || !retField) return;
-  const diffTime = new Date() - new Date(ech);
-  const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-  retField.value = diffDays;
-};
-
-window.calcRest = function() {
-  const mTot = +document.getElementById('inc-mtot').value || 0;
-  const mPaye = +document.getElementById('inc-mpaye').value || 0;
-  const mRestField = document.getElementById('inc-mrest');
-  if(mRestField) mRestField.value = Math.max(0, mTot - mPaye);
-};
-
-window.submitIncidentDeclaration = function() {
-  const nom = document.getElementById('inc-nom').value;
-  const rcCne = document.getElementById('inc-rccne').value
+            <button class="wa" onclick="window.resetPass(${idx})">Réinitialiser
