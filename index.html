@@ -35,7 +35,6 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 .bar{display:flex;align-items:center;gap:8px;margin:6px 0}.bar i{display:block;height:14px;background:var(--ac);border-radius:4px}
 .note{font-size:.85rem;color:var(--mut);margin-top:8px}
 
-/* Gradient Dashboard Cards */
 .grad-1{background:linear-gradient(135deg,#0e6e75 0%,#1f8a4c 100%);color:#fff;border:0}
 .grad-2{background:linear-gradient(135deg,#10243a 0%,#0e6e75 100%);color:#fff;border:0}
 .grad-3{background:linear-gradient(135deg,#c77d0a 0%,#e0a526 100%);color:#fff;border:0}
@@ -49,7 +48,6 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 </head>
 <body>
 
-<!-- Authentication Screen -->
 <div id="auth-screen">
   <div class="box">
     <h2>Connexion LiliaTrust</h2>
@@ -70,7 +68,7 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
   <nav id="nav"><b>LiliaTrust</b></nav>
   <main>
     <div class="top">
-      <input id="gs" placeholder="Rechercher un client, RC, ICE, CIN, téléphone..." aria-label="Recherche globale">
+      <input id="gs" placeholder="Rechercher un client, RC/CNE, ICE, CIN, téléphone..." aria-label="Recherche globale">
       <button onclick="window.go('clients',document.getElementById('gs').value)">Rechercher</button>
       <button class="sec" onclick="window.logout()">Déconnexion</button>
     </div>
@@ -99,10 +97,29 @@ window.D = {
     { name: 'Sara', email: 'agent@liliatrust.com', role: 'AGENT' }
   ],
   clients: [
-    {id:1,nom:'Zitoun Distribution SARL',rc:'184223',ice:'002301100000041',tel:'0522000001',rib:'011780000012340000123456',inc:[{t:'Chèque rejeté',m:48000,d:'2026-06-14'},{t:'LCN impayée',m:32000,d:'2026-08-02'}]},
-    {id:2,nom:'Al Amal Épicerie Fine',rc:'99120',ice:'002455500000078',tel:'0537000002',rib:'',inc:[{t:'Impayé',m:12500,d:'2026-09-01'}]},
-    {id:3,nom:'Sahara Trading SA',rc:'301877',ice:'002800200000015',tel:'0539000003',rib:'',inc:[]},
-    {id:4,nom:'Fassi Commerce Général',rc:'77410',ice:'002100900000092',tel:'0535000004',rib:'',inc:[{t:'Fraude',m:90000,d:'2026-05-20'},{t:'Chargeback',m:8000,d:'2026-07-11'},{t:'Chèque rejeté',m:25000,d:'2026-08-19'}]}
+    {
+      id: 1, nom: 'Zitoun Distribution SARL', typeEnt: 'Entreprise', rcCne: '184223', ice: '002301100000041', tel: '0522000001', rib: '011780000012340000123456',
+      inc: [
+        { t: 'Chèque rejeté', m: 48000, d: '2026-06-14 10:30', status: 'ongoing' },
+        { t: 'LCN impayée', m: 32000, d: '2026-08-02 14:15', status: 'pending' }
+      ]
+    },
+    {
+      id: 2, nom: 'Al Amal Épicerie Fine', typeEnt: 'Entreprise', rcCne: '99120', ice: '002455500000078', tel: '0537000002', rib: '',
+      inc: [
+        { t: 'Impayé', m: 12500, d: '2026-09-01 09:00', status: 'pending' }
+      ]
+    },
+    {
+      id: 3, nom: 'Sahara Trading SA', typeEnt: 'Entreprise', rcCne: '301877', ice: '002800200000015', tel: '0539000003', rib: '', inc: []
+    },
+    {
+      id: 4, nom: 'Youssef Alami (Individu)', typeEnt: 'Individu', rcCne: 'CNE123456', ice: '', tel: '0661000004', rib: '',
+      inc: [
+        { t: 'Fraude', m: 90000, d: '2026-05-20 11:00', status: 'close' },
+        { t: 'Chèque rejeté', m: 25000, d: '2026-08-19 16:45', status: 'ongoing' }
+      ]
+    }
   ],
   ompic:[
     {ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible'},
@@ -112,7 +129,7 @@ window.D = {
     {n:'JUR-2026-0001',k:'Juridique',c:'Zitoun Distribution SARL',m:80000,s:'En analyse'},
     {n:'REC-2026-0001',k:'Recouvrement',c:'Al Amal Épicerie Fine',m:12500,s:'Relance amiable'}
   ],
-  partnerLogs: [], // Tracks Partner specific actions
+  partnerLogs: [],
   audit: []
 };
 
@@ -177,7 +194,7 @@ window.supabaseLogin = async function() {
   window.log('Connexion en tant que ' + window.currentUser.role);
 
   const nav = document.getElementById('nav');
-  nav.innerHTML = `<b>LiliaTrust (${window.currentUser.role})</b>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]} "onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
+  nav.innerHTML = `<b>LiliaTrust (${window.currentUser.role})</b>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
   window.go('dash');
 }
 
@@ -208,7 +225,6 @@ function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.en
 
 window.V = {
   dash(){
-    // Role-based filtering for Dashboard
     let totalVerif = stats.cheq + stats.kyc;
     let totalInc = sum().length;
     let totalIncAmt = mad(sum().reduce((a,x)=>a+x.m,0));
@@ -252,8 +268,31 @@ window.V = {
     <button onclick="window.declare()">Déclarer l’incident</button></div>`;
   },
   clients(q){
-    const l = D.clients.filter(c=>!q||[c.nom,c.rc,c.ice,c.tel,c.rib].some(v=>v&&v.toLowerCase().includes(String(q).toLowerCase())));
-    return `<h2>Clients</h2><div class="card tw"><table><tr><th>Nom</th><th>RC</th><th>ICE</th><th>Statut</th><th></th></tr>${l.map(c=>{const r=window.risk(c);return `<tr><td>${c.nom}</td><td>${c.rc}</td><td>${c.ice.slice(0,4)}••••${c.ice.slice(-3)}</td><td><span class="badge ${r[0]}">${r[1]}</span></td><td><button class="sec" onclick="window.fiche(${c.id})">Fiche</button></td></tr>`}).join('')||'<tr><td>Aucun résultat</td></tr>'}</table></div><div id="fi"></div>`;
+    const l = D.clients.filter(c=>!q||[c.nom,c.rcCne,c.ice,c.tel,c.rib].some(v=>v&&v.toLowerCase().includes(String(q).toLowerCase())));
+    return `<h2>Clients</h2>
+    <div class="card tw">
+      <table>
+        <tr>
+          <th>Nom</th>
+          <th>Type d'entité</th>
+          <th>RC/CNE</th>
+          <th>ICE</th>
+          <th>Nombre d'incidents</th>
+          <th>Action</th>
+        </tr>
+        ${l.map(c => `
+          <tr>
+            <td><b>${c.nom}</b></td>
+            <td><span class="badge ${c.typeEnt === 'Entreprise' ? 'o' : 'g'}">${c.typeEnt}</span></td>
+            <td>${c.rcCne}</td>
+            <td>${c.ice ? c.ice.slice(0,4) + '••••' + c.ice.slice(-3) : 'N/A'}</td>
+            <td><span class="badge ${c.inc.length > 0 ? 'r' : 'g'}">${c.inc.length} incident(s)</span></td>
+            <td><button class="sec" onclick="window.fiche(${c.id})">Fiche</button></td>
+          </tr>
+        `).join('') || '<tr><td colspan="6">Aucun résultat</td></tr>'}
+      </table>
+    </div>
+    <div id="fi"></div>`;
   },
   Juridique(){
     return `<h2>Assistance Juridique</h2><div class="card tw"><table><tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th></tr>${D.cases.filter(c=>c.k=='Juridique').map(c=>`<tr><td>${c.n}</td><td>${c.c}</td><td>${window.mad(c.m)}</td><td><select onchange="window.setS('${c.n}',this.value)">${window.ST.Juridique.map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td colspan="4">Aucun dossier juridique ouvert.</td></tr>'}</table></div>`;
@@ -330,8 +369,9 @@ window.tab = function(t){
     tb.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
       <h3>Vérification Chèque</h3>
       <div class="f">
-        <div><label>Nom de l'entité (Entreprise / Individu) *</label><input id="chk-entity" placeholder="Ex: Société Atlas SARL ou Nom Personne" required></div>
-        <div><label>RC / CIN / ICE *</label><input id="chk-rc" placeholder="Ex: 184223 ou AB12345" required></div>
+        <div><label>Type d'entité *</label><select id="chk-type"><option>Entreprise</option><option>Individu</option></select></div>
+        <div><label>Nom de l'entité *</label><input id="chk-entity" placeholder="Ex: Société Atlas SARL ou Nom Personne" required></div>
+        <div><label>RC/CNE *</label><input id="chk-rc" placeholder="Ex: 184223 ou AB12345" required></div>
         <div><label>N° du chèque</label><input id="cn" placeholder="N° du chèque"></div>
         <div><label>RIB</label><input id="cr" placeholder="24 chiffres RIB"></div>
         <div><label>Montant (MAD)</label><input id="ca" type="number" placeholder="Montant"></div>
@@ -344,7 +384,7 @@ window.tab = function(t){
       <div class="f">
         <div><label>Nom de l'entreprise *</label><input id="kyc-name" placeholder="Nom de l'entreprise" required></div>
         <div><label>ICE</label><input id="ki" placeholder="002301100000041"></div>
-        <div><label>RC</label><input id="kr" placeholder="184223"></div>
+        <div><label>RC/CNE</label><input id="kr" placeholder="184223"></div>
       </div>
       <p class="note">Essayez l’ICE 002301100000041.</p>
       <button onclick="window.kyc()">Lancer la vérification KYC</button><div id="rs"></div>
@@ -353,9 +393,10 @@ window.tab = function(t){
 }
 
 window.chk = async function(){
+  const typeEnt = document.getElementById('chk-type').value;
   const entity = document.getElementById('chk-entity').value;
-  const rc = document.getElementById('chk-rc').value;
-  if(!entity || !rc) { window.toast('Veuillez remplir les champs obligatoires (*)'); return; }
+  const rcCne = document.getElementById('chk-rc').value;
+  if(!entity || !rcCne) { window.toast('Veuillez remplir les champs obligatoires (*)'); return; }
 
   const rs = document.getElementById('rs');
   if(rs) rs.innerHTML='<p>Vérification en cours…</p>';
@@ -364,23 +405,21 @@ window.chk = async function(){
   stats.cheq++;
   window.log('Vérification chèque pour ' + entity);
   
-  // Track for Partner
   if(currentUser.role === 'PARTNER') {
     D.partnerLogs.push({ email: currentUser.email, type: 'verif' });
   }
 
-  // Auto-log incident if check fails (Anomalie ou Attention)
   if(r.s === 'r' || r.s === 'o') {
     let targetClient = D.clients.find(x => x.nom.toLowerCase() === entity.toLowerCase());
     if(!targetClient) {
-      targetClient = { id: D.clients.length + 1, nom: entity, rc: rc, ice: '000000000000000', tel: '0522000000', rib: '', inc: [] };
+      targetClient = { id: D.clients.length + 1, nom: entity, typeEnt: typeEnt, rcCne: rcCne, ice: '000000000000000', tel: '0522000000', rib: '', inc: [] };
       D.clients.push(targetClient);
     }
-    targetClient.inc.push({ t: r.t, m: +document.getElementById('ca').value || 10000, d: new Date().toISOString().slice(0,10) });
+    targetClient.inc.push({ t: r.t, m: +document.getElementById('ca').value || 10000, d: new Date().toISOString().replace('T', ' ').slice(0,16), status: 'pending' });
     if(currentUser.role === 'PARTNER') {
       D.partnerLogs.push({ email: currentUser.email, type: 'incident', m: +document.getElementById('ca').value || 10000 });
     }
-    window.toast('⚠️ Alerte : Incident automatiquement déclaré suite au rejet de vérification !');
+    window.toast('⚠️ Alerte : Incident automatiquement déclaré !');
   }
 
   if(rs) rs.innerHTML=`<div class="res ${r.s}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${r.t}</b><br>${r.d} ${r.s!='g' ? '<br><small style="color:var(--ko)">Converti automatiquement en incident de paiement.</small>' : ''}</div>`;
@@ -401,17 +440,16 @@ window.kyc = async function(){
   }
 
   if(!r) {
-    // Auto-log incident if KYC not found
     let targetClient = D.clients.find(x => x.nom.toLowerCase() === name.toLowerCase());
     if(!targetClient) {
-      targetClient = { id: D.clients.length + 1, nom: name, rc: document.getElementById('kr').value || '00000', ice: document.getElementById('ki').value || '000000000000000', tel: '0522000000', rib: '', inc: [] };
+      targetClient = { id: D.clients.length + 1, nom: name, typeEnt: 'Entreprise', rcCne: document.getElementById('kr').value || '00000', ice: document.getElementById('ki').value || '000000000000000', tel: '0522000000', rib: '', inc: [] };
       D.clients.push(targetClient);
     }
-    targetClient.inc.push({ t: 'KYC Introuvable', m: 0, d: new Date().toISOString().slice(0,10) });
+    targetClient.inc.push({ t: 'KYC Introuvable', m: 0, d: new Date().toISOString().replace('T', ' ').slice(0,16), status: 'pending' });
     if(currentUser.role === 'PARTNER') {
       D.partnerLogs.push({ email: currentUser.email, type: 'incident', m: 0 });
     }
-    if(rs) rs.innerHTML=`<div class="res r"><b>🔴 Entreprise non trouvée / Incohérente</b><br>Aucune donnée officielle OMPIC correspondante. Converti en incident de vigilance.</div>`;
+    if(rs) rs.innerHTML=`<div class="res r"><b>🔴 Entreprise non trouvée / Incohérente</b><br>Aucune donnée officielle OMPIC. Converti en incident de vigilance.</div>`;
   } else {
     if(rs) rs.innerHTML=`<div class="res g"><b>🟢 Entreprise trouvée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}<br>${r.adresse} · ${r.statut}</div>`;
   }
@@ -422,7 +460,7 @@ window.declare = function(){
   const c = D.clients.find(x => x.id == cid);
   const amt = +document.getElementById('im').value || 0;
   if(c) {
-    c.inc.push({t: document.getElementById('it').value, m: amt, d: document.getElementById('id').value});
+    c.inc.push({ t: document.getElementById('it').value, m: amt, d: new Date().toISOString().replace('T', ' ').slice(0,16), status: 'pending' });
     if(currentUser.role === 'PARTNER') {
       D.partnerLogs.push({ email: currentUser.email, type: 'incident', m: amt });
     }
@@ -434,12 +472,47 @@ window.declare = function(){
 }
 
 window.fiche = function(id){
-  const c = D.clients.find(x => x.id == id), r = window.risk(c);
+  const c = D.clients.find(x => x.id == id);
   const fi = document.getElementById('fi');
   if(fi && c) {
-    fi.innerHTML = `<div class="card"><h3>${c.nom} <span class="badge ${r[0]}">${r[1]}</span></h3><p class="mut">RC ${c.rc}</p>
-    <button onclick="window.mk('Juridique','${c.nom}')">Demander une assistance juridique</button> <button class="sf" onclick="window.mk('Recouvrement','${c.nom}')">Demander un recouvrement</button></div>`;
+    fi.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
+      <h3>Fiche Holistique : ${c.nom}</h3>
+      <p class="mut">Type : <b>${c.typeEnt}</b> | RC/CNE : <b>${c.rcCne}</b> | ICE : <b>${c.ice || 'N/A'}</b> | Tél : <b>${c.tel}</b></p>
+      <hr style="border:0; border-top:1px solid var(--line); margin:12px 0;">
+      <h4>Historique des Incidents (${c.inc.length})</h4>
+      ${c.inc.length > 0 ? `
+        <div class="tw"><table>
+          <tr><th>Type d'incident</th><th>Montant</th><th>Date & Heure</th><th>Statut de résolution</th></tr>
+          ${c.inc.map((inc, i) => `
+            <tr>
+              <td><b>${inc.t}</b></td>
+              <td>${window.mad(inc.m)}</td>
+              <td>${inc.d}</td>
+              <td>
+                <select onchange="window.updateIncStatus(${c.id}, ${i}, this.value)">
+                  <option value="pending" ${inc.status === 'pending' ? 'selected' : ''}>Pending</option>
+                  <option value="ongoing" ${inc.status === 'ongoing' ? 'selected' : ''}>Ongoing</option>
+                  <option value="close" ${inc.status === 'close' ? 'selected' : ''}>Close</option>
+                </select>
+              </td>
+            </tr>
+          `).join('')}
+        </table></div>
+      ` : '<p class="mut">Aucun incident enregistré pour ce client.</p>'}
+      <br>
+      <button onclick="window.mk('Juridique','${c.nom}')">Demander une assistance juridique</button> 
+      <button class="sf" onclick="window.mk('Recouvrement','${c.nom}')">Demander un recouvrement</button>
+    </div>`;
     fi.scrollIntoView();
+  }
+}
+
+window.updateIncStatus = function(clientId, incIndex, newStatus) {
+  const c = D.clients.find(x => x.id == clientId);
+  if(c && c.inc[incIndex]) {
+    c.inc[incIndex].status = newStatus;
+    window.log(`Mise à jour du statut d'incident pour ${c.nom} -> ${newStatus}`);
+    window.toast('Statut de l\'incident mis à jour');
   }
 }
 
