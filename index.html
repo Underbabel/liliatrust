@@ -98,23 +98,31 @@ window.D = {
   ],
   clients: [
     {
-      id: 1, nom: 'Zitoun Distribution SARL', typeEnt: 'Entreprise', rcCne: '184223', ice: '002301100000041', tel: '0522000001', rib: '011780000012340000123456',
+      id: 1, nom: 'Zitoun Distribution SARL', typeEnt: 'Entreprise', rcCne: '184223', ice: '002301100000041', 
+      phone1: '0522000001', phone2: '0522000009', email: 'contact@zitoundist.ma', adresse: 'Quartier Industriel Ain Sebaâ, Rue 4, Casablanca',
+      rib: '011780000012340000123456',
       inc: [
         { t: 'Chèque rejeté', m: 48000, d: '2026-06-14 10:30', status: 'ongoing' },
         { t: 'LCN impayée', m: 32000, d: '2026-08-02 14:15', status: 'pending' }
       ]
     },
     {
-      id: 2, nom: 'Al Amal Épicerie Fine', typeEnt: 'Entreprise', rcCne: '99120', ice: '002455500000078', tel: '0537000002', rib: '',
+      id: 2, nom: 'Al Amal Épicerie Fine', typeEnt: 'Entreprise', rcCne: '99120', ice: '002455500000078', 
+      phone1: '0537000002', phone2: '', email: 'alamal@epiceriefine.ma', adresse: 'Avenue Mohammed V, Rabat',
+      rib: '',
       inc: [
         { t: 'Impayé', m: 12500, d: '2026-09-01 09:00', status: 'pending' }
       ]
     },
     {
-      id: 3, nom: 'Sahara Trading SA', typeEnt: 'Entreprise', rcCne: '301877', ice: '002800200000015', tel: '0539000003', rib: '', inc: []
+      id: 3, nom: 'Sahara Trading SA', typeEnt: 'Entreprise', rcCne: '301877', ice: '002800200000015', 
+      phone1: '0539000003', phone2: '0539000033', email: 'info@saharatrading.ma', adresse: 'Boulevard Mohammed VI, Marrakech',
+      rib: '', inc: []
     },
     {
-      id: 4, nom: 'Youssef Alami (Individu)', typeEnt: 'Individu', rcCne: 'CNE123456', ice: '', tel: '0661000004', rib: '',
+      id: 4, nom: 'Youssef Alami (Individu)', typeEnt: 'Individu', rcCne: 'CNE123456', ice: '', 
+      phone1: '0661000004', phone2: '', email: 'youssef.alami@gmail.com', adresse: 'Lotissement Al Wifaq, N° 12, Tanger',
+      rib: '',
       inc: [
         { t: 'Fraude', m: 90000, d: '2026-05-20 11:00', status: 'close' },
         { t: 'Chèque rejeté', m: 25000, d: '2026-08-19 16:45', status: 'ongoing' }
@@ -221,7 +229,7 @@ window.go = function(p, q) {
 }
 
 const sum = () => D.clients.flatMap(c => c.inc);
-function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:110px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
+function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:110px" class="mut">${k}</span><i style="width:${v/mx*60}\%"></i><b>${v}</b></div>`).join(''); }
 
 window.V = {
   dash(){
@@ -268,7 +276,7 @@ window.V = {
     <button onclick="window.declare()">Déclarer l’incident</button></div>`;
   },
   clients(q){
-    const l = D.clients.filter(c=>!q||[c.nom,c.rcCne,c.ice,c.tel,c.rib].some(v=>v&&v.toLowerCase().includes(String(q).toLowerCase())));
+    const l = D.clients.filter(c=>!q||[c.nom,c.rcCne,c.ice,c.phone1,c.email].some(v=>v&&v.toLowerCase().includes(String(q).toLowerCase())));
     return `<h2>Clients</h2>
     <div class="card tw">
       <table>
@@ -277,6 +285,8 @@ window.V = {
           <th>Type d'entité</th>
           <th>RC/CNE</th>
           <th>ICE</th>
+          <th>Téléphone</th>
+          <th>Email</th>
           <th>Nombre d'incidents</th>
           <th>Action</th>
         </tr>
@@ -286,10 +296,12 @@ window.V = {
             <td><span class="badge ${c.typeEnt === 'Entreprise' ? 'o' : 'g'}">${c.typeEnt}</span></td>
             <td>${c.rcCne}</td>
             <td>${c.ice ? c.ice.slice(0,4) + '••••' + c.ice.slice(-3) : 'N/A'}</td>
+            <td>${c.phone1 || 'N/A'}</td>
+            <td>${c.email || 'N/A'}</td>
             <td><span class="badge ${c.inc.length > 0 ? 'r' : 'g'}">${c.inc.length} incident(s)</span></td>
             <td><button class="sec" onclick="window.fiche(${c.id})">Fiche</button></td>
           </tr>
-        `).join('') || '<tr><td colspan="6">Aucun résultat</td></tr>'}
+        `).join('') || '<tr><td colspan="8">Aucun résultat</td></tr>'}
       </table>
     </div>
     <div id="fi"></div>`;
@@ -367,27 +379,36 @@ window.tab = function(t){
   if(!tb) return;
   if(t == 'c') {
     tb.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
-      <h3>Vérification Chèque</h3>
+      <h3>Vérification Chèque & Enregistrement Client</h3>
       <div class="f">
         <div><label>Type d'entité *</label><select id="chk-type"><option>Entreprise</option><option>Individu</option></select></div>
         <div><label>Nom de l'entité *</label><input id="chk-entity" placeholder="Ex: Société Atlas SARL ou Nom Personne" required></div>
         <div><label>RC/CNE *</label><input id="chk-rc" placeholder="Ex: 184223 ou AB12345" required></div>
+        <div><label>ICE (optionnel)</label><input id="chk-ice" placeholder="002301100000041"></div>
+        <div><label>Téléphone 1 *</label><input id="chk-phone1" placeholder="0600000000" required></div>
+        <div><label>Téléphone 2</label><input id="chk-phone2" placeholder="0500000000"></div>
+        <div><label>Email</label><input id="chk-email" type="email" placeholder="contact@domaine.ma"></div>
+        <div style="grid-column: 1 / -1;"><label>Adresse complète *</label><input id="chk-adresse" placeholder="Rue, Quartier, Ville" required></div>
         <div><label>N° du chèque</label><input id="cn" placeholder="N° du chèque"></div>
         <div><label>RIB</label><input id="cr" placeholder="24 chiffres RIB"></div>
         <div><label>Montant (MAD)</label><input id="ca" type="number" placeholder="Montant"></div>
       </div><br>
-      <button onclick="window.chk()">Vérifier le chèque</button><div id="rs"></div>
+      <button onclick="window.chk()">Valider et Vérifier le chèque</button><div id="rs"></div>
     </div>`;
   } else {
     tb.innerHTML = `<div class="card" style="border-top:4px solid var(--sf)">
-      <h3>KYC Entreprise (OMPIC)</h3>
+      <h3>KYC Entreprise (OMPIC) & Enregistrement</h3>
       <div class="f">
         <div><label>Nom de l'entreprise *</label><input id="kyc-name" placeholder="Nom de l'entreprise" required></div>
-        <div><label>ICE</label><input id="ki" placeholder="002301100000041"></div>
-        <div><label>RC/CNE</label><input id="kr" placeholder="184223"></div>
+        <div><label>RC/CNE *</label><input id="kyc-rc" placeholder="184223" required></div>
+        <div><label>ICE *</label><input id="ki" placeholder="002301100000041" required></div>
+        <div><label>Téléphone 1 *</label><input id="kyc-phone1" placeholder="0500000000" required></div>
+        <div><label>Téléphone 2</label><input id="kyc-phone2" placeholder="0600000000"></div>
+        <div><label>Email</label><input id="kyc-email" type="email" placeholder="contact@entreprise.ma"></div>
+        <div style="grid-column: 1 / -1;"><label>Adresse complète *</label><input id="kyc-adresse" placeholder="Adresse du siège social" required></div>
       </div>
       <p class="note">Essayez l’ICE 002301100000041.</p>
-      <button onclick="window.kyc()">Lancer la vérification KYC</button><div id="rs"></div>
+      <button onclick="window.kyc()">Valider et Lancer le KYC</button><div id="rs"></div>
     </div>`;
   }
 }
@@ -396,10 +417,19 @@ window.chk = async function(){
   const typeEnt = document.getElementById('chk-type').value;
   const entity = document.getElementById('chk-entity').value;
   const rcCne = document.getElementById('chk-rc').value;
-  if(!entity || !rcCne) { window.toast('Veuillez remplir les champs obligatoires (*)'); return; }
+  const ice = document.getElementById('chk-ice').value;
+  const phone1 = document.getElementById('chk-phone1').value;
+  const phone2 = document.getElementById('chk-phone2').value;
+  const email = document.getElementById('chk-email').value;
+  const adresse = document.getElementById('chk-adresse').value;
+
+  if(!entity || !rcCne || !phone1 || !adresse) { 
+    window.toast('Veuillez remplir tous les champs obligatoires (*)'); 
+    return; 
+  }
 
   const rs = document.getElementById('rs');
-  if(rs) rs.innerHTML='<p>Vérification en cours…</p>';
+  if(rs) rs.innerHTML='<p>Validation et vérification en cours…</p>';
   
   const r = await window.api.infocheck({numero: document.getElementById('cn').value, rib: (document.getElementById('cr').value||'').replace(/\s/g,'')});
   stats.cheq++;
@@ -409,29 +439,43 @@ window.chk = async function(){
     D.partnerLogs.push({ email: currentUser.email, type: 'verif' });
   }
 
+  // Upsert Client in Database
+  let targetClient = D.clients.find(x => x.nom.toLowerCase() === entity.toLowerCase());
+  if(!targetClient) {
+    targetClient = { id: D.clients.length + 1, nom: entity, typeEnt, rcCne, ice: ice || '000000000000000', phone1, phone2, email, adresse, rib: document.getElementById('cr').value || '', inc: [] };
+    D.clients.push(targetClient);
+  } else {
+    targetClient.phone1 = phone1; targetClient.phone2 = phone2; targetClient.email = email; targetClient.adresse = adresse; targetClient.rcCne = rcCne;
+  }
+
   if(r.s === 'r' || r.s === 'o') {
-    let targetClient = D.clients.find(x => x.nom.toLowerCase() === entity.toLowerCase());
-    if(!targetClient) {
-      targetClient = { id: D.clients.length + 1, nom: entity, typeEnt: typeEnt, rcCne: rcCne, ice: '000000000000000', tel: '0522000000', rib: '', inc: [] };
-      D.clients.push(targetClient);
-    }
     targetClient.inc.push({ t: r.t, m: +document.getElementById('ca').value || 10000, d: new Date().toISOString().replace('T', ' ').slice(0,16), status: 'pending' });
     if(currentUser.role === 'PARTNER') {
       D.partnerLogs.push({ email: currentUser.email, type: 'incident', m: +document.getElementById('ca').value || 10000 });
     }
-    window.toast('⚠️ Alerte : Incident automatiquement déclaré !');
+    window.toast('⚠️ Alerte : Incident automatiquement déclaré suite au rejet de vérification !');
   }
 
-  if(rs) rs.innerHTML=`<div class="res ${r.s}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${r.t}</b><br>${r.d} ${r.s!='g' ? '<br><small style="color:var(--ko)">Converti automatiquement en incident de paiement.</small>' : ''}</div>`;
+  if(rs) rs.innerHTML=`<div class="res ${r.s}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${r.t}</b><br>${r.d}${r.s!='g' ? '<br><small style="color:var(--ko)">Converti automatiquement en incident et enregistré dans la fiche client.</small>' : '<br><small style="color:var(--ok)">Client enregistré/mis à jour avec succès dans la base.</small>'}</div>`;
 }
 
 window.kyc = async function(){
   const name = document.getElementById('kyc-name').value;
-  if(!name) { window.toast('Veuillez entrer le nom de l\'entreprise.'); return; }
+  const rcCne = document.getElementById('kyc-rc').value;
+  const ice = document.getElementById('ki').value;
+  const phone1 = document.getElementById('kyc-phone1').value;
+  const phone2 = document.getElementById('kyc-phone2').value;
+  const email = document.getElementById('kyc-email').value;
+  const adresse = document.getElementById('kyc-adresse').value;
+
+  if(!name || !rcCne || !ice || !phone1 || !adresse) { 
+    window.toast('Veuillez remplir tous les champs obligatoires (*)'); 
+    return; 
+  }
 
   const rs = document.getElementById('rs');
-  if(rs) rs.innerHTML='<p>Interrogation OMPIC…</p>';
-  const r = await window.api.ompic({ ice: document.getElementById('ki').value, rc: document.getElementById('kr').value });
+  if(rs) rs.innerHTML='<p>Interrogation OMPIC et enregistrement…</p>';
+  const r = await window.api.ompic({ ice, rc: rcCne });
   stats.kyc++;
   window.log('KYC effectué pour ' + name);
 
@@ -439,19 +483,22 @@ window.kyc = async function(){
     D.partnerLogs.push({ email: currentUser.email, type: 'verif' });
   }
 
+  let targetClient = D.clients.find(x => x.nom.toLowerCase() === name.toLowerCase());
+  if(!targetClient) {
+    targetClient = { id: D.clients.length + 1, nom: name, typeEnt: 'Entreprise', rcCne, ice, phone1, phone2, email, adresse, rib: '', inc: [] };
+    D.clients.push(targetClient);
+  } else {
+    targetClient.phone1 = phone1; targetClient.phone2 = phone2; targetClient.email = email; targetClient.adresse = adresse;
+  }
+
   if(!r) {
-    let targetClient = D.clients.find(x => x.nom.toLowerCase() === name.toLowerCase());
-    if(!targetClient) {
-      targetClient = { id: D.clients.length + 1, nom: name, typeEnt: 'Entreprise', rcCne: document.getElementById('kr').value || '00000', ice: document.getElementById('ki').value || '000000000000000', tel: '0522000000', rib: '', inc: [] };
-      D.clients.push(targetClient);
-    }
-    targetClient.inc.push({ t: 'KYC Introuvable', m: 0, d: new Date().toISOString().replace('T', ' ').slice(0,16), status: 'pending' });
+    targetClient.inc.push({ t: 'KYC Introuvable / Incohérent', m: 0, d: new Date().toISOString().replace('T', ' ').slice(0,16), status: 'pending' });
     if(currentUser.role === 'PARTNER') {
       D.partnerLogs.push({ email: currentUser.email, type: 'incident', m: 0 });
     }
-    if(rs) rs.innerHTML=`<div class="res r"><b>🔴 Entreprise non trouvée / Incohérente</b><br>Aucune donnée officielle OMPIC. Converti en incident de vigilance.</div>`;
+    if(rs) rs.innerHTML=`<div class="res r"><b>🔴 Entreprise non trouvée / Incohérente</b><br>Aucune donnée officielle OMPIC. Enregistré avec alerte de vigilance.</div>`;
   } else {
-    if(rs) rs.innerHTML=`<div class="res g"><b>🟢 Entreprise trouvée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}<br>${r.adresse} · ${r.statut}</div>`;
+    if(rs) rs.innerHTML=`<div class="res g"><b>🟢 Entreprise trouvée et validée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}<br>${r.adresse} ·${r.statut}</div>`;
   }
 }
 
@@ -476,11 +523,18 @@ window.fiche = function(id){
   const fi = document.getElementById('fi');
   if(fi && c) {
     fi.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
-      <h3>Fiche Holistique : ${c.nom}</h3>
-      <p class="mut">Type : <b>${c.typeEnt}</b> | RC/CNE : <b>${c.rcCne}</b> | ICE : <b>${c.ice || 'N/A'}</b> | Tél : <b>${c.tel}</b></p>
-      <hr style="border:0; border-top:1px solid var(--line); margin:12px 0;">
-      <h4>Historique des Incidents (${c.inc.length})</h4>
-      ${c.inc.length > 0 ? `
+      <h3>Fiche Holistique Complète : ${c.nom}</h3>
+      <div class="f" style="margin-top:10px;">
+        <div><span class="mut">Type d'entité :</span><br><b>${c.typeEnt}</b></div>
+        <div><span class="mut">RC / CNE :</span><br><b>${c.rcCne}</b></div>
+        <div><span class="mut">ICE :</span><br><b>${c.ice || 'N/A'}</b></div>
+        <div><span class="mut">Téléphone 1 :</span><br><b>${c.phone1 || 'N/A'}</b></div>
+        <div><span class="mut">Téléphone 2 :</span><br><b>${c.phone2 || 'N/A'}</b></div>
+        <div><span class="mut">Email :</span><br><b>${c.email || 'N/A'}</b></div>
+        <div style="grid-column: 1 / -1;"><span class="mut">Adresse complète :</span><br><b>${c.adresse || 'N/A'}</b></div>
+      </div>
+      <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
+      <h4>Historique des Incidents (${c.inc.length})</h4>${c.inc.length > 0 ? `
         <div class="tw"><table>
           <tr><th>Type d'incident</th><th>Montant</th><th>Date & Heure</th><th>Statut de résolution</th></tr>
           ${c.inc.map((inc, i) => `
@@ -489,52 +543,6 @@ window.fiche = function(id){
               <td>${window.mad(inc.m)}</td>
               <td>${inc.d}</td>
               <td>
-                <select onchange="window.updateIncStatus(${c.id}, ${i}, this.value)">
+                <select onchange="window.updateIncStatus(${c.id},${i}, this.value)">
                   <option value="pending" ${inc.status === 'pending' ? 'selected' : ''}>Pending</option>
                   <option value="ongoing" ${inc.status === 'ongoing' ? 'selected' : ''}>Ongoing</option>
-                  <option value="close" ${inc.status === 'close' ? 'selected' : ''}>Close</option>
-                </select>
-              </td>
-            </tr>
-          `).join('')}
-        </table></div>
-      ` : '<p class="mut">Aucun incident enregistré pour ce client.</p>'}
-      <br>
-      <button onclick="window.mk('Juridique','${c.nom}')">Demander une assistance juridique</button> 
-      <button class="sf" onclick="window.mk('Recouvrement','${c.nom}')">Demander un recouvrement</button>
-    </div>`;
-    fi.scrollIntoView();
-  }
-}
-
-window.updateIncStatus = function(clientId, incIndex, newStatus) {
-  const c = D.clients.find(x => x.id == clientId);
-  if(c && c.inc[incIndex]) {
-    c.inc[incIndex].status = newStatus;
-    window.log(`Mise à jour du statut d'incident pour ${c.nom} -> ${newStatus}`);
-    window.toast('Statut de l\'incident mis à jour');
-  }
-}
-
-window.mk = function(k, clientName){
-  const x = D.clients.find(y => y.nom == clientName);
-  const m = (x.inc || []).reduce((a,i) => a + i.m, 0);
-  const n = (k == 'Juridique' ? 'JUR' : 'REC') + '-2026-' + String(D.cases.length + 1).padStart(4,'0');
-  D.cases.push({n, k, c: clientName, m, s: 'Nouveau'});
-  if(currentUser.role === 'PARTNER') {
-    D.partnerLogs.push({ email: currentUser.email, type: 'case' });
-  }
-  window.log('Dossier créé ' + n);
-  window.toast('Dossier créé : ' + n);
-  window.go(k);
-}
-
-window.setS = function(n, s){
-  const item = D.cases.find(c => c.n == n);
-  if(item) item.s = s;
-  window.log('Statut du dossier mis à jour');
-  window.toast('Statut mis à jour');
-}
-</script>
-</body>
-</html>
