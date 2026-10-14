@@ -58,7 +58,6 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
   <div class="box">
     <h2>Connexion LiliaTrust</h2>
     <p class="mut">Accès sécurisé plateforme</p><br>
-    <!-- Clean form without inline onsubmit attributes -->
     <form id="login-form" style="display:grid;gap:10px;">
       <label>Email professionnel</label>
       <input id="login-email" type="email" placeholder="nom@liliatrust.com" required>
@@ -70,7 +69,7 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
       </div>
       <br>
       <button type="submit" id="login-btn">Se connecter</button>
-      <p class="note" style="text-align:center;margin-top:4px;">Admin : <b>yassin.khaiar@liliatrust.com</b></p>
+      <p class="note" style="text-align:center;margin-top:4px;"><b>B2B Trust As A Service Platform</b></p>
     </form>
   </div>
 </div>
@@ -138,3 +137,273 @@ window.D = {
   ompic:[
     {ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible'}
   ],
+  cases: [
+    {n:'JUR-2026-0001',k:'Juridique',c:'Zitoun Distribution SARL',m:80000,s:'En analyse', initiator: 'Yassine Khaiar (ADMIN)'},
+    {n:'REC-2026-0001',k:'Recouvrement',c:'Al Amal Épicerie Fine',m:12500,s:'Relance amiable', initiator: 'Mehdi Benjelloun (PARTNER)'}
+  ],
+  audit: savedAudit ? JSON.parse(savedAudit) : []
+};
+
+window.savePersistence = function() {
+  try {
+    localStorage.setItem('liliatrust_users', JSON.stringify(D.users));
+    localStorage.setItem('liliatrust_audit', JSON.stringify(D.audit));
+  } catch(e) {}
+};
+
+window.INCIDENT_SUBS = {
+  "Retards et défauts de paiement": ["Retard de 1 à 30 jours", "Retard de 31 à 90 jours", "Retard supérieur à 90 jours", "Facture échue et impayée", "Paiement partiel", "Promesse de paiement non respectée", "Refus explicite de payer"],
+  "Chèques": ["Chèque rejeté", "Insuffisance totale de provision", "Compte clôturé signalé", "Opposition au paiement", "Chèque falsifié"],
+  "LCN (Lettres de Change Normalisées)": ["LCN impayée à l'échéance", "Défaut de provision", "Refus d'acceptation"],
+  "Virements et autres moyens de paiement": ["Virement rejeté ou retourné", "Virement promis mais non exécuté", "Prélèvement rejeté"],
+  "Fraude et comportements suspects": ["Fausse identité ou entreprise fictive", "Document commercial falsifié", "Usurpation d'identité"],
+  "Litiges commerciaux impactant le paiement": ["Facture contestée", "Marchandise non livrée ou incomplète", "Marchandise endommagée"],
+  "Risques liés à la situation du client": ["Retards répétés", "Cessation d'activité signalée", "Insolvabilité ou liquidation"],
+  "Recouvrement et procédures": ["Première relance sans réponse", "Mise en demeure envoyée", "Dossier transmis au recouvrement"]
+};
+
+window.api = {
+  async infocheck(c) {
+    await new Promise(r => setTimeout(r, 450));
+    const d = +String(c.numero || '').slice(-1) || 0;
+    const known = D.clients.find(x => x.rib && x.rib === c.rib && x.inc.length);
+    if (known || d >= 8) return { s: 'r', t: 'Anomalie détectée', d: known ? 'Le compte apparaît dans des incidents déclarés.' : 'Compte signalé inactif.' };
+    if (d >= 6) return { s: 'o', t: 'Attention requise', d: 'Cohérence partielle.' };
+    return { s: 'g', t: 'Vérification favorable', d: 'Chèque cohérent, aucun incident.' };
+  },
+  async ompic(q) {
+    await new Promise(r => setTimeout(r, 450));
+    return D.ompic.find(x => x.ice === q.ice || x.rc === q.rc) || null;
+  }
+};
+
+window.ST = {
+  Juridique: ['Nouveau','En analyse','Documents demandés','En cours','Résolu','Clôturé'],
+  Recouvrement: ['Nouveau','Relance amiable','Négociation','Promesse de paiement','Paiement partiel','Payé','Escalade juridique','Échec / clôturé']
+};
+
+window.mad = n => n.toLocaleString('fr-FR') + ' MAD';
+window.log = a => { D.audit.unshift({h:new Date().toLocaleTimeString('fr-FR'),u:currentUser?.name || 'Système',a}); savePersistence(); };
+window.toast = t => { const e=document.getElementById('toast'); if(e){e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600);} };
+window.risk = c => c.inc.length==0?['g','Aucun incident connu']:c.inc.length<2?['o','Attention']:['r','Incidents déclarés'];
+
+window.getNavItems = function() {
+  if (currentUser.role === 'ADMIN') {
+    return [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients'],['Juridique','⚡️ Juridique'],['Recouvrement','⚡️ Recouvrement'],['admin','⚡️ Administration']];
+  } else if (currentUser.role === 'PARTNER') {
+    return [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients'],['Juridique','⚡️ Juridique'],['Recouvrement','⚡️ Recouvrement']];
+  } else {
+    return [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement']];
+  }
+};
+
+// --- DOM READY SAFE LOGIN EVENT BINDING ---
+window.addEventListener('DOMContentLoaded', () => {
+  const loginForm = document.getElementById('login-form');
+  if (loginForm) {
+    loginForm.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const emailField = document.getElementById('login-email');
+      const passField = document.getElementById('login-pass');
+      
+      if(!emailField || !passField) return;
+      const email = emailField.value.toLowerCase().trim();
+      const password = passField.value.trim();
+
+      if (!email || !password) {
+        window.toast('Veuillez remplir l\'email et le mot de passe.');
+        return;
+      }
+
+      let foundUser = D.users.find(u => u.email.toLowerCase() === email);
+
+      if (!foundUser) {
+        if(email.includes('admin') || email.includes('karim') || email.includes('yassin')) {
+          foundUser = { name: 'Yassine Khaiar', email, phone: '0661122334', adresse: 'Casablanca', role: 'ADMIN' };
+        } else if(email.includes('partner') || email.includes('mehdi')) {
+          foundUser = { name: 'Mehdi Benjelloun', email, phone: '0662334455', adresse: 'Rabat', role: 'PARTNER' };
+        } else {
+          foundUser = { name: 'Agent', email, phone: '0663445566', adresse: 'Marrakech', role: 'AGENT' };
+        }
+        D.users.push(foundUser);
+        savePersistence();
+      }
+
+      window.currentUser = foundUser;
+      window.toast('✅ Connexion réussie : ' + window.currentUser.role);
+      
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').classList.add('on');
+      document.getElementById('sidebar-role-badge').textContent = window.currentUser.role;
+      window.log('Connexion réussie (' + window.currentUser.role + ')');
+
+      const nav = document.getElementById('nav');
+      nav.innerHTML = `<div class="brand-container"><b>LiliaTrust</b><div class="role-badge">${window.currentUser.role}</div></div>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
+      window.go('dash');
+    });
+  }
+});
+
+window.logout = function() {
+  document.getElementById('app').classList.remove('on');
+  document.getElementById('auth-screen').style.display = 'grid';
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-pass').value = '';
+};
+
+window.go = function(p, q) {
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
+  const container = document.getElementById('v');
+  if (container && window.V[p]) {
+    container.innerHTML = window.V[p](q);
+    if (p == 'verif') window.tab('c');
+    if (p == 'clients') window.log('Recherche client : ' + (q || 'tous'));
+    if (p == 'inc') window.renderIncList();
+  }
+};
+
+window.showPartnerInfo = function(email) {
+  const partner = D.users.find(u => u.email === email) || { name: 'Partenaire Réseau', email: email, phone: '0600000000', adresse: 'Maroc' };
+  const overlay = document.getElementById('modal-overlay');
+  const body = document.getElementById('modal-body');
+  body.innerHTML = `
+    <p><b>Nom :</b> ${partner.name}</p>
+    <p><b>Email :</b> <a href="mailto:${partner.email}">${partner.email}</a></p>
+    <p><b>Téléphone :</b> <a href="tel:${partner.phone \vert{}\vert{} ''}">${partner.phone || 'Non renseigné'}</a></p>
+    <p><b>Adresse :</b> ${partner.adresse || 'Non renseignée'}</p>
+  `;
+  overlay.style.display = 'grid';
+};
+
+window.closeModal = function() {
+  document.getElementById('modal-overlay').style.display = 'none';
+};
+
+const sum = () => D.clients.flatMap(c => c.inc);
+function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${k}</span><i style="width:${v/mx*60}\%"></i><b>${v}</b></div>`).join(''); }
+
+window.V = {
+  dash(){
+    let totalVerif = stats.cheq + stats.kyc;
+    let allIncidents = sum();
+    let totalInc = allIncidents.length;
+    let totalIncAmt = mad(allIncidents.reduce((a,x)=>a+(x.mRest||x.mTot||0),0));
+    let totalCases = D.cases.length;
+
+    return `<h2>⚡️ Tableau de bord (${currentUser.role})</h2>
+    <div class="grid">
+      <div class="card grad-1"><div class="mut">Total Incidents Réseau</div><div class="kpi">${totalInc}</div></div>
+      <div class="card grad-2"><div class="mut">Créances Impayées</div><div class="kpi" style="font-size:1.3rem">${totalIncAmt}</div></div>
+      <div class="card grad-3"><div class="mut">Dossiers Juridiques & Recov.</div><div class="kpi">${totalCases}</div></div>
+      <div class="card grad-4"><div class="mut">Vérifications Réalisées</div><div class="kpi">${totalVerif}</div></div>
+    </div><br>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+      <div class="card"><h3>⚡️ Répartition par Catégorie</h3>${bars(allIncidents.reduce((acc, x) => { acc[x.cat || 'Autre'] = (acc[x.cat || 'Autre'] || 0) + 1; return acc; }, {}))}</div>
+      <div class="card"><h3>⚡️ Indicateur de Risque Global</h3>${bars({'Aucun incident':D.clients.filter(c=>!c.inc.length).length,'Attention':D.clients.filter(c=>c.inc.length==1).length,'Incidents déclarés':D.clients.filter(c=>c.inc.length>1).length})}</div>
+    </div><br>
+    <div class="card">
+      <h3>📖 Annuaire des Partenaires & Déclarants Réseau</h3>
+      <p class="mut">Contactez directement les partenaires pour plus d'informations sur un incident :</p>
+      <div class="tw">
+        <table>
+          <tr><th>Nom du Partenaire</th><th>Email</th><th>Téléphone</th><th>Adresse</th></tr>
+          ${D.users.map(u => `
+            <tr>
+              <td><b>${u.name}</b> <span class="badge o">${u.role}</span></td>
+              <td><a href="mailto:${u.email}">${u.email}</a></td>
+              <td>${u.phone || 'N/A'}</td>
+              <td>${u.adresse || 'N/A'}</td>
+            </tr>
+          `).join('')}
+        </table>
+      </div>
+    </div>`;
+  },
+  verif(){
+    return `<h2>⚡️ Vérification</h2>
+    <div class="tabs">
+      <button style="background:var(--ac); color:#fff;" onclick="window.tab('c')">🔍 Vérification Chèque</button>
+      <button style="background:var(--sf); color:#10243a;" onclick="window.tab('k')">🏢 KYC Entreprise</button>
+    </div>
+    <div id="tb"></div>`;
+  },
+  inc(){
+    return `<h2>⚡️ Gestion des Incidents de Paiement</h2>
+    <div class="tabs">
+      <button onclick="window.renderIncList()">📋 Déclarations Réseau & Suivi</button>
+      <button class="sf" onclick="window.renderIncForm()">➕ Déclarer un Incident</button>
+    </div>
+    <div id="inc-container"></div>`;
+  },
+  clients(q){
+    const l = D.clients.filter(c=>!q||[c.nom,c.rcCne,c.ice,c.phone1,c.email].some(v=>v&&v.toLowerCase().includes(String(q).toLowerCase())));
+    return `<h2>⚡️ Clients Professionnels & Entités (Vue Réseau Transparente)</h2>
+    <div class="card tw">
+      <table>
+        <tr>
+          <th>Nom / Raison Sociale</th>
+          <th>Type</th>
+          <th>RC/CNE</th>
+          <th>ICE</th>
+          <th>Téléphone</th>
+          <th>Incidents Globaux</th>
+          <th>Actions</th>
+        </tr>
+        ${l.map(c => `
+          <tr>
+            <td><b>${c.nom}</b></td>
+            <td><span class="badge ${c.typeEnt === 'entreprise' ? 'o' : 'g'}">${c.typeEnt}</span></td>
+            <td>${c.rcCne}</td>
+            <td>${c.ice || 'N/A'}</td>
+            <td>${c.phone1 || 'N/A'}</td>
+            <td><span class="badge ${c.inc.length > 0 ? 'r' : 'g'}">${c.inc.length} incident(s)</span></td>
+            <td><button class="sec" onclick="window.fiche(${c.id})">Fiche Holistique</button></td>
+          </tr>
+        `).join('') || '<tr><td colspan="7">Aucun résultat</td></tr>'}
+      </table>
+    </div>
+    <div id="fi"></div>`;
+  },
+  Juridique(){
+    return `<h2>⚡️ Assistance Juridique</h2>
+    <div class="card tw">
+      <table>
+        <tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th><th>Initié par</th></tr>
+        ${D.cases.filter(c=>c.k=='Juridique').map(c=>`
+          <tr>
+            <td><b>${c.n}</b></td>
+            <td>${c.c}</td>
+            <td>${window.mad(c.m)}</td>
+            <td><select onchange="window.setS('${c.n}',this.value)">${window.ST.Juridique.map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td>
+            <td><small class="mut">${c.initiator || 'Système'}</small></td>
+          </tr>`).join('') || '<tr><td colspan="5">Aucun dossier juridique ouvert.</td></tr>'}
+      </table>
+    </div>`;
+  },
+  Recouvrement(){
+    return `<h2>⚡️ Recouvrement</h2>
+    <div class="card tw">
+      <table>
+        <tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th><th>Initié par</th></tr>
+        ${D.cases.filter(c=>c.k=='Recouvrement').map(c=>`
+          <tr>
+            <td><b>${c.n}</b></td>
+            <td>${c.c}</td>
+            <td>${window.mad(c.m)}</td>
+            <td><select onchange="window.setS('${c.n}',this.value)">${window.ST.Recouvrement.map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td>
+            <td><small class="mut">${c.initiator || 'Système'}</small></td>
+          </tr>`).join('') || '<tr><td colspan="5">Aucun dossier de recouvrement ouvert.</td></tr>'}
+      </table>
+    </div>`;
+  },
+  admin(){
+    if(currentUser.role !== 'ADMIN') return `<h2>⚡️ Accès refusé</h2><p>Cette section est réservée aux administrateurs.</p>`;
+    return `<h2>⚡️ Administration des Utilisateurs</h2>
+    <div class="card">
+      <h3>Ajouter un utilisateur autorisé</h3>
+      <div class="f">
+        <div><label>Nom complet</label><input id="new-uname" placeholder="Nom de l'utilisateur"></div>
+        <div><label>Email professionnel</label><input id="new-uemail" type="email" placeholder="utilisateur@liliatrust.com"></div>
+        <div><label>Téléphone</label><input id="new-uphone" placeholder="0600000000"></div>
+        <div><label>Adresse</label><input id="new-uadresse" placeholder="Ville, Pays"></div>
+        <div><label>Rôle</label><select id
