@@ -10,7 +10,8 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1a26;--card:#152636;--ink:#e6edf2;--mut:#9aabb8;--line:#28394a;--ac:#3fb3ba}}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif}
 h2{font-size:1.4rem;margin:0 0 .5rem}h3{font-size:1rem;margin:0 0 .5rem}
-button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 16px;background:var(--ac);color:#fff;font-weight:600}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:11px 20px;background:var(--ac);color:#fff;font-weight:600;transition:opacity 0.2s ease;}
+button:hover{opacity:0.9; transform:translateY(-1px);}
 button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button.ko{background:var(--ko);color:#fff}
 button.wa{background:var(--wa);color:#fff}
@@ -52,16 +53,15 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
   <div class="box">
     <h2>Connexion LiliaTrust</h2>
     <p class="mut">Connectez-vous à votre espace</p><br>
-    <div style="display:grid;gap:10px;">
+    <form id="login-form" style="display:grid;gap:10px;">
       <label>Email</label>
-      <input id="login-email" type="email" placeholder="admin@liliatrust.com" value="admin@liliatrust.com">
+      <input id="login-email" type="email" placeholder="admin@liliatrust.com" value="admin@liliatrust.com" required>
       <label>Mot de passe</label>
-      <input id="login-pass" type="password" placeholder="••••••••" value="password123">
+      <input id="login-pass" type="password" placeholder="••••••••" value="password123" required>
       <br>
-      <!-- Direct global inline function call -->
-      <button type="button" onclick="doLogin()">Se connecter</button>
+      <button type="submit" id="login-btn">Se connecter</button>
       <p class="note" style="text-align:center;margin-top:4px;">Rôles : Tapez <b>admin</b>, <b>partner</b> ou <b>agent</b> dans l'email.</p>
-    </div>
+    </form>
   </div>
 </div>
 
@@ -79,49 +79,15 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 <div id="toast" role="status"></div>
 
 <script>
-// --- TOP-LEVEL PRIORITY LOGIN FUNCTION ---
-window.doLogin = async function() {
-  const emailField = document.getElementById('login-email');
-  const passField = document.getElementById('login-pass');
-  
-  if(!emailField || !passField) {
-    alert('Erreur de chargement du formulaire');
-    return;
-  }
+window.supabaseClient = null;
+try {
+  const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koejcp-AeA_hN1XWun6';
+  window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} catch(e) {
+  console.warn('Supabase offline mode');
+}
 
-  const email = emailField.value.toLowerCase().trim();
-  const password = passField.value.trim();
-
-  if (!email || !password) {
-    alert('Veuillez remplir l\'email et le mot de passe.');
-    return;
-  }
-
-  // Assign Role based on email keyword
-  if(email.includes('admin') || email.includes('karim')) {
-    window.currentUser = { name: 'Karim', email, role: 'ADMIN' };
-  } else if(email.includes('partner') || email.includes('mehdi')) {
-    window.currentUser = { name: 'Mehdi', email, role: 'PARTNER' };
-  } else {
-    window.currentUser = { name: 'Sara', email, role: 'AGENT' };
-  }
-
-  // Hide login, show app
-  document.getElementById('auth-screen').style.display = 'none';
-  document.getElementById('app').classList.add('on');
-  
-  // Render nav and dashboard
-  const nav = document.getElementById('nav');
-  nav.innerHTML = `<b>LiliaTrust (${window.currentUser.role})</b>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
-  window.go('dash');
-};
-
-window.logout = function() {
-  document.getElementById('app').classList.remove('on');
-  document.getElementById('auth-screen').style.display = 'grid';
-};
-
-// --- APP DATA & LOGIC ---
 window.currentUser = { name: 'Karim', role: 'ADMIN', email: 'admin@liliatrust.com' };
 window.stats = { cheq: 0, kyc: 0 };
 
@@ -198,6 +164,47 @@ window.getNavItems = function() {
   }
 };
 
+// Safe event listener for login form submission
+document.getElementById('login-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const emailField = document.getElementById('login-email');
+  const passField = document.getElementById('login-pass');
+  
+  if(!emailField || !passField) return;
+
+  const email = emailField.value.toLowerCase().trim();
+  const password = passField.value.trim();
+
+  if (!email || !password) {
+    window.toast('Veuillez remplir l\'email et le mot de passe.');
+    return;
+  }
+
+  // Role Assignment
+  if(email.includes('admin') || email.includes('karim')) {
+    window.currentUser = { name: 'Karim', email, role: 'ADMIN' };
+  } else if(email.includes('partner') || email.includes('mehdi')) {
+    window.currentUser = { name: 'Mehdi', email, role: 'PARTNER' };
+  } else {
+    window.currentUser = { name: 'Sara', email, role: 'AGENT' };
+  }
+
+  window.toast('Connexion réussie en tant que ' + window.currentUser.role);
+
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').classList.add('on');
+  window.log('Connexion réussie (' + window.currentUser.role + ')');
+
+  const nav = document.getElementById('nav');
+  nav.innerHTML = `<b>LiliaTrust (${window.currentUser.role})</b>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
+  window.go('dash');
+});
+
+window.logout = function() {
+  document.getElementById('app').classList.remove('on');
+  document.getElementById('auth-screen').style.display = 'grid';
+};
+
 window.go = function(p, q) {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
   const container = document.getElementById('v');
@@ -207,10 +214,10 @@ window.go = function(p, q) {
     if (p == 'clients') window.log('Recherche client : ' + (q || 'tous'));
     if (p == 'inc') window.renderIncList();
   }
-}
+};
 
 const sum = () => D.clients.flatMap(c => c.inc);
-function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${k}</span><i style="width:${v/mx*60}\%"></i><b>${v}</b></div>`).join(''); }
+function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
 
 window.V = {
   dash(){
@@ -461,4 +468,184 @@ window.viewIncidentDetail = function(index) {
         <div><span class="mut">Type précis :</span><br><b>${inc.type}</b></div>
         <div><span class="mut">Montant total :</span><br><b>${window.mad(inc.mTot)}</b></div>
         <div><span class="mut">Montant réglé :</span><br><b>${window.mad(inc.mPaye || 0)}</b></div>
-        <div><span class="mut">Montant
+        <div><span class="mut">Montant restant :</span><br><b style="color:var(--ko)">${window.mad(inc.mRest)}</b></div>
+        <div><span class="mut">Retard :</span><br><b style="color:var(--wa)">${inc.retard} jours</b></div>
+        <div><span class="mut">Workflow :</span><br><span class="badge g">${inc.workflow}</span></div>
+        <div style="grid-column: 1 / -1;"><span class="mut">Description :</span><br><b>${inc.desc || 'Aucune description'}</b></div>
+      </div>
+      <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
+      <button class="sec" onclick="window.renderIncList()">← Retour</button>
+      <button class="sf" onclick="window.mk('Recouvrement','${inc.clientNom}')">Recouvrement</button>
+      <button class="wa" onclick="window.mk('Juridique','${inc.clientNom}')">Juridique</button>
+    </div>`;
+};
+
+window.addUser = function() {
+  const name = document.getElementById('new-uname').value;
+  const email = document.getElementById('new-uemail').value;
+  const pass = document.getElementById('new-upass').value;
+  const role = document.getElementById('new-urole').value;
+
+  if(!name || !email || !pass) { window.toast('Veuillez remplir tous les champs.'); return; }
+  D.users.push({ name, email, role });
+  window.log('Création de l\'utilisateur ' + name);
+  window.toast('Utilisateur créé.');
+  window.go('admin');
+};
+
+window.delUser = function(idx) {
+  D.users.splice(idx, 1);
+  window.toast('Utilisateur supprimé.');
+  window.go('admin');
+};
+
+window.resetPass = function(idx) {
+  const u = D.users[idx];
+  const newPass = prompt(`Nouveau mot de passe temporaire pour ${u.name}:`);
+  if(newPass) window.toast('Mot de passe mis à jour.');
+};
+
+window.tab = function(t){
+  const tb = document.getElementById('tb');
+  if(!tb) return;
+  if(t == 'c') {
+    tb.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
+      <h3>Vérification Chèque</h3>
+      <div class="f">
+        <div><label>Type d'entité *</label><select id="chk-type"><option value="entreprise">Entreprise</option><option value="individu">Individu</option></select></div>
+        <div><label>Nom *</label><input id="chk-entity" placeholder="Nom de l'entité" required></div>
+        <div><label>RC/CNE *</label><input id="chk-rc" placeholder="RC ou CNE" required></div>
+        <div><label>ICE</label><input id="chk-ice" placeholder="ICE"></div>
+        <div><label>Téléphone *</label><input id="chk-phone1" placeholder="Téléphone" required></div>
+        <div><label>Adresse *</label><input id="chk-adresse" placeholder="Adresse" required></div>
+        <div><label>N° chèque</label><input id="cn" placeholder="N° chèque"></div>
+        <div><label>RIB</label><input id="cr" placeholder="RIB"></div>
+        <div><label>Montant (MAD)</label><input id="ca" type="number" placeholder="Montant"></div>
+      </div><br>
+      <button onclick="window.chk()">Vérifier le chèque</button><div id="rs"></div>
+    </div>`;
+  } else {
+    tb.innerHTML = `<div class="card" style="border-top:4px solid var(--sf)">
+      <h3>KYC Entreprise (OMPIC)</h3>
+      <div class="f">
+        <div><label>Nom *</label><input id="kyc-name" placeholder="Nom entreprise" required></div>
+        <div><label>RC/CNE *</label><input id="kyc-rc" placeholder="RC" required></div>
+        <div><label>ICE *</label><input id="ki" placeholder="ICE" required></div>
+        <div><label>Téléphone *</label><input id="kyc-phone1" placeholder="Téléphone" required></div>
+        <div style="grid-column: 1 / -1;"><label>Adresse *</label><input id="kyc-adresse" placeholder="Adresse" required></div>
+      </div>
+      <p class="note">Essayez l’ICE 002301100000041.</p>
+      <button onclick="window.kyc()">Lancer le KYC</button><div id="rs"></div>
+    </div>`;
+  }
+};
+
+window.chk = async function(){
+  const entity = document.getElementById('chk-entity').value;
+  const rcCne = document.getElementById('chk-rc').value;
+  const phone1 = document.getElementById('chk-phone1').value;
+  const adresse = document.getElementById('chk-adresse').value;
+
+  if(!entity || !rcCne || !phone1 || !adresse) { window.toast('Remplir les champs obligatoires (*)'); return; }
+
+  const rs = document.getElementById('rs');
+  if(rs) rs.innerHTML='<p>Vérification…</p>';
+  
+  const r = await window.api.infocheck({numero: document.getElementById('cn').value, rib: (document.getElementById('cr').value||'').replace(/\s/g,'')});
+  stats.cheq++;
+  
+  let targetClient = D.clients.find(x => x.nom.toLowerCase() === entity.toLowerCase());
+  if(!targetClient) {
+    targetClient = { id: D.clients.length + 1, nom: entity, typeEnt: document.getElementById('chk-type').value, rcCne, ice: document.getElementById('chk-ice').value || '', phone1, phone2: '', email: '', adresse, rib: '', inc: [] };
+    D.clients.push(targetClient);
+  }
+
+  if(r.s === 'r' || r.s === 'o') {
+    targetClient.inc.push({ id: 'INC-2026-00' + (sum().length+1), clientNom: entity, cat: 'Chèques', type: r.t, mTot: +document.getElementById('ca').value || 10000, mPaye: 0, mRest: +document.getElementById('ca').value || 10000, retard: 5, d: new Date().toISOString().slice(0,10), status: 'confirmé', workflow: 'Confirmé' });
+    window.toast('⚠️ Incident déclaré suite au rejet !');
+  }
+
+  if(rs) rs.innerHTML=`<div class="res ${r.s}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${r.t}</b><br>${r.d}</div>`;
+};
+
+window.kyc = async function(){
+  const name = document.getElementById('kyc-name').value;
+  const rcCne = document.getElementById('kyc-rc').value;
+  const ice = document.getElementById('ki').value;
+  const phone1 = document.getElementById('kyc-phone1').value;
+  const adresse = document.getElementById('kyc-adresse').value;
+
+  if(!name || !rcCne || !ice || !phone1 || !adresse) { window.toast('Remplir les champs obligatoires (*)'); return; }
+
+  const rs = document.getElementById('rs');
+  if(rs) rs.innerHTML='<p>Interrogation OMPIC…</p>';
+  const r = await window.api.ompic({ ice, rc: rcCne });
+  stats.kyc++;
+
+  let targetClient = D.clients.find(x => x.nom.toLowerCase() === name.toLowerCase());
+  if(!targetClient) {
+    targetClient = { id: D.clients.length + 1, nom: name, typeEnt: 'entreprise', rcCne, ice, phone1, phone2: '', email: '', adresse, rib: '', inc: [] };
+    D.clients.push(targetClient);
+  }
+
+  if(!r) {
+    targetClient.inc.push({ id: 'INC-2026-00' + (sum().length+1), clientNom: name, cat: 'Risques liés à la situation du client', type: 'Cessation d\'activité', mTot: 0, mPaye: 0, mRest: 0, retard: 0, d: new Date().toISOString().slice(0,10), status: 'confirmé', workflow: 'Confirmé' });
+    if(rs) rs.innerHTML=`<div class="res r"><b>🔴 Entreprise introuvable / non active</b><br>Converti en incident de vigilance.</div>`;
+  } else {
+    if(rs) rs.innerHTML=`<div class="res g"><b>🟢 Entreprise trouvée et validée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}</div>`;
+  }
+};
+
+window.fiche = function(id){
+  const c = D.clients.find(x => x.id == id);
+  const fi = document.getElementById('fi');
+  if(fi && c) {
+    fi.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
+      <h3>Fiche Holistique : ${c.nom}</h3>
+      <div class="f" style="margin-top:10px;">
+        <div><span class="mut">Type :</span><br><b>${c.typeEnt}</b></div>
+        <div><span class="mut">RC/CNE :</span><br><b>${c.rcCne}</b></div>
+        <div><span class="mut">ICE :</span><br><b>${c.ice || 'N/A'}</b></div>
+        <div><span class="mut">Téléphone :</span><br><b>${c.phone1 || 'N/A'}</b></div>
+        <div style="grid-column: 1 / -1;"><span class="mut">Adresse :</span><br><b>${c.adresse || 'N/A'}</b></div>
+      </div>
+      <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
+      <h4>Incidents (${c.inc.length})</h4>
+      ${c.inc.length > 0 ? `
+        <div class="tw"><table>
+          <tr><th>Type</th><th>Montant Restant</th><th>Date</th><th>Workflow</th></tr>
+          ${c.inc.map(inc => `
+            <tr>
+              <td><b>${inc.type}</b></td>
+              <td>${window.mad(inc.mRest || inc.mTot || 0)}</td>
+              <td>${inc.d}</td>
+              <td><span class="badge g">${inc.workflow || 'Soumis'}</span></td>
+            </tr>
+          `).join('')}
+        </table></div>
+      ` : '<p class="mut">Aucun incident.</p>'}
+      <br>
+      <button onclick="window.mk('Juridique','${c.nom}')">Juridique</button> 
+      <button class="sf" onclick="window.mk('Recouvrement','${c.nom}')">Recouvrement</button>
+    </div>`;
+    fi.scrollIntoView();
+  }
+};
+
+window.mk = function(k, clientName){
+  const x = D.clients.find(y => y.nom == clientName);
+  const m = (x.inc || []).reduce((a,i) => a + (i.mRest || i.mTot || 0), 0);
+  const n = (k == 'Juridique' ? 'JUR' : 'REC') + '-2026-' + String(D.cases.length + 1).padStart(4,'0');
+  D.cases.push({n, k, c: clientName, m, s: 'Nouveau'});
+  window.toast('Dossier créé : ' + n);
+  window.go(k);
+};
+
+window.setS = function(n, s){
+  const item = D.cases.find(c => c.n == n);
+  if(item) item.s = s;
+  window.toast('Statut mis à jour');
+};
+</script>
+</body>
+</html>
