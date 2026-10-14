@@ -158,3 +158,13 @@ async function setS(n, s) {
   logAction(n + ' → ' + s);
   toast('Statut mis à jour');
 }
+// Explicitly expose functions to the global window scope
+window.enter = enter;
+window.go = go;
+window.tab = tab;
+window.chk = chk;
+window.kyc = kyc;
+window.declare = declare;
+window.fiche = fiche;
+window.mk = mk;
+window.setS = setS;
