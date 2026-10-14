@@ -13,6 +13,7 @@ h2{font-size:1.4rem;margin:0 0 .5rem}h3{font-size:1rem;margin:0 0 .5rem}
 button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 16px;background:var(--ac);color:#fff;font-weight:600}
 button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button.ko{background:var(--ko);color:#fff}
+button.wa{background:var(--wa);color:#fff}
 #auth-screen{position:fixed;inset:0;background:linear-gradient(160deg,#10243a 55%,#0e6e75);display:grid;place-items:center;z-index:9999;padding:24px}
 #auth-screen .box{background:var(--card);padding:32px;border-radius:16px;width:100%;max-width:400px;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,0.3)}
 #app{display:none;min-height:100%;width:100%}#app.on{display:flex}
@@ -52,7 +53,7 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
       <input id="login-pass" type="password" placeholder="••••••••" value="password123">
       <br>
       <button type="button" onclick="window.supabaseLogin()">Se connecter</button>
-      <p class="note" style="text-align:center;margin-top:4px;">Astuce rôles : Tapez "admin", "partner" ou "agent" dans l'email pour tester chaque rôle.</p>
+      <p class="note" style="text-align:center;margin-top:4px;">Astuce rôles : Tapez "admin", "partner" ou "agent" dans l'email.</p>
     </div>
   </div>
 </div>
@@ -85,9 +86,9 @@ window.stats = { cheq: 0, kyc: 0 };
 
 window.D = {
   users: [
-    { name: 'Karim', role: 'ADMIN' },
-    { name: 'Mehdi', role: 'PARTNER' },
-    { name: 'Sara', role: 'AGENT' }
+    { name: 'Karim', email: 'admin@liliatrust.com', role: 'ADMIN' },
+    { name: 'Mehdi', email: 'partner@liliatrust.com', role: 'PARTNER' },
+    { name: 'Sara', email: 'agent@liliatrust.com', role: 'AGENT' }
   ],
   clients: [
     {id:1,nom:'Zitoun Distribution SARL',rc:'184223',ice:'002301100000041',tel:'0522000001',rib:'011780000012340000123456',inc:[{t:'Chèque rejeté',m:48000,d:'2026-06-14'},{t:'LCN impayée',m:32000,d:'2026-08-02'}]},
@@ -229,15 +230,27 @@ window.V = {
     <div class="card">
       <h3>Ajouter un utilisateur</h3>
       <div class="f">
-        <div><label>Nom</label><input id="new-uname" placeholder="Nom complet"></div>
+        <div><label>Nom complet</label><input id="new-uname" placeholder="Nom de l'utilisateur"></div>
+        <div><label>Email</label><input id="new-uemail" type="email" placeholder="utilisateur@liliatrust.com"></div>
+        <div><label>Mot de passe initial</label><input id="new-upass" type="password" placeholder="••••••••"></div>
         <div><label>Rôle</label><select id="new-urole"><option>ADMIN</option><option>PARTNER</option><option>AGENT</option></select></div>
       </div><br>
-      <button onclick="window.addUser()">Ajouter l'utilisateur</button>
+      <button onclick="window.addUser()">Créer l'utilisateur</button>
     </div>
     <div class="card tw">
       <h3>Utilisateurs enregistrés</h3>
-      <table><tr><th>Nom</th><th>Rôle</th><th>Action</th></tr>
-      ${D.users.map((u, idx) => `<tr><td>${u.name}</td><td><span class="badge o">${u.role}</span></td><td>${u.name !== 'Karim' ? `<button class="ko" onclick="window.delUser(${idx})">Supprimer</button>` : '<span class="mut">Protégé</span>'}</td></tr>`).join('')}
+      <table><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Actions</th></tr>
+      ${D.users.map((u, idx) => `<tr>
+        <td>${u.name}</td>
+        <td>${u.email}</td>
+        <td><span class="badge o">${u.role}</span></td>
+        <td>
+          ${u.name !== 'Karim' ? `
+            <button class="wa" onclick="window.resetPass(${idx})">Réinitialiser MDP</button>
+            <button class="ko" onclick="window.delUser(${idx})">Supprimer</button>
+          ` : '<span class="mut">Protégé</span>'}
+        </td>
+      </tr>`).join('')}
       </table>
     </div>
     <div class="card tw"><h3>Journal d’audit</h3><table><tr><th>Heure</th><th>Utilisateur</th><th>Action</th></tr>${D.audit.map(a=>`<tr><td>${a.h}</td><td>${a.u}</td><td>${a.a}</td></tr>`).join('')}</table></div>`;
@@ -246,11 +259,18 @@ window.V = {
 
 window.addUser = function() {
   const name = document.getElementById('new-uname').value;
+  const email = document.getElementById('new-uemail').value;
+  const pass = document.getElementById('new-upass').value;
   const role = document.getElementById('new-urole').value;
-  if(!name) { window.toast('Veuillez entrer un nom.'); return; }
-  D.users.push({ name, role });
-  window.log('Ajout de l\'utilisateur ' + name + ' (' + role + ')');
-  window.toast('Utilisateur ajouté avec succès.');
+
+  if(!name || !email || !pass) { 
+    window.toast('Veuillez remplir tous les champs (Nom, Email, Mot de passe).'); 
+    return; 
+  }
+  
+  D.users.push({ name, email, role });
+  window.log('Création de l\'utilisateur ' + name + ' (' + role + ' - ' + email + ')');
+  window.toast('Utilisateur créé avec succès.');
   window.go('admin');
 }
 
@@ -259,6 +279,15 @@ window.delUser = function(idx) {
   window.log('Suppression de l\'utilisateur ' + removed[0].name);
   window.toast('Utilisateur supprimé.');
   window.go('admin');
+}
+
+window.resetPass = function(idx) {
+  const u = D.users[idx];
+  const newPass = prompt(`Entrer le nouveau mot de passe temporaire pour ${u.name} (${u.email}):`);
+  if(newPass) {
+    window.log('Réinitialisation du mot de passe pour ' + u.name);
+    window.toast('Mot de passe mis à jour pour ' + u.name);
+  }
 }
 
 window.tab = function(t){
