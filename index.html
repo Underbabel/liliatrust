@@ -229,7 +229,7 @@ window.go = function(p, q) {
 }
 
 const sum = () => D.clients.flatMap(c => c.inc);
-function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:110px" class="mut">${k}</span><i style="width:${v/mx*60}\%"></i><b>${v}</b></div>`).join(''); }
+function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:110px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
 
 window.V = {
   dash(){
@@ -439,7 +439,6 @@ window.chk = async function(){
     D.partnerLogs.push({ email: currentUser.email, type: 'verif' });
   }
 
-  // Upsert Client in Database
   let targetClient = D.clients.find(x => x.nom.toLowerCase() === entity.toLowerCase());
   if(!targetClient) {
     targetClient = { id: D.clients.length + 1, nom: entity, typeEnt, rcCne, ice: ice || '000000000000000', phone1, phone2, email, adresse, rib: document.getElementById('cr').value || '', inc: [] };
@@ -456,7 +455,7 @@ window.chk = async function(){
     window.toast('⚠️ Alerte : Incident automatiquement déclaré suite au rejet de vérification !');
   }
 
-  if(rs) rs.innerHTML=`<div class="res ${r.s}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${r.t}</b><br>${r.d}${r.s!='g' ? '<br><small style="color:var(--ko)">Converti automatiquement en incident et enregistré dans la fiche client.</small>' : '<br><small style="color:var(--ok)">Client enregistré/mis à jour avec succès dans la base.</small>'}</div>`;
+  if(rs) rs.innerHTML=`<div class="res ${r.s}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${r.t}</b><br>${r.d} ${r.s!='g' ? '<br><small style="color:var(--ko)">Converti automatiquement en incident et enregistré dans la fiche client.</small>' : '<br><small style="color:var(--ok)">Client enregistré/mis à jour avec succès dans la base.</small>'}</div>`;
 }
 
 window.kyc = async function(){
@@ -498,7 +497,7 @@ window.kyc = async function(){
     }
     if(rs) rs.innerHTML=`<div class="res r"><b>🔴 Entreprise non trouvée / Incohérente</b><br>Aucune donnée officielle OMPIC. Enregistré avec alerte de vigilance.</div>`;
   } else {
-    if(rs) rs.innerHTML=`<div class="res g"><b>🟢 Entreprise trouvée et validée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}<br>${r.adresse} ·${r.statut}</div>`;
+    if(rs) rs.innerHTML=`<div class="res g"><b>🟢 Entreprise trouvée et validée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}<br>${r.adresse} · ${r.statut}</div>`;
   }
 }
 
@@ -534,7 +533,8 @@ window.fiche = function(id){
         <div style="grid-column: 1 / -1;"><span class="mut">Adresse complète :</span><br><b>${c.adresse || 'N/A'}</b></div>
       </div>
       <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
-      <h4>Historique des Incidents (${c.inc.length})</h4>${c.inc.length > 0 ? `
+      <h4>Historique des Incidents (${c.inc.length})</h4>
+      ${c.inc.length > 0 ? `
         <div class="tw"><table>
           <tr><th>Type d'incident</th><th>Montant</th><th>Date & Heure</th><th>Statut de résolution</th></tr>
           ${c.inc.map((inc, i) => `
@@ -543,6 +543,52 @@ window.fiche = function(id){
               <td>${window.mad(inc.m)}</td>
               <td>${inc.d}</td>
               <td>
-                <select onchange="window.updateIncStatus(${c.id},${i}, this.value)">
+                <select onchange="window.updateIncStatus(${c.id}, ${i}, this.value)">
                   <option value="pending" ${inc.status === 'pending' ? 'selected' : ''}>Pending</option>
                   <option value="ongoing" ${inc.status === 'ongoing' ? 'selected' : ''}>Ongoing</option>
+                  <option value="close" ${inc.status === 'close' ? 'selected' : ''}>Close</option>
+                </select>
+              </td>
+            </tr>
+          `).join('')}
+        </table></div>
+      ` : '<p class="mut">Aucun incident enregistré pour ce client.</p>'}
+      <br>
+      <button onclick="window.mk('Juridique','${c.nom}')">Demander une assistance juridique</button> 
+      <button class="sf" onclick="window.mk('Recouvrement','${c.nom}')">Demander un recouvrement</button>
+    </div>`;
+    fi.scrollIntoView();
+  }
+}
+
+window.updateIncStatus = function(clientId, incIndex, newStatus) {
+  const c = D.clients.find(x => x.id == clientId);
+  if(c && c.inc[incIndex]) {
+    c.inc[incIndex].status = newStatus;
+    window.log(`Mise à jour du statut d'incident pour ${c.nom} -> ${newStatus}`);
+    window.toast('Statut de l\'incident mis à jour');
+  }
+}
+
+window.mk = function(k, clientName){
+  const x = D.clients.find(y => y.nom == clientName);
+  const m = (x.inc || []).reduce((a,i) => a + i.m, 0);
+  const n = (k == 'Juridique' ? 'JUR' : 'REC') + '-2026-' + String(D.cases.length + 1).padStart(4,'0');
+  D.cases.push({n, k, c: clientName, m, s: 'Nouveau'});
+  if(currentUser.role === 'PARTNER') {
+    D.partnerLogs.push({ email: currentUser.email, type: 'case' });
+  }
+  window.log('Dossier créé ' + n);
+  window.toast('Dossier créé : ' + n);
+  window.go(k);
+}
+
+window.setS = function(n, s){
+  const item = D.cases.find(c => c.n == n);
+  if(item) item.s = s;
+  window.log('Statut du dossier mis à jour');
+  window.toast('Statut mis à jour');
+}
+</script>
+</body>
+</html>
