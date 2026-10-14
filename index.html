@@ -33,13 +33,14 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:.8rem;color:var(--mut)}
 .bar{display:flex;align-items:center;gap:8px;margin:6px 0}.bar i{display:block;height:14px;background:var(--ac);border-radius:4px}
 .note{font-size:.8rem;color:var(--mut);margin-top:8px}
-#toast{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#10243a;color:#fff;padding:10px 16px;border-radius:8px;display:none}
+#toast{position:fixed;right:16px;bottom:16px;background:#10243a;color:#fff;padding:10px 16px;border-radius:8px;display:none}
 @media(max-width:760px){#app{flex-direction:column}nav{width:100%;display:flex;overflow-x:auto;padding:8px}nav b{display:none}nav a{white-space:nowrap}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<div id="app" style="display:flex;">
+
+<div id="app">
   <nav id="nav"><b>Sanad</b></nav>
   <main>
     <div class="top">
@@ -52,7 +53,7 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 <div id="toast" role="status"></div>
 
 <script>
-// ===== Supabase Configuration =====
+// Supabase Configuration
 const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koejcp-AeA_hN1XWun6';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -77,7 +78,6 @@ let D = {
   audit: []
 };
 
-// ===== Couche connecteurs =====
 const api = {
   async infocheck(c) {
     await wait();
@@ -89,8 +89,7 @@ const api = {
   },
   async ompic(q) {
     await wait();
-    const e = D.ompic.find(x => x.ice === q.ice || x.rc === q.rc);
-    return e || null;
+    return D.ompic.find(x => x.ice === q.ice || x.rc === q.rc) || null;
   }
 };
 
@@ -98,19 +97,19 @@ const wait = () => new Promise(r => setTimeout(r, 450));
 const ST = { Juridique: ['Nouveau','En analyse','Documents demandés','En cours','Résolu','Clôturé'], Recouvrement: ['Nouveau','Relance amiable','Négociation','Promesse de paiement','Paiement partiel','Payé','Escalade juridique','Échec / clôturé'] };
 const $ = s => document.querySelector(s), mad = n => n.toLocaleString('fr-FR') + ' MAD';
 const log = a => D.audit.unshift({h:new Date().toLocaleTimeString('fr-FR'),u:'Karim',a});
-const toast = t => {const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)};
+const toast = t => { const e=$('#toast'); e.textContent=t; e.style.display='block'; setTimeout(()=>e.style.display='none',2600); };
 const risk = c => c.inc.length==0?['g','Aucun incident connu']:c.inc.length<2?['o','Attention']:['r','Incidents déclarés'];
 const NAV = [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement'],['admin','⚙️ Administration']];
 
-function go(p,q) {
-  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.p==p));
-  $('#v').innerHTML = V[p]?V[p](q):V.cases(p);
-  if(p=='verif') tab('c');
-  if(p=='clients') log('Recherche client : '+(q||'tous'));
+function go(p, q) {
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
+  $('#v').innerHTML = V[p] ? V[p](q) : V.cases(p);
+  if (p == 'verif') tab('c');
+  if (p == 'clients') log('Recherche client : ' + (q || 'tous'));
 }
 
-const sum = () => D.clients.flatMap(c=>c.inc);
-function bars(o) { const mx = Math.max(1,...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:110px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
+const sum = () => D.clients.flatMap(c => c.inc);
+function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:110px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
 
 const V = {
   dash(){const i=sum(),t={};i.forEach(x=>t[x.t]=(t[x.t]||0)+1);const m={};i.forEach(x=>{const k=x.d.slice(0,7);m[k]=(m[k]||0)+1});
@@ -186,8 +185,8 @@ function setS(n,s){
   toast('Statut mis à jour');
 }
 
-// Direct initialization on load
-$('#nav').innerHTML = '<b>Sanad</b>' + NAV.map(n=>`<a tabindex=0 data-p="${n[0]}" onclick="go('${n[0]}')">${n[1]}</a>`).join('');
+// Initialize navigation menu and render dashboard directly on load
+document.getElementById('nav').innerHTML = '<b>Sanad</b>' + NAV.map(n=>`<a tabindex=0 data-p="${n[0]}" onclick="go('${n[0]}')">${n[1]}</a>`).join('');
 log('Connexion directe');
 go('dash');
 </script>
