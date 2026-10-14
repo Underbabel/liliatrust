@@ -30,7 +30,7 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
 .kpi{font-size:1.8rem;font-weight:700}.mut{color:var(--mut);font-size:.85rem}
-.f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.f label{font-size:.85rem;color:var(--mut)}
+.f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.f > div{min-width:0}.f label{display:block;font-size:.85rem;color:var(--mut);line-height:1.4;margin-bottom:4px}.f select,.f input,.f textarea{min-width:0;max-width:100%;}select{white-space:normal;min-width:0}.tabs{flex-wrap:wrap}.tab-cheque{background:linear-gradient(135deg,#7f1d1d 0%,#dc2626 55%,#f87171 100%);color:#fff;border:0}.cheque-panel{border-top:4px solid #dc2626!important}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:600}
 .g{background:#dff3e6;color:#14603a}.o{background:#fbecd0;color:#7d4c00}.r{background:#f8dcd9;color:#8a2119}
@@ -103,46 +103,76 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 <div id="toast" role="status"></div>
 
 <script>
-// --- TOP-LEVEL FUNCTION DEFINITIONS ---
-window.handleLogin = function(e) {
-  if(e) e.preventDefault();
-  const emailField = document.getElementById('login-email');
-  const passField = document.getElementById('login-pass');
-  
-  if(!emailField || !passField) return;
-  const email = emailField.value.toLowerCase().trim();
-  const password = passField.value.trim();
+// --- AUTHENTICATION: Supabase Auth + allowlisted profiles table ---
+// Expected public.profiles columns: id (uuid = auth.users.id), email, name,
+// phone, adresse, role, industry, active. Enforce RLS in Supabase; UI checks are not security.
+window.handleLogin = async function(e) {
+  if (e) e.preventDefault();
+  const email = (document.getElementById('login-email')?.value || '').toLowerCase().trim();
+  const password = document.getElementById('login-pass')?.value || '';
+  const button = document.getElementById('login-btn');
 
   if (!email || !password) {
-    window.toast('Veuillez remplir l\'email et le mot de passe.');
+    window.toast('Veuillez remplir l’email et le mot de passe.');
+    return;
+  }
+  if (!window.supabaseClient) {
+    window.toast('Service d’authentification indisponible. Réessayez plus tard.');
     return;
   }
 
-  let foundUser = D.users.find(u => u.email.toLowerCase() === email);
-
-  if (!foundUser) {
-    if(email.includes('admin') || email.includes('karim') || email.includes('yassin')) {
-      foundUser = { name: 'Yassine Khaiar', email, phone: '0661122334', adresse: 'Casablanca', role: 'ADMIN' };
-    } else if(email.includes('partner') || email.includes('mehdi')) {
-      foundUser = { name: 'Mehdi Benjelloun', email, phone: '0662334455', adresse: 'Rabat', role: 'PARTNER' };
-    } else {
-      foundUser = { name: 'Agent', email, phone: '0663445566', adresse: 'Marrakech', role: 'AGENT' };
+  if (button) { button.disabled = true; button.textContent = 'Connexion…'; }
+  try {
+    const { data: authData, error: authError } =
+      await window.supabaseClient.auth.signInWithPassword({ email, password });
+    if (authError || !authData?.user) {
+      window.toast('Identifiants incorrects ou compte non activé.');
+      return;
     }
-    D.users.push(foundUser);
-    savePersistence();
+
+    const { data: profile, error: profileError } = await window.supabaseClient
+      .from('profiles')
+      .select('id,email,name,phone,adresse,role,industry,active')
+      .eq('id', authData.user.id)
+      .maybeSingle();
+
+    if (profileError || !profile || profile.active !== true) {
+      await window.supabaseClient.auth.signOut();
+      window.toast('Accès refusé : utilisateur non autorisé ou désactivé.');
+      return;
+    }
+
+    const allowedRoles = ['ADMIN', 'PARTNER', 'AGENT'];
+    const role = String(profile.role || '').toUpperCase();
+    if (!allowedRoles.includes(role)) {
+      await window.supabaseClient.auth.signOut();
+      window.toast('Accès refusé : rôle utilisateur invalide.');
+      return;
+    }
+
+    window.currentUser = {
+      id: profile.id, name: profile.name || email, email: profile.email || email,
+      phone: profile.phone || '', adresse: profile.adresse || '',
+      role, industry: profile.industry || ''
+    };
+    D.users = [window.currentUser];
+    window.toast('Connexion réussie : ' + role);
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').classList.add('on');
+    document.getElementById('sidebar-role-badge').textContent = role;
+    window.log('Connexion réussie (' + role + ')');
+
+    const nav = document.getElementById('nav');
+    nav.innerHTML = `<div class="brand-container"><b>LiliaTrust</b><div class="role-badge">${role}</div></div>` +
+      window.getNavItems().map(n => `<a tabindex="0" data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
+    window.go('dash');
+    await window.loadDirectoryUsers();
+  } catch (err) {
+    console.error('Login error:', err);
+    window.toast('Erreur de connexion. Vérifiez la configuration Supabase.');
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'Se connecter'; }
   }
-
-  window.currentUser = foundUser;
-  window.toast('✅ Connexion réussie : ' + window.currentUser.role);
-  
-  document.getElementById('auth-screen').style.display = 'none';
-  document.getElementById('app').classList.add('on');
-  document.getElementById('sidebar-role-badge').textContent = window.currentUser.role;
-  window.log('Connexion réussie (' + window.currentUser.role + ')');
-
-  const nav = document.getElementById('nav');
-  nav.innerHTML = `<div class="brand-container"><b>LiliaTrust</b><div class="role-badge">${window.currentUser.role}</div></div>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
-  window.go('dash');
 };
 
 window.supabaseClient = null;
@@ -157,15 +187,10 @@ try {
 window.currentUser = null;
 window.stats = { cheq: 0, kyc: 0 };
 
-const savedUsers = localStorage.getItem('liliatrust_users');
 const savedAudit = localStorage.getItem('liliatrust_audit');
 
 window.D = {
-  users: savedUsers ? JSON.parse(savedUsers) : [
-    { name: 'Yassine Khaiar', email: 'yassin.khaiar@liliatrust.com', phone: '0661122334', adresse: 'Casablanca, Maroc', role: 'ADMIN' },
-    { name: 'Mehdi Benjelloun', email: 'partner@liliatrust.com', phone: '0662334455', adresse: 'Rabat, Maroc', role: 'PARTNER' },
-    { name: 'Sara El Amrani', email: 'agent@liliatrust.com', phone: '0663445566', adresse: 'Marrakech, Maroc', role: 'AGENT' }
-  ],
+  users: [],
   clients: [
     {
       id: 1, nom: 'Zitoun Distribution SARL', typeEnt: 'entreprise', rcCne: '184223', ice: '002301100000041', 
@@ -188,9 +213,34 @@ window.D = {
 
 window.savePersistence = function() {
   try {
-    localStorage.setItem('liliatrust_users', JSON.stringify(D.users));
     localStorage.setItem('liliatrust_audit', JSON.stringify(D.audit));
   } catch(e) {}
+};
+
+
+// Load user directory from Supabase. The browser never stores passwords.
+window.loadDirectoryUsers = async function() {
+  if (!window.supabaseClient || !window.currentUser) return;
+  try {
+    const { data, error } = await window.supabaseClient
+      .from('profiles')
+      .select('id,email,name,phone,adresse,role,industry,active')
+      .eq('active', true)
+      .order('name', { ascending: true });
+    if (error) throw error;
+    D.users = (data || []).map(u => ({
+      id: u.id, email: u.email, name: u.name, phone: u.phone || '',
+      adresse: u.adresse || '', role: String(u.role || 'AGENT').toUpperCase(),
+      industry: u.industry || '', active: u.active === true
+    }));
+    if (document.getElementById('v') && document.getElementById('v').innerHTML) {
+      const activeLink = document.querySelector('nav a.on');
+      if (activeLink?.dataset.p === 'dash' || activeLink?.dataset.p === 'admin') window.go(activeLink.dataset.p);
+    }
+  } catch (err) {
+    console.error('Directory load failed:', err);
+    window.toast('Annuaire indisponible : vérifiez la table profiles et ses règles RLS.');
+  }
 };
 
 window.INCIDENT_SUBS = {
@@ -247,7 +297,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-window.logout = function() {
+window.logout = async function() {
+  if (window.supabaseClient) { try { await window.supabaseClient.auth.signOut(); } catch (e) { console.warn(e); } }
+  window.currentUser = null;
   document.getElementById('app').classList.remove('on');
   document.getElementById('auth-screen').style.display = 'grid';
   document.getElementById('login-email').value = '';
@@ -255,6 +307,8 @@ window.logout = function() {
 };
 
 window.go = function(p, q) {
+  if (!window.currentUser) { window.toast('Veuillez vous connecter.'); return; }
+  if (p === 'admin' && window.currentUser.role !== 'ADMIN') { window.toast('Accès réservé aux administrateurs.'); return; }
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
   const container = document.getElementById('v');
   if (container && window.V[p]) {
@@ -309,15 +363,16 @@ window.V = {
       <p class="mut">Contactez directement les partenaires pour plus d'informations sur un incident :</p>
       <div class="tw">
         <table>
-          <tr><th>Nom du Partenaire</th><th>Email</th><th>Téléphone</th><th>Adresse</th></tr>
-          ${D.users.map(u => `
+          <tr><th>Nom du Partenaire</th><th>Secteur d’activité</th><th>Email</th><th>Téléphone</th><th>Adresse</th></tr>
+          ${D.users.filter(u => String(u.role).toUpperCase() === 'PARTNER' && u.active !== false).map(u => `
             <tr>
-              <td><b>${u.name}</b> <span class="badge o">${u.role}</span></td>
+              <td><b>${u.name}</b> <span class="badge o">PARTNER</span></td>
+              <td>${u.industry || 'Non renseigné'}</td>
               <td><a href="mailto:${u.email}">${u.email}</a></td>
               <td>${u.phone || 'N/A'}</td>
               <td>${u.adresse || 'N/A'}</td>
             </tr>
-          `).join('')}
+          `).join('') || '<tr><td colspan="5">Aucun partenaire actif enregistré.</td></tr>'}
         </table>
       </div>
     </div>`;
@@ -325,7 +380,7 @@ window.V = {
   verif(){
     return `<h2>⚡️ Vérification</h2>
     <div class="tabs">
-      <button style="background:var(--ac); color:#fff;" onclick="window.tab('c')">🔍 Vérification Chèque</button>
+      <button class="tab-cheque" onclick="window.tab('c')">🔍 Vérification Chèque</button>
       <button style="background:var(--sf); color:#10243a;" onclick="window.tab('k')">🏢 KYC Entreprise</button>
     </div>
     <div id="tb"></div>`;
@@ -410,18 +465,20 @@ window.V = {
         <div><label>Mot de passe initial</label><input id="new-upass" type="password" placeholder="••••••••"></div>
         <div><label>Téléphone</label><input id="new-uphone" placeholder="0600000000"></div>
         <div><label>Adresse</label><input id="new-uadresse" placeholder="Ville, Pays"></div>
+        <div><label>Secteur d’activité (obligatoire pour PARTNER)</label><select id="new-uindustry"><option value="">Sélectionner un secteur</option><option>Agroalimentaire</option><option>Commerce de gros / Distribution</option><option>Import / Export</option><option>Industrie / Fabrication</option><option>Matériaux de construction</option><option>Textile / Habillement</option><option>Pharmaceutique / Médical</option><option>Électronique / Informatique</option><option>Transport / Logistique</option><option>Services</option><option>Autre</option></select></div>
         <div><label>Rôle</label><select id="new-urole"><option>ADMIN</option><option>PARTNER</option><option>AGENT</option></select></div>
       </div><br>
       <button onclick="window.addUser()">Créer l'utilisateur</button>
     </div>
     <div class="card tw">
       <h3>Utilisateurs enregistrés</h3>
-      <table><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Rôle</th><th>Actions</th></tr>
+      <table><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Rôle</th><th>Secteur</th><th>Actions</th></tr>
       ${D.users.map((u, idx) => `<tr>
         <td>${u.name}</td>
         <td>${u.email}</td>
         <td>${u.phone || 'N/A'}</td>
         <td><span class="badge o">${u.role}</span></td>
+        <td>${u.industry || 'N/A'}</td>
         <td>
           ${u.email !== 'yassin.khaiar@liliatrust.com' ? `
             <button class="ko" onclick="window.delUser(${idx})">Supprimer</button>
@@ -459,7 +516,7 @@ window.renderIncList = function() {
             <td>${window.mad(inc.mRest || inc.mTot || 0)}</td>
             <td>
               <a href="javascript:void(0)"
-                 onclick="PartnerInfo('${inc.declarantEmail || currentUser.email}')">
+                 onclick="window.showPartnerInfo('${inc.declarantEmail || currentUser.email}')">
                 <b>${inc.declarantName || currentUser.name}</b>
               </a>
             </td> 
@@ -598,44 +655,77 @@ window.viewIncidentDetail = function(index) {
     </div>`;
 };
 
-window.addUser = function() {
-  const name = document.getElementById('new-uname').value;
-  const email = document.getElementById('new-uemail').value;
-  const pass = document.getElementById('new-upass').value;
-  const phone = document.getElementById('new-uphone').value;
-  const adresse = document.getElementById('new-uadresse').value;
-  const role = document.getElementById('new-urole').value;
-
-  if(!name || !email || !pass) { window.toast('Veuillez remplir tous les champs.'); return; }
-  D.users.push({ name, email, pass, phone, adresse, role });
-  savePersistence();
-  window.log('Création de l\'utilisateur ' + name);
-  window.toast('Utilisateur créé et enregistré.');
-  window.go('admin');
-};
-
-window.delUser = function(idx) {
-  D.users.splice(idx, 1);
-  savePersistence();
-  window.toast('Utilisateur supprimé.');
-  window.go('admin');
-};
-
-window.resetPass = function(idx) {
-  const u = D.users[idx];
-  const newPass = prompt(`Nouveau mot de passe temporaire pour ${u.name}:`);
-  if(newPass) {
-    u.pass = newPass;
-    savePersistence();
-    window.toast('Mot de passe mis à jour.');
+window.addUser = async function() {
+  if (!window.currentUser || window.currentUser.role !== 'ADMIN') {
+    window.toast('Action réservée aux administrateurs.'); return;
   }
+  const name = document.getElementById('new-uname').value.trim();
+  const email = document.getElementById('new-uemail').value.trim().toLowerCase();
+  const password = document.getElementById('new-upass').value;
+  const phone = document.getElementById('new-uphone').value.trim();
+  const adresse = document.getElementById('new-uadresse').value.trim();
+  const role = document.getElementById('new-urole').value;
+  const industry = document.getElementById('new-uindustry').value;
+
+  if (!name || !email || !password) { window.toast('Veuillez remplir le nom, l’email et le mot de passe initial.'); return; }
+  if (password.length < 10) { window.toast('Le mot de passe doit contenir au moins 10 caractères.'); return; }
+  if (role === 'PARTNER' && !industry) { window.toast('Le secteur d’activité est obligatoire pour un partenaire.'); return; }
+  if (!window.supabaseClient) { window.toast('Supabase est indisponible.'); return; }
+
+  try {
+    const { data, error } = await window.supabaseClient.functions.invoke('admin-create-user', {
+      body: { name, email, password, phone, adresse, role, industry }
+    });
+    if (error || !data?.success) {
+      console.error('User creation failed:', error || data);
+      window.toast(data?.error || 'Création refusée. Vérifiez la fonction Edge admin-create-user.');
+      return;
+    }
+    window.log('Création utilisateur ' + email + ' (' + role + ')');
+    window.toast('Utilisateur créé.');
+    await window.loadDirectoryUsers();
+    window.go('admin');
+  } catch (err) {
+    console.error(err);
+    window.toast('Impossible de créer l’utilisateur. Vérifiez la fonction Edge Supabase.');
+  }
+};
+
+window.delUser = async function(idx) {
+  if (!window.currentUser || window.currentUser.role !== 'ADMIN') {
+    window.toast('Action réservée aux administrateurs.'); return;
+  }
+  const user = D.users[idx];
+  if (!user || user.id === window.currentUser.id) {
+    window.toast('Impossible de supprimer cet utilisateur.'); return;
+  }
+  if (!confirm(`Désactiver le compte de ${user.name} (${user.email}) ?`)) return;
+  try {
+    const { data, error } = await window.supabaseClient.functions.invoke('admin-disable-user', {
+      body: { userId: user.id }
+    });
+    if (error || !data?.success) {
+      window.toast(data?.error || 'Échec de désactivation du compte.');
+      return;
+    }
+    window.toast('Compte désactivé.');
+    await window.loadDirectoryUsers();
+    window.go('admin');
+  } catch (err) {
+    console.error(err);
+    window.toast('Fonction Edge admin-disable-user indisponible.');
+  }
+};
+
+window.resetPass = function() {
+  window.toast('Réinitialisez le mot de passe via Supabase Auth ou une fonction Edge sécurisée.');
 };
 
 window.tab = function(t){
   const tb = document.getElementById('tb');
   if(!tb) return;
   if(t == 'c') {
-    tb.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
+    tb.innerHTML = `<div class="card cheque-panel">
       <h3>Vérification Chèque</h3>
       <div class="f">
         <div><label>Type d'entité *</label><select id="chk-type"><option value="entreprise">Entreprise</option><option value="individu">Individu</option></select></div>
