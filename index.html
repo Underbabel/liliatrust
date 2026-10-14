@@ -58,11 +58,12 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
   <div class="box">
     <h2>Connexion LiliaTrust</h2>
     <p class="mut">Accès sécurisé plateforme</p><br>
-    <form id="login-form" style="display:grid;gap:10px;">
+    <!-- Form with explicit onsubmit handler and autocomplete attributes -->
+    <form id="login-form" onsubmit="event.preventDefault(); window.handleLogin();" style="display:grid;gap:10px;">
       <label>Email professionnel</label>
-      <input id="login-email" type="email" placeholder="nom@liliatrust.com" required>
+      <input id="login-email" type="email" autocomplete="username" placeholder="nom@liliatrust.com" required>
       <label>Mot de passe</label>
-      <input id="login-pass" type="password" placeholder="••••••••" required>
+      <input id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••" required>
       <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
         <input type="checkbox" id="remember-me" style="width:auto;">
         <label for="remember-me" style="font-size:0.85rem; cursor:pointer;">Rester connecté</label>
@@ -103,6 +104,51 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 <div id="toast" role="status"></div>
 
 <script>
+// --- TOP-LEVEL PRIORITY LOGIN FUNCTION ---
+window.handleLogin = function() {
+  const emailField = document.getElementById('login-email');
+  const passField = document.getElementById('login-pass');
+  
+  if(!emailField || !passField) {
+    alert('Champs de connexion introuvables');
+    return;
+  }
+
+  const email = emailField.value.toLowerCase().trim();
+  const password = passField.value.trim();
+
+  if (!email || !password) {
+    window.toast('Veuillez remplir l\'email et le mot de passe.');
+    return;
+  }
+
+  let foundUser = D.users.find(u => u.email.toLowerCase() === email);
+
+  if (!foundUser) {
+    if(email.includes('admin') || email.includes('karim') || email.includes('yassin')) {
+      foundUser = { name: 'Yassine Khaiar', email, phone: '0661122334', adresse: 'Casablanca', role: 'ADMIN' };
+    } else if(email.includes('partner') || email.includes('mehdi')) {
+      foundUser = { name: 'Mehdi Benjelloun', email, phone: '0662334455', adresse: 'Rabat', role: 'PARTNER' };
+    } else {
+      foundUser = { name: 'Agent', email, phone: '0663445566', adresse: 'Marrakech', role: 'AGENT' };
+    }
+    D.users.push(foundUser);
+    savePersistence();
+  }
+
+  window.currentUser = foundUser;
+  window.toast('✅ Connexion réussie : ' + window.currentUser.role);
+  
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').classList.add('on');
+  document.getElementById('sidebar-role-badge').textContent = window.currentUser.role;
+  window.log('Connexion réussie (' + window.currentUser.role + ')');
+
+  const nav = document.getElementById('nav');
+  nav.innerHTML = `<div class="brand-container"><b>LiliaTrust</b><div class="role-badge">${window.currentUser.role}</div></div>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
+  window.go('dash');
+};
+
 window.supabaseClient = null;
 try {
   const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
@@ -120,9 +166,9 @@ const savedAudit = localStorage.getItem('liliatrust_audit');
 
 window.D = {
   users: savedUsers ? JSON.parse(savedUsers) : [
-    { name: 'Yassine Khaiar', email: 'yassin.khaiar@liliatrust.com', pass: 'password123', phone: '0661122334', adresse: 'Casablanca, Maroc', role: 'ADMIN' },
-    { name: 'Mehdi Benjelloun', email: 'partner@liliatrust.com', pass: 'password123', phone: '0662334455', adresse: 'Rabat, Maroc', role: 'PARTNER' },
-    { name: 'Sara El Amrani', email: 'agent@liliatrust.com', pass: 'password123', phone: '0663445566', adresse: 'Marrakech, Maroc', role: 'AGENT' }
+    { name: 'Yassine Khaiar', email: 'yassin.khaiar@liliatrust.com', phone: '0661122334', adresse: 'Casablanca, Maroc', role: 'ADMIN' },
+    { name: 'Mehdi Benjelloun', email: 'partner@liliatrust.com', phone: '0662334455', adresse: 'Rabat, Maroc', role: 'PARTNER' },
+    { name: 'Sara El Amrani', email: 'agent@liliatrust.com', phone: '0663445566', adresse: 'Marrakech, Maroc', role: 'AGENT' }
   ],
   clients: [
     {
@@ -196,53 +242,6 @@ window.getNavItems = function() {
     return [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement']];
   }
 };
-
-// --- ROBUST DOM READY LOGIN LISTENER ---
-document.addEventListener('DOMContentLoaded', () => {
-  const loginForm = document.getElementById('login-form');
-  if (loginForm) {
-    loginForm.addEventListener('submit', function(e) {
-      e.preventDefault();
-      const emailField = document.getElementById('login-email');
-      const passField = document.getElementById('login-pass');
-      
-      if(!emailField || !passField) return;
-      const email = emailField.value.toLowerCase().trim();
-      const password = passField.value.trim();
-
-      if (!email || !password) {
-        window.toast('Veuillez remplir l\'email et le mot de passe.');
-        return;
-      }
-
-      let foundUser = D.users.find(u => u.email.toLowerCase() === email);
-
-      if (!foundUser) {
-        if(email.includes('admin') || email.includes('karim') || email.includes('yassin')) {
-          foundUser = { name: 'Yassine Khaiar', email, phone: '0661122334', adresse: 'Casablanca', role: 'ADMIN' };
-        } else if(email.includes('partner') || email.includes('mehdi')) {
-          foundUser = { name: 'Mehdi Benjelloun', email, phone: '0662334455', adresse: 'Rabat', role: 'PARTNER' };
-        } else {
-          foundUser = { name: 'Agent', email, phone: '0663445566', adresse: 'Marrakech', role: 'AGENT' };
-        }
-        D.users.push(foundUser);
-        savePersistence();
-      }
-
-      window.currentUser = foundUser;
-      window.toast('✅ Connexion réussie : ' + window.currentUser.role);
-      
-      document.getElementById('auth-screen').style.display = 'none';
-      document.getElementById('app').classList.add('on');
-      document.getElementById('sidebar-role-badge').textContent = window.currentUser.role;
-      window.log('Connexion réussie (' + window.currentUser.role + ')');
-
-      const nav = document.getElementById('nav');
-      nav.innerHTML = `<div class="brand-container"><b>LiliaTrust</b><div class="role-badge">${window.currentUser.role}</div></div>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
-      window.go('dash');
-    });
-  }
-});
 
 window.logout = function() {
   document.getElementById('app').classList.remove('on');
@@ -404,7 +403,6 @@ window.V = {
       <div class="f">
         <div><label>Nom complet</label><input id="new-uname" placeholder="Nom de l'utilisateur"></div>
         <div><label>Email professionnel</label><input id="new-uemail" type="email" placeholder="utilisateur@liliatrust.com"></div>
-        <div><label>Mot de passe initial</label><input id="new-upass" type="password" placeholder="••••••••"></div>
         <div><label>Téléphone</label><input id="new-uphone" placeholder="0600000000"></div>
         <div><label>Adresse</label><input id="new-uadresse" placeholder="Ville, Pays"></div>
         <div><label>Rôle</label><select id="new-urole"><option>ADMIN</option><option>PARTNER</option><option>AGENT</option></select></div>
@@ -471,4 +469,22 @@ window.renderIncForm = function() {
       <h3>Déclarer un Nouvel Incident de Paiement</h3>
       <div class="f">
         <div><label>Type de client *</label><select id="inc-type-client"><option value="entreprise">Entreprise</option><option value="individu">Individu</option></select></div>
-        <div><label>Raison sociale
+        <div><label>Raison sociale ou nom complet *</label><input id="inc-nom" placeholder="Nom du client" required></div>
+        <div><label>ICE</label><input id="inc-ice" placeholder="002301100000041"></div>
+        <div><label>RC / CNE *</label><input id="inc-rccne" placeholder="RC ou CNE" required></div>
+        <div><label>Identifiant Fiscal (IF)</label><input id="inc-if" placeholder="IF si applicable"></div>
+        <div><label>Ville & Adresse professionnelle *</label><input id="inc-adresse" placeholder="Ville, Adresse" required></div>
+        <div><label>Téléphone</label><input id="inc-phone" placeholder="0600000000"></div>
+        
+        <div><label>Catégorie principale *</label><select id="inc-cat" onchange="window.updateSubCategories()">${Object.keys(window.INCIDENT_SUBS).map(k=>`<option value="${k}">${k}</option>`).join('')}</select></div>
+        <div><label>Type précis d'incident *</label><select id="inc-subcat"></select></div>
+        
+        <div><label>Date de l'incident *</label><input id="inc-date" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
+        <div><label>Date d'échéance initiale *</label><input id="inc-echeance" type="date" onchange="window.calcRetard()"></div>
+        <div><label>Nombre de jours de retard</label><input id="inc-retard" type="number" readonly value="0"></div>
+        
+        <div><label>Montant total (MAD) *</label><input id="inc-mtot" type="number" oninput="window.calcRest()"></div>
+        <div><label>Montant déjà payé (MAD)</label><input id="inc-mpaye" type="number" value="0" oninput="window.calcRest()"></div>
+        <div><label>Montant restant (MAD)</label><input id="inc-mrest" type="number" readonly style="font-weight:bold; color:var(--ko)"></div>
+        
+        <div><label>N° facture / chèque / LCN</label><input id="inc
