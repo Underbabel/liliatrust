@@ -58,7 +58,7 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
   <div class="box">
     <h2>Connexion LiliaTrust</h2>
     <p class="mut">Accès sécurisé plateforme</p><br>
-    <!-- Direct click handler on button instead of form submit -->
+    <!-- Standard button without inline onclick -->
     <div style="display:grid;gap:10px;">
       <label>Email professionnel</label>
       <input id="login-email" type="email" placeholder="nom@liliatrust.com">
@@ -69,7 +69,7 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
         <label for="remember-me" style="font-size:0.85rem; cursor:pointer;">Rester connecté</label>
       </div>
       <br>
-      <button type="button" onclick="window.doLogin()">Se connecter</button>
+      <button type="button" id="login-btn">Se connecter</button>
       <p class="note" style="text-align:center;margin-top:4px;"><b>B2B Trust As A Service Platform</b></p>
     </div>
   </div>
@@ -93,4 +93,59 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 </div>
 
 <!-- Modal for Partner Contact Info -->
-<div id="
+<div id="modal-overlay">
+  <div id="modal-content">
+    <h3>Informations du Partenaire (Déclarant)</h3>
+    <div id="modal-body" style="margin: 15px 0;"></div>
+    <button class="sec" onclick="window.closeModal()">Fermer</button>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+window.supabaseClient = null;
+try {
+  const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koejcp-AeA_hN1XWun6';
+  window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} catch(e) {
+  console.warn('Supabase offline mode active');
+}
+
+window.currentUser = null;
+window.stats = { cheq: 0, kyc: 0 };
+
+const savedUsers = localStorage.getItem('liliatrust_users');
+const savedAudit = localStorage.getItem('liliatrust_audit');
+
+window.D = {
+  users: savedUsers ? JSON.parse(savedUsers) : [
+    { name: 'Yassine Khaiar', email: 'yassin.khaiar@liliatrust.com', phone: '0661122334', adresse: 'Casablanca, Maroc', role: 'ADMIN' },
+    { name: 'Mehdi Benjelloun', email: 'partner@liliatrust.com', phone: '0662334455', adresse: 'Rabat, Maroc', role: 'PARTNER' },
+    { name: 'Sara El Amrani', email: 'agent@liliatrust.com', phone: '0663445566', adresse: 'Marrakech, Maroc', role: 'AGENT' }
+  ],
+  clients: [
+    {
+      id: 1, nom: 'Zitoun Distribution SARL', typeEnt: 'entreprise', rcCne: '184223', ice: '002301100000041', 
+      phone1: '0522000001', phone2: '0522000009', email: 'contact@zitoundist.ma', adresse: 'Quartier Industriel Ain Sebaâ, Casablanca',
+      rib: '011780000012340000123456',
+      inc: [
+        { id: 'INC-2026-0001', cat: 'Chèques', type: 'Chèque rejeté', mTot: 48000, mPaye: 0, mRest: 48000, d: '2026-06-14 10:30', retard: 4, workflow: 'En cours de vérification', declarantName: 'Mehdi Benjelloun', declarantEmail: 'partner@liliatrust.com' }
+      ]
+    }
+  ],
+  ompic:[
+    {ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible'}
+  ],
+  cases: [
+    {n:'JUR-2026-0001',k:'Juridique',c:'Zitoun Distribution SARL',m:80000,s:'En analyse', initiator: 'Yassine Khaiar (ADMIN)'},
+    {n:'REC-2026-0001',k:'Recouvrement',c:'Al Amal Épicerie Fine',m:12500,s:'Relance amiable', initiator: 'Mehdi Benjelloun (PARTNER)'}
+  ],
+  audit: savedAudit ? JSON.parse(savedAudit) : []
+};
+
+window.savePersistence = function() {
+  try {
+    localStorage.setItem('liliatrust_users', JSON.stringify(D.users));
+    localStorage.setItem('liliatrust_audit', JSON.stringify(D
