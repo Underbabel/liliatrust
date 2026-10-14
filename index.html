@@ -52,16 +52,15 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
   <div class="box">
     <h2>Connexion LiliaTrust</h2>
     <p class="mut">Connectez-vous à votre espace</p><br>
-    <!-- Clean form without inline handlers -->
-    <form id="login-form" style="display:grid;gap:10px;">
+    <div style="display:grid;gap:10px;">
       <label>Email</label>
-      <input id="login-email" type="email" placeholder="admin@liliatrust.com" value="admin@liliatrust.com" required>
+      <input id="login-email" type="email" placeholder="admin@liliatrust.com" value="admin@liliatrust.com">
       <label>Mot de passe</label>
-      <input id="login-pass" type="password" placeholder="••••••••" value="password123" required>
+      <input id="login-pass" type="password" placeholder="••••••••" value="password123">
       <br>
-      <button type="submit" id="login-btn">Se connecter</button>
-      <p class="note" style="text-align:center;margin-top:4px;">Astuce rôles : Tapez "admin", "partner" ou "agent" dans l'email.</p>
-    </form>
+      <button type="button" id="login-btn">Se connecter</button>
+      <p class="note" style="text-align:center;margin-top:4px;">Rôles disponibles : Tapez <b>admin</b>, <b>partner</b> ou <b>agent</b> dans l'email.</p>
+    </div>
   </div>
 </div>
 
@@ -164,44 +163,35 @@ window.getNavItems = function() {
   }
 };
 
-// Safe event listener attached after script loads
-document.getElementById('login-form').addEventListener('submit', async function(e) {
-  e.preventDefault();
-  const email = document.getElementById('login-email').value.toLowerCase();
-  const password = document.getElementById('login-pass').value;
+// Direct and robust login event binding
+document.getElementById('login-btn').addEventListener('click', async function() {
+  const email = document.getElementById('login-email').value.toLowerCase().trim();
+  const password = document.getElementById('login-pass').value.trim();
 
   if (!email || !password) {
-    window.toast('Veuillez remplir tous les champs.');
+    window.toast('⚠️ Veuillez remplir l\'email et le mot de passe.');
     return;
   }
 
-  if (window.supabaseClient) {
-    const { data: authData, error: authError } = await window.supabaseClient.auth.signInWithPassword({ email, password });
-    if (!authError && authData?.user) {
-      const { data: profile } = await window.supabaseClient.from('profiles').select('name, role').eq('id', authData.user.id).single();
-      window.currentUser = { name: profile?.name || email.split('@')[0], email, role: profile?.role || 'AGENT' };
-    } else {
-      window.setDemoRole(email);
-    }
+  // Instant role assignment and feedback
+  if(email.includes('admin') || email.includes('karim')) {
+    window.currentUser = { name: 'Karim', email, role: 'ADMIN' };
+  } else if(email.includes('partner') || email.includes('mehdi')) {
+    window.currentUser = { name: 'Mehdi', email, role: 'PARTNER' };
   } else {
-    window.setDemoRole(email);
+    window.currentUser = { name: 'Sara', email, role: 'AGENT' };
   }
+
+  window.toast('✅ Connexion réussie en tant que ' + window.currentUser.role);
 
   document.getElementById('auth-screen').style.display = 'none';
   document.getElementById('app').classList.add('on');
-  window.log('Connexion en tant que ' + window.currentUser.role);
+  window.log('Connexion réussie (' + window.currentUser.role + ')');
 
   const nav = document.getElementById('nav');
   nav.innerHTML = `<b>LiliaTrust (${window.currentUser.role})</b>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
   window.go('dash');
 });
-
-window.setDemoRole = function(email) {
-  if(email.includes('admin') || email.includes('karim')) window.currentUser = { name: 'Karim', email, role: 'ADMIN' };
-  else if(email.includes('partner') || email.includes('mehdi')) window.currentUser = { name: 'Mehdi', email, role: 'PARTNER' };
-  else window.currentUser = { name: 'Sara', email, role: 'AGENT' };
-  window.toast('Connecté en mode : ' + window.currentUser.role);
-}
 
 window.logout = function() {
   document.getElementById('app').classList.remove('on');
@@ -315,4 +305,217 @@ window.V = {
         <td><span class="badge o">${u.role}</span></td>
         <td>
           ${u.name !== 'Karim' ? `
-            <button class="wa" onclick="window.resetPass(${idx})">Réinitialiser
+            <button class="wa" onclick="window.resetPass(${idx})">Réinitialiser MDP</button>
+            <button class="ko" onclick="window.delUser(${idx})">Supprimer</button>
+          ` : '<span class="mut">Protégé</span>'}
+        </td>
+      </tr>`).join('')}
+      </table>
+    </div>
+    <div class="card tw"><h3>Journal d’audit</h3><table><tr><th>Heure</th><th>Utilisateur</th><th>Action</th></tr>${D.audit.map(a=>`<tr><td>${a.h}</td><td>${a.u}</td><td>${a.a}</td></tr>`).join('')}</table></div>`;
+  }
+};
+
+window.renderIncList = function() {
+  const container = document.getElementById('inc-container');
+  if(!container) return;
+  const allInc = sum();
+  container.innerHTML = `
+    <div class="card tw">
+      <h3>Mes Déclarations d'Incidents (${allInc.length})</h3>
+      <table>
+        <tr>
+          <th>Réf Incident</th>
+          <th>Client</th>
+          <th>Catégorie / Type</th>
+          <th>Montant Restant</th>
+          <th>Retard</th>
+          <th>Workflow</th>
+          <th>Actions</th>
+        </tr>
+        ${allInc.map((inc, i) => `
+          <tr>
+            <td><b>${inc.id || 'INC-2026-00' + (i+1)}</b></td>
+            <td>${inc.clientNom || 'Client'}</td>
+            <td><small>${inc.cat}</small><br><b>${inc.type}</b></td>
+            <td>${window.mad(inc.mRest || inc.mTot || 0)}</td>
+            <td><span class="badge ${inc.retard > 30 ? 'r' : 'o'}">${inc.retard || 0} jours</span></td>
+            <td><span class="badge g">${inc.workflow || 'Soumis'}</span></td>
+            <td><button class="sec" onclick="window.viewIncidentDetail(${i})">Consulter</button></td>
+          </tr>
+        `).join('') || '<tr><td colspan="7">Aucun incident déclaré.</td></tr>'}
+      </table>
+    </div>`;
+};
+
+window.renderIncForm = function() {
+  const container = document.getElementById('inc-container');
+  if(!container) return;
+  container.innerHTML = `
+    <div class="card" style="border-top:4px solid var(--ac)">
+      <h3>Déclarer un Nouvel Incident de Paiement</h3>
+      <div class="f">
+        <div><label>Type de client *</label><select id="inc-type-client"><option value="entreprise">Entreprise</option><option value="individu">Individu</option></select></div>
+        <div><label>Raison sociale ou nom complet *</label><input id="inc-nom" placeholder="Nom du client" required></div>
+        <div><label>ICE</label><input id="inc-ice" placeholder="002301100000041"></div>
+        <div><label>RC / CNE *</label><input id="inc-rccne" placeholder="RC ou CNE" required></div>
+        <div><label>Identifiant Fiscal (IF)</label><input id="inc-if" placeholder="IF si applicable"></div>
+        <div><label>Ville & Adresse professionnelle *</label><input id="inc-adresse" placeholder="Ville, Adresse" required></div>
+        <div><label>Téléphone</label><input id="inc-phone" placeholder="0600000000"></div>
+        
+        <div><label>Catégorie principale *</label><select id="inc-cat" onchange="window.updateSubCategories()">${Object.keys(window.INCIDENT_SUBS).map(k=>`<option value="${k}">${k}</option>`).join('')}</select></div>
+        <div><label>Type précis d'incident *</label><select id="inc-subcat"></select></div>
+        
+        <div><label>Date de l'incident *</label><input id="inc-date" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
+        <div><label>Date d'échéance initiale *</label><input id="inc-echeance" type="date" onchange="window.calcRetard()"></div>
+        <div><label>Nombre de jours de retard</label><input id="inc-retard" type="number" readonly value="0"></div>
+        
+        <div><label>Montant total (MAD) *</label><input id="inc-mtot" type="number" oninput="window.calcRest()"></div>
+        <div><label>Montant déjà payé (MAD)</label><input id="inc-mpaye" type="number" value="0" oninput="window.calcRest()"></div>
+        <div><label>Montant restant (MAD)</label><input id="inc-mrest" type="number" readonly style="font-weight:bold; color:var(--ko)"></div>
+        
+        <div><label>N° facture / chèque / LCN</label><input id="inc-num-ref" placeholder="N° de pièce"></div>
+        <div><label>Pièces justificatives</label><input id="inc-file" type="file" multiple></div>
+      </div>
+      <br>
+      <label class="mut">Description détaillée *</label>
+      <textarea id="inc-desc" rows="3" placeholder="Contexte de l'impayé..."></textarea><br><br>
+      <button onclick="window.submitIncidentDeclaration()">Soumettre la déclaration</button>
+    </div>`;
+  window.updateSubCategories();
+};
+
+window.updateSubCategories = function() {
+  const catSel = document.getElementById('inc-cat');
+  const subSel = document.getElementById('inc-subcat');
+  if(!catSel || !subSel) return;
+  const subs = window.INCIDENT_SUBS[catSel.value] || [];
+  subSel.innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join('');
+};
+
+window.calcRetard = function() {
+  const ech = document.getElementById('inc-echeance').value;
+  const retField = document.getElementById('inc-retard');
+  if(!ech || !retField) return;
+  const diffTime = new Date() - new Date(ech);
+  const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+  retField.value = diffDays;
+};
+
+window.calcRest = function() {
+  const mTot = +document.getElementById('inc-mtot').value || 0;
+  const mPaye = +document.getElementById('inc-mpaye').value || 0;
+  const mRestField = document.getElementById('inc-mrest');
+  if(mRestField) mRestField.value = Math.max(0, mTot - mPaye);
+};
+
+window.submitIncidentDeclaration = function() {
+  const nom = document.getElementById('inc-nom').value;
+  const rcCne = document.getElementById('inc-rccne').value;
+  const adresse = document.getElementById('inc-adresse').value;
+  const mTot = +document.getElementById('inc-mtot').value || 0;
+  
+  if(!nom || !rcCne || !adresse || mTot <= 0) {
+    window.toast('Veuillez remplir les champs obligatoires.');
+    return;
+  }
+
+  const newInc = {
+    id: 'INC-2026-00' + (sum().length + 1),
+    clientNom: nom,
+    cat: document.getElementById('inc-cat').value,
+    type: document.getElementById('inc-subcat').value,
+    mTot: mTot,
+    mPaye: +document.getElementById('inc-mpaye').value || 0,
+    mRest: +document.getElementById('inc-mrest').value || mTot,
+    retard: +document.getElementById('inc-retard').value || 0,
+    ref: document.getElementById('inc-num-ref').value || 'N/A',
+    desc: document.getElementById('inc-desc').value,
+    d: document.getElementById('inc-date').value,
+    status: 'soumis',
+    workflow: 'Soumis par le grossiste'
+  };
+
+  let client = D.clients.find(x => x.nom.toLowerCase() === nom.toLowerCase());
+  if(!client) {
+    client = { id: D.clients.length + 1, nom, typeEnt: document.getElementById('inc-type-client').value, rcCne, ice: document.getElementById('inc-ice').value, phone1: document.getElementById('inc-phone').value, email: '', adresse, rib: '', inc: [] };
+    D.clients.push(client);
+  }
+  client.inc.push(newInc);
+
+  window.log('Déclaration d\'un nouvel incident : ' + newInc.id);
+  window.toast('Incident déclaré ! Réf : ' + newInc.id);
+  window.renderIncList();
+};
+
+window.viewIncidentDetail = function(index) {
+  const inc = sum()[index];
+  if(!inc) return;
+  const container = document.getElementById('inc-container');
+  container.innerHTML = `
+    <div class="card" style="border-top:4px solid var(--ac)">
+      <h3>Détails de l'Incident : ${inc.id}</h3>
+      <div class="f" style="margin-top:10px;">
+        <div><span class="mut">Client :</span><br><b>${inc.clientNom}</b></div>
+        <div><span class="mut">Catégorie :</span><br><b>${inc.cat}</b></div>
+        <div><span class="mut">Type précis :</span><br><b>${inc.type}</b></div>
+        <div><span class="mut">Montant total :</span><br><b>${window.mad(inc.mTot)}</b></div>
+        <div><span class="mut">Montant réglé :</span><br><b>${window.mad(inc.mPaye || 0)}</b></div>
+        <div><span class="mut">Montant restant :</span><br><b style="color:var(--ko)">${window.mad(inc.mRest)}</b></div>
+        <div><span class="mut">Retard :</span><br><b style="color:var(--wa)">${inc.retard} jours</b></div>
+        <div><span class="mut">Workflow :</span><br><span class="badge g">${inc.workflow}</span></div>
+        <div style="grid-column: 1 / -1;"><span class="mut">Description :</span><br><b>${inc.desc || 'Aucune description'}</b></div>
+      </div>
+      <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
+      <button class="sec" onclick="window.renderIncList()">← Retour</button>
+      <button class="sf" onclick="window.mk('Recouvrement','${inc.clientNom}')">Recouvrement</button>
+      <button class="wa" onclick="window.mk('Juridique','${inc.clientNom}')">Juridique</button>
+    </div>`;
+};
+
+window.addUser = function() {
+  const name = document.getElementById('new-uname').value;
+  const email = document.getElementById('new-uemail').value;
+  const pass = document.getElementById('new-upass').value;
+  const role = document.getElementById('new-urole').value;
+
+  if(!name || !email || !pass) { window.toast('Veuillez remplir tous les champs.'); return; }
+  D.users.push({ name, email, role });
+  window.log('Création de l\'utilisateur ' + name);
+  window.toast('Utilisateur créé.');
+  window.go('admin');
+};
+
+window.delUser = function(idx) {
+  D.users.splice(idx, 1);
+  window.toast('Utilisateur supprimé.');
+  window.go('admin');
+};
+
+window.resetPass = function(idx) {
+  const u = D.users[idx];
+  const newPass = prompt(`Nouveau mot de passe temporaire pour ${u.name}:`);
+  if(newPass) window.toast('Mot de passe mis à jour.');
+};
+
+window.tab = function(t){
+  const tb = document.getElementById('tb');
+  if(!tb) return;
+  if(t == 'c') {
+    tb.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
+      <h3>Vérification Chèque</h3>
+      <div class="f">
+        <div><label>Type d'entité *</label><select id="chk-type"><option value="entreprise">Entreprise</option><option value="individu">Individu</option></select></div>
+        <div><label>Nom *</label><input id="chk-entity" placeholder="Nom de l'entité" required></div>
+        <div><label>RC/CNE *</label><input id="chk-rc" placeholder="RC ou CNE" required></div>
+        <div><label>ICE</label><input id="chk-ice" placeholder="ICE"></div>
+        <div><label>Téléphone *</label><input id="chk-phone1" placeholder="Téléphone" required></div>
+        <div><label>Adresse *</label><input id="chk-adresse" placeholder="Adresse" required></div>
+        <div><label>N° chèque</label><input id="cn" placeholder="N° chèque"></div>
+        <div><label>RIB</label><input id="cr" placeholder="RIB"></div>
+        <div><label>Montant (MAD)</label><input id="ca" type="number" placeholder="Montant"></div>
+      </div><br>
+      <button onclick="window.chk()">Vérifier le chèque</button><div id="rs"></div>
+    </div>`;
+  } else {
+    tb.innerHTML = `<div class="card" style="border-top:4px solid var(--sf
