@@ -11,7 +11,10 @@
 h2{font-size:1.4rem;margin:0 0 .5rem}h3{font-size:1rem;margin:0 0 .5rem}
 button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 16px;background:var(--ac);color:#fff;font-weight:600}
 button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
-#app{display:flex;min-height:100%;width:100%}
+button.ko{background:var(--ko);color:#fff}
+#auth-screen{position:fixed;inset:0;background:linear-gradient(160deg,#10243a 55%,#0e6e75);display:grid;place-items:center;z-index:9999;padding:24px}
+#auth-screen .box{background:var(--card);padding:32px;border-radius:16px;width:100%;max-width:400px;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,0.3)}
+#app{display:none;min-height:100%;width:100%}#app.on{display:flex}
 nav{width:220px;background:#10243a;color:#cfe0e6;padding:18px 10px;flex-shrink:0}
 nav b{display:block;color:#fff;font-size:1.25rem;padding:0 10px 14px}
 nav a{display:block;padding:9px 12px;border-radius:8px;color:inherit;text-decoration:none;cursor:pointer;margin-bottom:4px}
@@ -28,7 +31,7 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 .g{background:#dff3e6;color:#14603a}.o{background:#fbecd0;color:#7d4c00}.r{background:#f8dcd9;color:#8a2119}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:.8rem;color:var(--mut)}
 .bar{display:flex;align-items:center;gap:8px;margin:6px 0}.bar i{display:block;height:14px;background:var(--ac);border-radius:4px}
-.note{font-size:.8rem;color:var(--mut);margin-top:8px}
+.note{font-size:.85rem;color:var(--mut);margin-top:8px}
 #toast{position:fixed;right:16px;bottom:16px;background:#10243a;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:9999}
 @media(max-width:760px){#app{flex-direction:column}nav{width:100%;display:flex;overflow-x:auto;padding:8px}nav b{display:none}nav a{white-space:nowrap}}
 </style>
@@ -36,28 +39,52 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 </head>
 <body>
 
+<!-- Authentication Screen -->
+<div id="auth-screen">
+  <div class="box">
+    <h2>Connexion Sanad</h2>
+    <p class="mut">Sélectionnez votre profil d'accès</p><br>
+    <div style="display:grid;gap:10px;">
+      <label>Utilisateur</label>
+      <select id="auth-user">
+        <option value="admin">Karim (ADMIN)</option>
+        <option value="partner">Mehdi (PARTNER)</option>
+        <option value="agent">Sara (AGENT)</option>
+      </select>
+      <br>
+      <button onclick="login()">Se connecter</button>
+    </div>
+  </div>
+</div>
+
 <div id="app">
   <nav id="nav"><b>Sanad</b></nav>
   <main>
     <div class="top">
       <input id="gs" placeholder="Rechercher un client, RC, ICE, CIN, téléphone..." aria-label="Recherche globale">
       <button onclick="go('clients',document.getElementById('gs').value)">Rechercher</button>
+      <button class="sec" onclick="logout()">Déconnexion</button>
     </div>
-    <div id="v">Chargement...</div>
+    <div id="v"></div>
   </main>
 </div>
 <div id="toast" role="status"></div>
 
 <script>
 try {
-  // Supabase Configuration
   const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koejcp-AeA_hN1XWun6';
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  let currentUser = { name: 'Karim', role: 'ADMIN' };
   let stats = { cheq: 0, kyc: 0 };
+  
   let D = {
-    me: { nom: 'Karim (Grossiste – Atlas Négoce SARL)', role: 'grossiste' },
+    users: [
+      { name: 'Karim', role: 'ADMIN' },
+      { name: 'Mehdi', role: 'PARTNER' },
+      { name: 'Sara', role: 'AGENT' }
+    ],
     clients: [
       {id:1,nom:'Zitoun Distribution SARL',rc:'184223',ice:'002301100000041',tel:'0522000001',rib:'011780000012340000123456',inc:[{t:'Chèque rejeté',m:48000,d:'2026-06-14'},{t:'LCN impayée',m:32000,d:'2026-08-02'}]},
       {id:2,nom:'Al Amal Épicerie Fine',rc:'99120',ice:'002455500000078',tel:'0537000002',rib:'',inc:[{t:'Impayé',m:12500,d:'2026-09-01'}]},
@@ -90,12 +117,47 @@ try {
     }
   };
 
-  const ST = { Juridique: ['Nouveau','En analyse','Documents demandés','En cours','Résolu','Clôturé'], Recouvrement: ['Nouveau','Relance amiable','Négociation','Promesse de paiement','Paiement partiel','Payé','Escalade juridique','Échec / clôturé'] };
+  const ST = {
+    Juridique: ['Nouveau','En analyse','Documents demandés','En cours','Résolu','Clôturé'],
+    Recouvrement: ['Nouveau','Relance amiable','Négociation','Promesse de paiement','Paiement partiel','Payé','Escalade juridique','Échec / clôturé']
+  };
   const mad = n => n.toLocaleString('fr-FR') + ' MAD';
-  const log = a => D.audit.unshift({h:new Date().toLocaleTimeString('fr-FR'),u:'Karim',a});
+  const log = a => D.audit.unshift({h:new Date().toLocaleTimeString('fr-FR'),u:currentUser.name,a});
   const toast = t => { const e=document.getElementById('toast'); if(e){e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600);} };
   const risk = c => c.inc.length==0?['g','Aucun incident connu']:c.inc.length<2?['o','Attention']:['r','Incidents déclarés'];
-  const NAV = [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement'],['admin','⚙️ Administration']];
+
+  // Role permissions routing
+  const getNavItems = () => {
+    let items = [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement']];
+    if (currentUser.role === 'ADMIN') {
+      items.push(['admin','⚙️ Administration']);
+    } else if (currentUser.role === 'PARTNER') {
+      // Partner: Dashboard, Verification, Incidents, Clients only
+      items = [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients']];
+    }
+    return items;
+  };
+
+  window.login = function() {
+    const val = document.getElementById('auth-user').value;
+    if(val === 'admin') currentUser = { name: 'Karim', role: 'ADMIN' };
+    else if(val === 'partner') currentUser = { name: 'Mehdi', role: 'PARTNER' };
+    else currentUser = { name: 'Sara', role: 'AGENT' };
+
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').classList.add('on');
+    log('Connexion en tant que ' + currentUser.role);
+    
+    // Build Navigation based on role
+    const nav = document.getElementById('nav');
+    nav.innerHTML = `<b>Sanad (${currentUser.role})</b>` + getNavItems().map(n=>`<a tabindex=0 data-p="${n[0]}" onclick="go('${n[0]}')">${n[1]}</a>`).join('');
+    go('dash');
+  }
+
+  window.logout = function() {
+    document.getElementById('app').classList.remove('on');
+    document.getElementById('auth-screen').style.display = 'grid';
+  }
 
   window.go = function(p, q) {
     document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
@@ -131,13 +193,49 @@ try {
       const l = D.clients.filter(c=>!q||[c.nom,c.rc,c.ice,c.tel,c.rib].some(v=>v&&v.toLowerCase().includes(String(q).toLowerCase())));
       return `<h2>Clients</h2><div class="card tw"><table><tr><th>Nom</th><th>RC</th><th>ICE</th><th>Statut</th><th></th></tr>${l.map(c=>{const r=risk(c);return `<tr><td>${c.nom}</td><td>${c.rc}</td><td>${c.ice.slice(0,4)}••••${c.ice.slice(-3)}</td><td><span class="badge ${r[0]}">${r[1]}</span></td><td><button class="sec" onclick="fiche(${c.id})">Fiche</button></td></tr>`}).join('')||'<tr><td>Aucun résultat</td></tr>'}</table></div><div id="fi"></div>`;
     },
-    cases(k){
-      return `<h2>${k}</h2><div class="card tw"><table><tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th></tr>${D.cases.filter(c=>c.k==k).map(c=>`<tr><td>${c.n}</td><td>${c.c}</td><td>${mad(c.m)}</td><td><select onchange="setS('${c.n}',this.value)">${ST[k].map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`;
+    Juridique(){
+      return `<h2>Assistance Juridique</h2><div class="card tw"><table><tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th></tr>${D.cases.filter(c=>c.k=='Juridique').map(c=>`<tr><td>${c.n}</td><td>${c.c}</td><td>${mad(c.m)}</td><td><select onchange="setS('${c.n}',this.value)">${ST.Juridique.map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td colspan="4">Aucun dossier juridique ouvert.</td></tr>'}</table></div><p class="note">Créez un dossier directement depuis la fiche d'un client.</p>`;
+    },
+    Recouvrement(){
+      return `<h2>Recouvrement</h2><div class="card tw"><table><tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th></tr>${D.cases.filter(c=>c.k=='Recouvrement').map(c=>`<tr><td>${c.n}</td><td>${c.c}</td><td>${mad(c.m)}</td><td><select onchange="setS('${c.n}',this.value)">${ST.Recouvrement.map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td colspan="4">Aucun dossier de recouvrement ouvert.</td></tr>'}</table></div><p class="note">Créez un dossier directement depuis la fiche d'un client.</p>`;
     },
     admin(){
-      return `<h2>Administration</h2><div class="card"><h3>Intégrations</h3><p>InfoCheck & OMPIC : <span class="badge g">Connecté</span></p></div><div class="card tw"><h3>Journal d’audit</h3><table><tr><th>Heure</th><th>Utilisateur</th><th>Action</th></tr>${D.audit.map(a=>`<tr><td>${a.h}</td><td>${a.u}</td><td>${a.a}</td></tr>`).join('')}</table></div>`;
+      if(currentUser.role !== 'ADMIN') return `<h2>Accès refusé</h2><p>Cette section est réservée aux administrateurs.</p>`;
+      return `<h2>Administration des Utilisateurs</h2>
+      <div class="card">
+        <h3>Ajouter un utilisateur</h3>
+        <div class="f">
+          <div><label>Nom</label><input id="new-uname" placeholder="Nom complet"></div>
+          <div><label>Rôle</label><select id="new-urole"><option>ADMIN</option><option>PARTNER</option><option>AGENT</option></select></div>
+        </div><br>
+        <button onclick="addUser()">Ajouter l'utilisateur</button>
+      </div>
+      <div class="card tw">
+        <h3>Utilisateurs enregistrés</h3>
+        <table><tr><th>Nom</th><th>Rôle</th><th>Action</th></tr>
+        ${D.users.map((u, idx) => `<tr><td>${u.name}</td><td><span class="badge o">${u.role}</span></td><td>${u.name !== 'Karim' ? `<button class="ko" onclick="delUser(${idx})">Supprimer</button>` : '<span class="mut">Protégé</span>'}</td></tr>`).join('')}
+        </table>
+      </div>
+      <div class="card tw"><h3>Journal d’audit</h3><table><tr><th>Heure</th><th>Utilisateur</th><th>Action</th></tr>${D.audit.map(a=>`<tr><td>${a.h}</td><td>${a.u}</td><td>${a.a}</td></tr>`).join('')}</table></div>`;
     }
   };
+
+  window.addUser = function() {
+    const name = document.getElementById('new-uname').value;
+    const role = document.getElementById('new-urole').value;
+    if(!name) { toast('Veuillez entrer un nom.'); return; }
+    D.users.push({ name, role });
+    log('Ajout de l\'utilisateur ' + name + ' (' + role + ')');
+    toast('Utilisateur ajouté avec succès.');
+    go('admin');
+  }
+
+  window.delUser = function(idx) {
+    const removed = D.users.splice(idx, 1);
+    log('Suppression de l\'utilisateur ' + removed[0].name);
+    toast('Utilisateur supprimé.');
+    go('admin');
+  }
 
   window.tab = function(t){
     const n=(l,i)=>`<div><label>${l}</label><input id="${i}"></div>`;
@@ -183,7 +281,7 @@ try {
     const fi = document.getElementById('fi');
     if(fi && c) {
       fi.innerHTML=`<div class="card"><h3>${c.nom} <span class="badge ${r[0]}">${r[1]}</span></h3><p class="mut">RC ${c.rc}</p>
-      <button onclick="mk('Juridique','${c.nom}')">Assistance juridique</button> <button class="sf" onclick="mk('Recouvrement','${c.nom}')">Recouvrement</button></div>`;
+      <button onclick="mk('Juridique','${c.nom}')">Demander une assistance juridique</button> <button class="sf" onclick="mk('Recouvrement','${c.nom}')">Demander un recouvrement</button></div>`;
       fi.scrollIntoView();
     }
   }
@@ -201,17 +299,12 @@ try {
   window.setS = function(n,s){
     const item = D.cases.find(c=>c.n==n);
     if(item) item.s=s;
-    log('Statut mis à jour');
+    log('Statut du dossier mis à jour');
     toast('Statut mis à jour');
   }
 
-  // Initialize UI immediately
-  document.getElementById('nav').innerHTML = '<b>Sanad</b>' + NAV.map(n=>`<a tabindex=0 data-p="${n[0]}" onclick="go('${n[0]}')">${n[1]}</a>`).join('');
-  log('Connexion directe');
-  go('dash');
-
 } catch(err) {
-  document.body.innerHTML = '<div style="padding:20px; color:red;"><h3>Erreur de chargement de l\'application :</h3><pre>' + err.message + '</pre></div>';
+  document.body.innerHTML = '<div style="padding:20px; color:red;"><h3>Erreur :</h3><pre>' + err.message + '</pre></div>';
 }
 </script>
 </body>
