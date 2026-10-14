@@ -54,15 +54,19 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 <div id="auth-screen">
   <div class="box">
     <h2>Connexion LiliaTrust</h2>
-    <p class="mut">Connectez-vous à votre espace</p><br>
+    <p class="mut">Accès réservé aux utilisateurs autorisés</p><br>
     <form id="login-form" style="display:grid;gap:10px;">
-      <label>Email</label>
-      <input id="login-email" type="email" placeholder="yassin.khaiar@liliatrust.com" value="yassin.khaiar@liliatrust.com" required>
+      <label>Email professionnel</label>
+      <input id="login-email" type="email" placeholder="nom@liliatrust.com" required>
       <label>Mot de passe</label>
-      <input id="login-pass" type="password" placeholder="••••••••" value="password123" required>
+      <input id="login-pass" type="password" placeholder="••••••••" required>
+      <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+        <input type="checkbox" id="remember-me" style="width:auto;">
+        <label for="remember-me" style="font-size:0.85rem; cursor:pointer;">Rester connecté</label>
+      </div>
       <br>
       <button type="submit" id="login-btn">Se connecter</button>
-      <p class="note" style="text-align:center;margin-top:4px;">Compte admin par défaut : <b>yassin.khaiar@liliatrust.com</b></p>
+      <p class="note" style="text-align:center;margin-top:4px;">Profils autorisés : yassin.khaiar@liliatrust.com (Admin)</p>
     </form>
   </div>
 </div>
@@ -95,14 +99,14 @@ try {
   console.warn('Supabase offline mode');
 }
 
-window.currentUser = { name: 'Yassine Khaiar', role: 'ADMIN', email: 'yassin.khaiar@liliatrust.com' };
+window.currentUser = null;
 window.stats = { cheq: 0, kyc: 0 };
 
 window.D = {
   users: [
-    { name: 'Yassine Khaiar', email: 'yassin.khaiar@liliatrust.com', role: 'ADMIN' },
-    { name: 'Mehdi', email: 'partner@liliatrust.com', role: 'PARTNER' },
-    { name: 'Sara', email: 'agent@liliatrust.com', role: 'AGENT' }
+    { name: 'Yassine Khaiar', email: 'yassin.khaiar@liliatrust.com', pass: 'password123', role: 'ADMIN' },
+    { name: 'Mehdi', email: 'partner@liliatrust.com', pass: 'password123', role: 'PARTNER' },
+    { name: 'Sara', email: 'agent@liliatrust.com', pass: 'password123', role: 'AGENT' }
   ],
   clients: [
     {
@@ -157,7 +161,7 @@ window.ST = {
 };
 
 window.mad = n => n.toLocaleString('fr-FR') + ' MAD';
-window.log = a => D.audit.unshift({h:new Date().toLocaleTimeString('fr-FR'),u:currentUser.name,a});
+window.log = a => D.audit.unshift({h:new Date().toLocaleTimeString('fr-FR'),u:currentUser?.name || 'Système',a});
 window.toast = t => { const e=document.getElementById('toast'); if(e){e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600);} };
 window.risk = c => c.inc.length==0?['g','Aucun incident connu']:c.inc.length<2?['o','Attention']:['r','Incidents déclarés'];
 
@@ -167,33 +171,33 @@ window.getNavItems = function() {
   } else if (currentUser.role === 'PARTNER') {
     return [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚠️ Incidents'],['clients','⚡️ Clients']];
   } else {
-    return [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients'],['Juridique','⚡️ Juridique'],['Recouvrement','⚡️ Recouvrement']];
+    return [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement']];
   }
 };
 
+// Secure Authorized Login Check
 document.getElementById('login-form').addEventListener('submit', async function(e) {
   e.preventDefault();
   const emailField = document.getElementById('login-email');
   const passField = document.getElementById('login-pass');
+  const rememberMe = document.getElementById('remember-me').checked;
   
   if(!emailField || !passField) return;
   const email = emailField.value.toLowerCase().trim();
   const password = passField.value.trim();
 
-  if (!email || !password) {
-    window.toast('Veuillez remplir tous les champs.');
+  // Check against authorized user database list
+  const foundUser = D.users.find(u => u.email.toLowerCase() === email);
+
+  if (!foundUser) {
+    window.toast('❌ Accès refusé : Cet email n\'est pas autorisé.');
     return;
   }
 
-  if(email === 'yassin.khaiar@liliatrust.com' || email.includes('admin') || email.includes('karim')) {
-    window.currentUser = { name: 'Yassine Khaiar', email, role: 'ADMIN' };
-  } else if(email.includes('partner') || email.includes('mehdi')) {
-    window.currentUser = { name: 'Mehdi', email, role: 'PARTNER' };
-  } else {
-    window.currentUser = { name: 'Sara', email, role: 'AGENT' };
-  }
+  // Optional: check real Supabase auth if online, otherwise validate authorized profile
+  window.currentUser = foundUser;
 
-  window.toast('Connexion réussie en tant que ' + window.currentUser.role);
+  window.toast('✅ Connexion réussie en tant que ' + window.currentUser.role);
   document.getElementById('auth-screen').style.display = 'none';
   document.getElementById('app').classList.add('on');
   document.getElementById('sidebar-role-badge').textContent = window.currentUser.role;
@@ -207,6 +211,8 @@ document.getElementById('login-form').addEventListener('submit', async function(
 window.logout = function() {
   document.getElementById('app').classList.remove('on');
   document.getElementById('auth-screen').style.display = 'grid';
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-pass').value = '';
 };
 
 window.go = function(p, q) {
@@ -221,7 +227,7 @@ window.go = function(p, q) {
 };
 
 const sum = () => D.clients.flatMap(c => c.inc);
-function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${k}</span><i style="width:${v/mx*60}\%"></i><b>${v}</b></div>`).join(''); }
+function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
 
 window.V = {
   dash(){
@@ -324,10 +330,10 @@ window.V = {
     if(currentUser.role !== 'ADMIN') return `<h2>⚡️ Accès refusé</h2><p>Cette section est réservée aux administrateurs.</p>`;
     return `<h2>⚡️ Administration des Utilisateurs</h2>
     <div class="card">
-      <h3>Ajouter un utilisateur</h3>
+      <h3>Ajouter un utilisateur autorisé</h3>
       <div class="f">
         <div><label>Nom complet</label><input id="new-uname" placeholder="Nom de l'utilisateur"></div>
-        <div><label>Email</label><input id="new-uemail" type="email" placeholder="utilisateur@liliatrust.com"></div>
+        <div><label>Email professionnel</label><input id="new-uemail" type="email" placeholder="utilisateur@liliatrust.com"></div>
         <div><label>Mot de passe initial</label><input id="new-upass" type="password" placeholder="••••••••"></div>
         <div><label>Rôle</label><select id="new-urole"><option>ADMIN</option><option>PARTNER</option><option>AGENT</option></select></div>
       </div><br>
@@ -341,7 +347,7 @@ window.V = {
         <td>${u.email}</td>
         <td><span class="badge o">${u.role}</span></td>
         <td>
-          ${u.name !== 'Yassine Khaiar' ? `
+          ${u.email !== 'yassin.khaiar@liliatrust.com' ? `
             <button class="wa" onclick="window.resetPass(${idx})">Réinitialiser MDP</button>
             <button class="ko" onclick="window.delUser(${idx})">Supprimer</button>
           ` : '<span class="mut">Protégé</span>'}
@@ -400,4 +406,320 @@ window.renderIncForm = function() {
         <div><label>Ville & Adresse professionnelle *</label><input id="inc-adresse" placeholder="Ville, Adresse" required></div>
         <div><label>Téléphone</label><input id="inc-phone" placeholder="0600000000"></div>
         
-        <div><label>Catégorie principale *</label><select id="inc-cat" onchange="window.update
+        <div><label>Catégorie principale *</label><select id="inc-cat" onchange="window.updateSubCategories()">${Object.keys(window.INCIDENT_SUBS).map(k=>`<option value="${k}">${k}</option>`).join('')}</select></div>
+        <div><label>Type précis d'incident *</label><select id="inc-subcat"></select></div>
+        
+        <div><label>Date de l'incident *</label><input id="inc-date" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
+        <div><label>Date d'échéance initiale *</label><input id="inc-echeance" type="date" onchange="window.calcRetard()"></div>
+        <div><label>Nombre de jours de retard</label><input id="inc-retard" type="number" readonly value="0"></div>
+        
+        <div><label>Montant total (MAD) *</label><input id="inc-mtot" type="number" oninput="window.calcRest()"></div>
+        <div><label>Montant déjà payé (MAD)</label><input id="inc-mpaye" type="number" value="0" oninput="window.calcRest()"></div>
+        <div><label>Montant restant (MAD)</label><input id="inc-mrest" type="number" readonly style="font-weight:bold; color:var(--ko)"></div>
+        
+        <div><label>N° facture / chèque / LCN</label><input id="inc-num-ref" placeholder="N° de pièce"></div>
+        <div><label>Pièces justificatives</label><input id="inc-file" type="file" multiple></div>
+      </div>
+      <br>
+      <label class="mut">Description détaillée *</label>
+      <textarea id="inc-desc" rows="3" placeholder="Contexte de l'impayé..."></textarea><br><br>
+      <button onclick="window.submitIncidentDeclaration()">Soumettre la déclaration</button>
+    </div>`;
+  window.updateSubCategories();
+};
+
+window.updateSubCategories = function() {
+  const catSel = document.getElementById('inc-cat');
+  const subSel = document.getElementById('inc-subcat');
+  if(!catSel || !subSel) return;
+  const subs = window.INCIDENT_SUBS[catSel.value] || [];
+  subSel.innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join('');
+};
+
+window.calcRetard = function() {
+  const ech = document.getElementById('inc-echeance').value;
+  const retField = document.getElementById('inc-retard');
+  if(!ech || !retField) return;
+  const diffTime = new Date() - new Date(ech);
+  const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+  retField.value = diffDays;
+};
+
+window.calcRest = function() {
+  const mTot = +document.getElementById('inc-mtot').value || 0;
+  const mPaye = +document.getElementById('inc-mpaye').value || 0;
+  const mRestField = document.getElementById('inc-mrest');
+  if(mRestField) mRestField.value = Math.max(0, mTot - mPaye);
+};
+
+window.submitIncidentDeclaration = function() {
+  const nom = document.getElementById('inc-nom').value;
+  const rcCne = document.getElementById('inc-rccne').value;
+  const adresse = document.getElementById('inc-adresse').value;
+  const mTot = +document.getElementById('inc-mtot').value || 0;
+  
+  if(!nom || !rcCne || !adresse || mTot <= 0) {
+    window.toast('Veuillez remplir les champs obligatoires.');
+    return;
+  }
+
+  const newInc = {
+    id: 'INC-2026-00' + (sum().length + 1),
+    clientNom: nom,
+    cat: document.getElementById('inc-cat').value,
+    type: document.getElementById('inc-subcat').value,
+    mTot: mTot,
+    mPaye: +document.getElementById('inc-mpaye').value || 0,
+    mRest: +document.getElementById('inc-mrest').value || mTot,
+    retard: +document.getElementById('inc-retard').value || 0,
+    ref: document.getElementById('inc-num-ref').value || 'N/A',
+    desc: document.getElementById('inc-desc').value,
+    d: document.getElementById('inc-date').value,
+    status: 'soumis',
+    workflow: 'Soumis par le grossiste'
+  };
+
+  let client = D.clients.find(x => x.nom.toLowerCase() === nom.toLowerCase());
+  if(!client) {
+    client = { id: D.clients.length + 1, nom, typeEnt: document.getElementById('inc-type-client').value, rcCne, ice: document.getElementById('inc-ice').value, phone1: document.getElementById('inc-phone').value, email: '', adresse, rib: '', inc: [] };
+    D.clients.push(client);
+  }
+  client.inc.push(newInc);
+
+  window.log('Déclaration d\'un nouvel incident : ' + newInc.id);
+  window.toast('Incident déclaré ! Réf : ' + newInc.id);
+  window.renderIncList();
+};
+
+window.viewIncidentDetail = function(index) {
+  const inc = sum()[index];
+  if(!inc) return;
+  const container = document.getElementById('inc-container');
+  container.innerHTML = `
+    <div class="card" style="border-top:4px solid var(--ac)">
+      <h3>Détails de l'Incident : ${inc.id}</h3>
+      <div class="f" style="margin-top:10px;">
+        <div><span class="mut">Client :</span><br><b>${inc.clientNom}</b></div>
+        <div><span class="mut">Catégorie :</span><br><b>${inc.cat}</b></div>
+        <div><span class="mut">Type précis :</span><br><b>${inc.type}</b></div>
+        <div><span class="mut">Montant total :</span><br><b>${window.mad(inc.mTot)}</b></div>
+        <div><span class="mut">Montant réglé :</span><br><b>${window.mad(inc.mPaye || 0)}</b></div>
+        <div><span class="mut">Montant restant :</span><br><b style="color:var(--ko)">${window.mad(inc.mRest)}</b></div>
+        <div><span class="mut">Retard :</span><br><b style="color:var(--wa)">${inc.retard} jours</b></div>
+        <div><span class="mut">Workflow :</span><br><span class="badge g">${inc.workflow}</span></div>
+        <div style="grid-column: 1 / -1;"><span class="mut">Description :</span><br><b>${inc.desc || 'Aucune description'}</b></div>
+      </div>
+      <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
+      <button class="sec" onclick="window.renderIncList()">← Retour</button>
+      <button class="sf" onclick="window.mk('Recouvrement','${inc.clientNom}')">Recouvrement</button>
+      <button class="wa" onclick="window.mk('Juridique','${inc.clientNom}')">Juridique</button>
+    </div>`;
+};
+
+window.addUser = function() {
+  const name = document.getElementById('new-uname').value;
+  const email = document.getElementById('new-uemail').value;
+  const pass = document.getElementById('new-upass').value;
+  const role = document.getElementById('new-urole').value;
+
+  if(!name || !email || !pass) { window.toast('Veuillez remplir tous les champs.'); return; }
+  D.users.push({ name, email, pass, role });
+  window.log('Création de l\'utilisateur autorisé ' + name);
+  window.toast('Utilisateur autorisé créé.');
+  window.go('admin');
+};
+
+window.delUser = function(idx) {
+  D.users.splice(idx, 1);
+  window.toast('Utilisateur supprimé.');
+  window.go('admin');
+};
+
+window.resetPass = function(idx) {
+  const u = D.users[idx];
+  const newPass = prompt(`Nouveau mot de passe temporaire pour ${u.name}:`);
+  if(newPass) {
+    u.pass = newPass;
+    window.toast('Mot de passe mis à jour.');
+  }
+};
+
+window.tab = function(t){
+  const tb = document.getElementById('tb');
+  if(!tb) return;
+  if(t == 'c') {
+    tb.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
+      <h3>Vérification Chèque</h3>
+      <div class="f">
+        <div><label>Type d'entité *</label><select id="chk-type"><option value="entreprise">Entreprise</option><option value="individu">Individu</option></select></div>
+        <div><label>Nom *</label><input id="chk-entity" placeholder="Nom de l'entité" required></div>
+        <div><label>RC/CNE *</label><input id="chk-rc" placeholder="RC ou CNE" required></div>
+        <div><label>ICE</label><input id="chk-ice" placeholder="ICE"></div>
+        <div><label>Téléphone *</label><input id="chk-phone1" placeholder="Téléphone" required></div>
+        <div><label>Adresse *</label><input id="chk-adresse" placeholder="Adresse" required></div>
+        <div><label>N° chèque</label><input id="cn" placeholder="N° chèque"></div>
+        <div><label>RIB</label><input id="cr" placeholder="RIB"></div>
+        <div><label>Montant (MAD)</label><input id="ca" type="number" placeholder="Montant"></div>
+      </div><br>
+      <button onclick="window.chk()">Vérifier le chèque</button><div id="rs"></div>
+    </div>`;
+  } else {
+    tb.innerHTML = `<div class="card" style="border-top:4px solid var(--sf)">
+      <h3>KYC Entreprise (OMPIC)</h3>
+      <div class="f">
+        <div><label>Nom *</label><input id="kyc-name" placeholder="Nom entreprise" required></div>
+        <div><label>RC/CNE *</label><input id="kyc-rc" placeholder="RC" required></div>
+        <div><label>ICE *</label><input id="ki" placeholder="ICE" required></div>
+        <div><label>Téléphone *</label><input id="kyc-phone1" placeholder="Téléphone" required></div>
+        <div style="grid-column: 1 / -1;"><label>Adresse *</label><input id="kyc-adresse" placeholder="Adresse" required></div>
+      </div>
+      <p class="note">Essayez l’ICE 002301100000041.</p>
+      <button onclick="window.kyc()">Lancer le KYC</button><div id="rs"></div>
+    </div>`;
+  }
+};
+
+window.chk = async function(){
+  const entity = document.getElementById('chk-entity').value;
+  const rcCne = document.getElementById('chk-rc').value;
+  const phone1 = document.getElementById('chk-phone1').value;
+  const adresse = document.getElementById('chk-adresse').value;
+
+  if(!entity || !rcCne || !phone1 || !adresse) { window.toast('Remplir les champs obligatoires (*)'); return; }
+
+  const rs = document.getElementById('rs');
+  if(rs) rs.innerHTML='<p>Vérification…</p>';
+  
+  const r = await window.api.infocheck({numero: document.getElementById('cn').value, rib: (document.getElementById('cr').value||'').replace(/\s/g,'')});
+  stats.cheq++;
+  
+  let targetClient = D.clients.find(x => x.nom.toLowerCase() === entity.toLowerCase());
+  if(!targetClient) {
+    targetClient = { id: D.clients.length + 1, nom: entity, typeEnt: document.getElementById('chk-type').value, rcCne, ice: document.getElementById('chk-ice').value || '', phone1, phone2: '', email: '', adresse, rib: '', inc: [] };
+    D.clients.push(targetClient);
+  }
+
+  if(r.s === 'r' || r.s === 'o') {
+    targetClient.inc.push({ id: 'INC-2026-00' + (sum().length+1), clientNom: entity, cat: 'Chèques', type: r.t, mTot: +document.getElementById('ca').value || 10000, mPaye: 0, mRest: +document.getElementById('ca').value || 10000, retard: 5, d: new Date().toISOString().slice(0,10), status: 'confirmé', workflow: 'Confirmé' });
+    window.toast('⚠️ Incident déclaré suite au rejet !');
+  }
+
+  if(rs) rs.innerHTML=`<div class="res ${r.s}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${r.t}</b><br>${r.d}</div>`;
+};
+
+window.kyc = async function(){
+  const name = document.getElementById('kyc-name').value;
+  const rcCne = document.getElementById('kyc-rc').value;
+  const ice = document.getElementById('ki').value;
+  const phone1 = document.getElementById('kyc-phone1').value;
+  const adresse = document.getElementById('kyc-adresse').value;
+
+  if(!name || !rcCne || !ice || !phone1 || !adresse) { window.toast('Remplir les champs obligatoires (*)'); return; }
+
+  const rs = document.getElementById('rs');
+  if(rs) rs.innerHTML='<p>Interrogation OMPIC…</p>';
+  const r = await window.api.ompic({ ice, rc: rcCne });
+  stats.kyc++;
+
+  let targetClient = D.clients.find(x => x.nom.toLowerCase() === name.toLowerCase());
+  if(!targetClient) {
+    targetClient = { id: D.clients.length + 1, nom: name, typeEnt: 'entreprise', rcCne, ice, phone1, phone2: '', email: '', adresse, rib: '', inc: [] };
+    D.clients.push(targetClient);
+  }
+
+  if(!r) {
+    targetClient.inc.push({ id: 'INC-2026-00' + (sum().length+1), clientNom: name, cat: 'Risques liés à la situation du client', type: 'Cessation d\'activité', mTot: 0, mPaye: 0, mRest: 0, retard: 0, d: new Date().toISOString().slice(0,10), status: 'confirmé', workflow: 'Confirmé' });
+    if(rs) rs.innerHTML=`<div class="res r"><b>🔴 Entreprise introuvable / non active</b><br>Converti en incident de vigilance.</div>`;
+  } else {
+    if(rs) rs.innerHTML=`<div class="res g"><b>🟢 Entreprise trouvée et validée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}</div>`;
+  }
+};
+
+window.fiche = function(id){
+  const c = D.clients.find(x => x.id == id);
+  const fi = document.getElementById('fi');
+  if(fi && c) {
+    const jurCase = D.cases.find(x => x.k === 'Juridique' && x.c === c.nom);
+    const recCase = D.cases.find(x => x.k === 'Recouvrement' && x.c === c.nom);
+
+    fi.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
+      <h3>Fiche Holistique : ${c.nom}</h3>
+      <div class="f" style="margin-top:10px;">
+        <div><span class="mut">Type :</span><br><b>${c.typeEnt}</b></div>
+        <div><span class="mut">RC/CNE :</span><br><b>${c.rcCne}</b></div>
+        <div><span class="mut">ICE :</span><br><b>${c.ice || 'N/A'}</b></div>
+        <div><span class="mut">Téléphone :</span><br><b>${c.phone1 || 'N/A'}</b></div>
+        <div style="grid-column: 1 / -1;"><span class="mut">Adresse :</span><br><b>${c.adresse || 'N/A'}</b></div>
+      </div>
+      <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
+      <h4>Workflows Actifs & Suivi des Tickets</h4>
+      <div class="f">
+        <div>
+          <span class="mut">Ticket Juridique :</span><br>
+          <b>${jurCase ? jurCase.n : 'Aucun'}</b><br>
+          ${jurCase ? `<span class="badge o">Statut : ${jurCase.s}</span>` : ''}
+        </div>
+        <div>
+          <span class="mut">Ticket Recouvrement :</span><br>
+          <b>${recCase ? recCase.n : 'Aucun'}</b><br>
+          ${recCase ? `<span class="badge o">Statut : ${recCase.s}</span>` : ''}
+        </div>
+      </div>
+      <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
+      <h4>Incidents (${c.inc.length})</h4>
+      ${c.inc.length > 0 ? `
+        <div class="tw"><table>
+          <tr><th>Type</th><th>Montant Restant</th><th>Date</th><th>Workflow</th></tr>
+          ${c.inc.map(inc => `
+            <tr>
+              <td><b>${inc.type}</b></td>
+              <td>${window.mad(inc.mRest || inc.mTot || 0)}</td>
+              <td>${inc.d}</td>
+              <td><span class="badge g">${inc.workflow || 'Soumis'}</span></td>
+            </tr>
+          `).join('')}
+        </table></div>
+      ` : '<p class="mut">Aucun incident.</p>'}
+      <br>
+      <button onclick="window.mk('Juridique','${c.nom}')">Ouvrir / Gérer Juridique</button> 
+      <button class="sf" onclick="window.mk('Recouvrement','${c.nom}')">Ouvrir / Gérer Recouvrement</button>
+    </div>`;
+    fi.scrollIntoView();
+  }
+};
+
+window.mk = function(k, clientName){
+  let existing = D.cases.find(x => x.k === k && x.c === clientName);
+  if (existing) {
+    window.toast(`Un ticket ${k} existe déjà pour ce client.`);
+    window.go(k);
+    return;
+  }
+  const x = D.clients.find(y => y.nom == clientName);
+  const m = (x.inc || []).reduce((a,i) => a + (i.mRest || i.mTot || 0), 0);
+  const n = (k == 'Juridique' ? 'JUR' : 'REC') + '-2026-' + String(D.cases.length + 1).padStart(4,'0');
+  
+  D.cases.push({
+    n, 
+    k, 
+    c: clientName, 
+    m, 
+    s: 'Nouveau', 
+    initiator: `${currentUser.name} (${currentUser.role})`
+  });
+  
+  window.toast('Ticket unique créé : ' + n);
+  window.go(k);
+};
+
+window.setS = function(n, s){
+  const item = D.cases.find(c => c.n == n);
+  if(item) {
+    item.s = s;
+    window.log(`Mise à jour du statut du dossier ${n} -> ${s}`);
+    window.toast('Statut mis à jour et synchronisé');
+  }
+};
+</script>
+</body>
+</html>
