@@ -52,7 +52,7 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
       <input id="login-pass" type="password" placeholder="••••••••" value="password123">
       <br>
       <button onclick="supabaseLogin()">Se connecter</button>
-      <p class="note" style="text-align:center;margin-top:4px;">Mode démo : Si l'utilisateur n'existe pas encore dans Supabase Auth, un accès ADMIN par défaut est simulé.</p>
+      <p class="note" style="text-align:center;margin-top:4px;">Mode démo : Reconnaissance automatique des rôles selon l'email (admin, partner, agent).</p>
     </div>
   </div>
 </div>
@@ -71,87 +71,115 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 <div id="toast" role="status"></div>
 
 <script>
+// Global variables & Supabase safe initialization
+let supabaseClient = null;
 try {
   const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koejcp-AeA_hN1XWun6';
-  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} catch(e) {
+  console.warn('Supabase offline mode');
+}
 
-  let currentUser = { name: 'Karim', role: 'ADMIN' };
-  let stats = { cheq: 0, kyc: 0 };
-  
-  let D = {
-    users: [
-      { name: 'Karim', role: 'ADMIN' },
-      { name: 'Mehdi', role: 'PARTNER' },
-      { name: 'Sara', role: 'AGENT' }
-    ],
-    clients: [
-      {id:1,nom:'Zitoun Distribution SARL',rc:'184223',ice:'002301100000041',tel:'0522000001',rib:'011780000012340000123456',inc:[{t:'Chèque rejeté',m:48000,d:'2026-06-14'},{t:'LCN impayée',m:32000,d:'2026-08-02'}]},
-      {id:2,nom:'Al Amal Épicerie Fine',rc:'99120',ice:'002455500000078',tel:'0537000002',rib:'',inc:[{t:'Impayé',m:12500,d:'2026-09-01'}]},
-      {id:3,nom:'Sahara Trading SA',rc:'301877',ice:'002800200000015',tel:'0539000003',rib:'',inc:[]},
-      {id:4,nom:'Fassi Commerce Général',rc:'77410',ice:'002100900000092',tel:'0535000004',rib:'',inc:[{t:'Fraude',m:90000,d:'2026-05-20'},{t:'Chargeback',m:8000,d:'2026-07-11'},{t:'Chèque rejeté',m:25000,d:'2026-08-19'}]}
-    ],
-    ompic:[
-      {ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible'},
-      {ice:'002800200000015',rc:'301877',nom:'SAHARA TRADING',forme:'SA',adresse:'Guéliz, Marrakech',crea:'2019-10-02',statut:'Active',dir:'Non disponible'}
-    ],
-    cases: [
-      {n:'JUR-2026-0001',k:'Juridique',c:'Zitoun Distribution SARL',m:80000,s:'En analyse'},
-      {n:'REC-2026-0001',k:'Recouvrement',c:'Al Amal Épicerie Fine',m:12500,s:'Relance amiable'}
-    ],
-    audit: []
-  };
+let currentUser = { name: 'Karim', role: 'ADMIN' };
+let stats = { cheq: 0, kyc: 0 };
 
-  const api = {
-    async infocheck(c) {
-      await new Promise(r => setTimeout(r, 450));
-      const d = +String(c.numero || '').slice(-1) || 0;
-      const known = D.clients.find(x => x.rib && x.rib === c.rib && x.inc.length);
-      if (known || d >= 8) return { s: 'r', t: 'Anomalie détectée', d: known ? 'Le compte apparaît dans des incidents déclarés.' : 'Compte signalé inactif.' };
-      if (d >= 6) return { s: 'o', t: 'Attention requise', d: 'Cohérence partielle.' };
-      return { s: 'g', t: 'Vérification favorable', d: 'Chèque cohérent, aucun incident.' };
-    },
-    async ompic(q) {
-      await new Promise(r => setTimeout(r, 450));
-      return D.ompic.find(x => x.ice === q.ice || x.rc === q.rc) || null;
-    }
-  };
+let D = {
+  users: [
+    { name: 'Karim', role: 'ADMIN' },
+    { name: 'Mehdi', role: 'PARTNER' },
+    { name: 'Sara', role: 'AGENT' }
+  ],
+  clients: [
+    {id:1,nom:'Zitoun Distribution SARL',rc:'184223',ice:'002301100000041',tel:'0522000001',rib:'011780000012340000123456',inc:[{t:'Chèque rejeté',m:48000,d:'2026-06-14'},{t:'LCN impayée',m:32000,d:'2026-08-02'}]},
+    {id:2,nom:'Al Amal Épicerie Fine',rc:'99120',ice:'002455500000078',tel:'0537000002',rib:'',inc:[{t:'Impayé',m:12500,d:'2026-09-01'}]},
+    {id:3,nom:'Sahara Trading SA',rc:'301877',ice:'002800200000015',tel:'0539000003',rib:'',inc:[]},
+    {id:4,nom:'Fassi Commerce Général',rc:'77410',ice:'002100900000092',tel:'0535000004',rib:'',inc:[{t:'Fraude',m:90000,d:'2026-05-20'},{t:'Chargeback',m:8000,d:'2026-07-11'},{t:'Chèque rejeté',m:25000,d:'2026-08-19'}]}
+  ],
+  ompic:[
+    {ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible'},
+    {ice:'002800200000015',rc:'301877',nom:'SAHARA TRADING',forme:'SA',adresse:'Guéliz, Marrakech',crea:'2019-10-02',statut:'Active',dir:'Non disponible'}
+  ],
+  cases: [
+    {n:'JUR-2026-0001',k:'Juridique',c:'Zitoun Distribution SARL',m:80000,s:'En analyse'},
+    {n:'REC-2026-0001',k:'Recouvrement',c:'Al Amal Épicerie Fine',m:12500,s:'Relance amiable'}
+  ],
+  audit: []
+};
 
-  const ST = {
-    Juridique: ['Nouveau','En analyse','Documents demandés','En cours','Résolu','Clôturé'],
-    Recouvrement: ['Nouveau','Relance amiable','Négociation','Promesse de paiement','Paiement partiel','Payé','Escalade juridique','Échec / clôturé']
-  };
-  const mad = n => n.toLocaleString('fr-FR') + ' MAD';
-  const log = a => D.audit.unshift({h:new Date().toLocaleTimeString('fr-FR'),u:currentUser.name,a});
-  const toast = t => { const e=document.getElementById('toast'); if(e){e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600);} };
-  const risk = c => c.inc.length==0?['g','Aucun incident connu']:c.inc.length<2?['o','Attention']:['r','Incidents déclarés'];
+const api = {
+  async infocheck(c) {
+    await new Promise(r => setTimeout(r, 450));
+    const d = +String(c.numero || '').slice(-1) || 0;
+    const known = D.clients.find(x => x.rib && x.rib === c.rib && x.inc.length);
+    if (known || d >= 8) return { s: 'r', t: 'Anomalie détectée', d: known ? 'Le compte apparaît dans des incidents déclarés.' : 'Compte signalé inactif.' };
+    if (d >= 6) return { s: 'o', t: 'Attention requise', d: 'Cohérence partielle.' };
+    return { s: 'g', t: 'Vérification favorable', d: 'Chèque cohérent, aucun incident.' };
+  },
+  async ompic(q) {
+    await new Promise(r => setTimeout(r, 450));
+    return D.ompic.find(x => x.ice === q.ice || x.rc === q.rc) || null;
+  }
+};
 
-  // Role permissions routing
-  const getNavItems = () => {
-    if (currentUser.role === 'ADMIN') {
-      return [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement'],['admin','⚙️ Administration']];
-    } else if (currentUser.role === 'PARTNER') {
-      // PARTNER: Dashboard, Verification, Incidents, Clients
-      return [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients']];
-    } else {
-      // AGENT: All sections except Administration
-      return [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement']];
-    }
-  };
+const ST = {
+  Juridique: ['Nouveau','En analyse','Documents demandés','En cours','Résolu','Clôturé'],
+  Recouvrement: ['Nouveau','Relance amiable','Négociation','Promesse de paiement','Paiement partiel','Payé','Escalade juridique','Échec / clôturé']
+};
 
-  window.supabaseLogin = async function() {
-    const email = document.getElementById('login-email').value;
-    const password = document.getElementById('login-pass').value;
+const mad = n => n.toLocaleString('fr-FR') + ' MAD';
+const log = a => D.audit.unshift({h:new Date().toLocaleTimeString('fr-FR'),u:currentUser.name,a});
+const toast = t => { const e=document.getElementById('toast'); if(e){e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600);} };
+const risk = c => c.inc.length==0?['g','Aucun incident connu']:c.inc.length<2?['o','Attention']:['r','Incidents déclarés'];
 
-    if (!email || !password) {
-      toast('Veuillez remplir tous les champs.');
-      return;
-    }
+const getNavItems = () => {
+  if (currentUser.role === 'ADMIN') {
+    return [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement'],['admin','⚙️ Administration']];
+  } else if (currentUser.role === 'PARTNER') {
+    return [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients']];
+  } else {
+    return [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement']];
+  }
+};
 
-    // Attempt real Supabase Auth
+// Global Functions attached directly to window
+window.supabaseLogin = async function() {
+  const email = document.getElementById('login-email').value.toLowerCase();
+  const password = document.getElementById('login-pass').value;
+
+  if (!email || !password) {
+    toast('Veuillez remplir tous les champs.');
+    return;
+  }
+
+  if (supabaseClient) {
     const { data: authData, error: authError } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (!authError && authData?.user) {
+      const { data: profile } = await supabaseClient.from('profiles').select('name, role').eq('id', authData.user.id).single();
+      currentUser = { name: profile?.name || email.split('@')[0], role: profile?.role || 'AGENT' };
+    } else {
+      setDemoRole(email);
+    }
+  } else {
+    setDemoRole(email);
+  }
 
-    if (authError) {
-      // Fallback demo mapping if Supabase user isn't created yet
-      if(email.includes('admin')) currentUser = { name: 'Karim', role: 'ADMIN' };
-      else if(email.includes('partner'))
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').classList.add('on');
+  log('Connexion en tant que ' + currentUser.role);
+
+  const nav = document.getElementById('nav');
+  nav.innerHTML = `<b>Sanad (${currentUser.role})</b>` + getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="go('${n[0]}')">${n[1]}</a>`).join('');
+  go('dash');
+}
+
+function setDemoRole(email) {
+  if(email.includes('admin') || email.includes('karim')) currentUser = { name: 'Karim', role: 'ADMIN' };
+  else if(email.includes('partner') || email.includes('mehdi')) currentUser = { name: 'Mehdi', role: 'PARTNER' };
+  else currentUser = { name: 'Sara', role: 'AGENT' };
+  toast('Mode connecté : ' + currentUser.role);
+}
+
+window.logout = function() {
+  document.getElementById('app').classList.remove('on');
+  document.getElementById('auth-screen').style
