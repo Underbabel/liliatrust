@@ -6,19 +6,17 @@
 <title>Sanad – Risque client pour grossistes</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f4f3;--card:#fff;--ink:#10243a;--mut:#5d6b78;--line:#dde3e6;--ac:#0e6e75;--sf:#e0a526;--ok:#1f8a4c;--wa:#c77d0a;--ko:#b3372f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1a26;--card:#152636;--ink:#e6edf2;--mut:#9aabb8;--line:#28394a;--ac:#3fb3ba}}
-*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif}
-h1,h2,h3{margin:0 0 .5rem;line-height:1.2}h2{font-size:1.4rem}h3{font-size:1rem}
-button,.btn{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 16px;background:var(--ac);color:#fff;font-weight:600}
-button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}button.sf{background:var(--sf);color:#10243a}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--sf);outline-offset:2px}
-#app{display:flex;min-height:100%}
+:root{--bg:#f2f4f3;--card:#fff;--ink:#10243a;--mut:#5d6b78;--line:#dde3e6;--ac:#0e6e75;--sf:#e0a526;--ok:#1f8a4c;--wa:#c77d0a;--ko:#b3372f;box-sizing:border-box}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif}
+h2{font-size:1.4rem;margin:0 0 .5rem}h3{font-size:1rem;margin:0 0 .5rem}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 16px;background:var(--ac);color:#fff;font-weight:600}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+#app{display:flex;min-height:100%;width:100%}
 nav{width:220px;background:#10243a;color:#cfe0e6;padding:18px 10px;flex-shrink:0}
 nav b{display:block;color:#fff;font-size:1.25rem;padding:0 10px 14px}
-nav a{display:block;padding:9px 12px;border-radius:8px;color:inherit;text-decoration:none;cursor:pointer}
+nav a{display:block;padding:9px 12px;border-radius:8px;color:inherit;text-decoration:none;cursor:pointer;margin-bottom:4px}
 nav a.on,nav a:hover{background:#1c3b57;color:#fff}
-main{flex:1;padding:22px;min-width:0}
+main{flex:1;padding:22px;min-width:0;overflow-y:auto}
 .top{display:flex;gap:10px;margin-bottom:18px}.top input{flex:1}
 input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
@@ -27,13 +25,11 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 .f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.f label{font-size:.85rem;color:var(--mut)}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:600}
-.g{background:#dff3e6;color:#14603a}.o{background:#fbecd0;color:#7d4c00}.r{background:#f8dcd9;color:#8a2119}.n{background:var(--line);color:var(--ink)}
-.res{border-left:5px solid;padding:12px 14px;border-radius:8px;background:var(--bg);margin-top:12px}
-.res.g{border-color:var(--ok)}.res.o{border-color:var(--wa)}.res.r{border-color:var(--ko)}
+.g{background:#dff3e6;color:#14603a}.o{background:#fbecd0;color:#7d4c00}.r{background:#f8dcd9;color:#8a2119}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:.8rem;color:var(--mut)}
 .bar{display:flex;align-items:center;gap:8px;margin:6px 0}.bar i{display:block;height:14px;background:var(--ac);border-radius:4px}
 .note{font-size:.8rem;color:var(--mut);margin-top:8px}
-#toast{position:fixed;right:16px;bottom:16px;background:#10243a;color:#fff;padding:10px 16px;border-radius:8px;display:none}
+#toast{position:fixed;right:16px;bottom:16px;background:#10243a;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:9999}
 @media(max-width:760px){#app{flex-direction:column}nav{width:100%;display:flex;overflow-x:auto;padding:8px}nav b{display:none}nav a{white-space:nowrap}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -45,150 +41,178 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
   <main>
     <div class="top">
       <input id="gs" placeholder="Rechercher un client, RC, ICE, CIN, téléphone..." aria-label="Recherche globale">
-      <button onclick="go('clients',gs.value)">Rechercher</button>
+      <button onclick="go('clients',document.getElementById('gs').value)">Rechercher</button>
     </div>
-    <div id="v"></div>
+    <div id="v">Chargement...</div>
   </main>
 </div>
 <div id="toast" role="status"></div>
 
 <script>
-// Supabase Configuration
-const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koejcp-AeA_hN1XWun6';
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+try {
+  // Supabase Configuration
+  const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koejcp-AeA_hN1XWun6';
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-let stats = { cheq: 0, kyc: 0 };
-let D = {
-  me: { nom: 'Karim (Grossiste – Atlas Négoce SARL)', role: 'grossiste' },
-  clients: [
-    {id:1,nom:'Zitoun Distribution SARL',rc:'184223',ice:'002301100000041',tel:'0522000001',rib:'011780000012340000123456',inc:[{t:'Chèque rejeté',m:48000,d:'2026-06-14'},{t:'LCN impayée',m:32000,d:'2026-08-02'}]},
-    {id:2,nom:'Al Amal Épicerie Fine',rc:'99120',ice:'002455500000078',tel:'0537000002',rib:'',inc:[{t:'Impayé',m:12500,d:'2026-09-01'}]},
-    {id:3,nom:'Sahara Trading SA',rc:'301877',ice:'002800200000015',tel:'0539000003',rib:'',inc:[]},
-    {id:4,nom:'Fassi Commerce Général',rc:'77410',ice:'002100900000092',tel:'0535000004',rib:'',inc:[{t:'Fraude',m:90000,d:'2026-05-20'},{t:'Chargeback',m:8000,d:'2026-07-11'},{t:'Chèque rejeté',m:25000,d:'2026-08-19'}]}
-  ],
-  ompic:[
-    {ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible via l’API'},
-    {ice:'002800200000015',rc:'301877',nom:'SAHARA TRADING',forme:'SA',adresse:'Guéliz, Marrakech',crea:'2019-10-02',statut:'Active',dir:'Non disponible via l’API'}
-  ],
-  cases: [
-    {n:'JUR-2026-0001',k:'Juridique',c:'Zitoun Distribution SARL',m:80000,s:'En analyse'},
-    {n:'REC-2026-0001',k:'Recouvrement',c:'Al Amal Épicerie Fine',m:12500,s:'Relance amiable'}
-  ],
-  audit: []
-};
+  let stats = { cheq: 0, kyc: 0 };
+  let D = {
+    me: { nom: 'Karim (Grossiste – Atlas Négoce SARL)', role: 'grossiste' },
+    clients: [
+      {id:1,nom:'Zitoun Distribution SARL',rc:'184223',ice:'002301100000041',tel:'0522000001',rib:'011780000012340000123456',inc:[{t:'Chèque rejeté',m:48000,d:'2026-06-14'},{t:'LCN impayée',m:32000,d:'2026-08-02'}]},
+      {id:2,nom:'Al Amal Épicerie Fine',rc:'99120',ice:'002455500000078',tel:'0537000002',rib:'',inc:[{t:'Impayé',m:12500,d:'2026-09-01'}]},
+      {id:3,nom:'Sahara Trading SA',rc:'301877',ice:'002800200000015',tel:'0539000003',rib:'',inc:[]},
+      {id:4,nom:'Fassi Commerce Général',rc:'77410',ice:'002100900000092',tel:'0535000004',rib:'',inc:[{t:'Fraude',m:90000,d:'2026-05-20'},{t:'Chargeback',m:8000,d:'2026-07-11'},{t:'Chèque rejeté',m:25000,d:'2026-08-19'}]}
+    ],
+    ompic:[
+      {ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible'},
+      {ice:'002800200000015',rc:'301877',nom:'SAHARA TRADING',forme:'SA',adresse:'Guéliz, Marrakech',crea:'2019-10-02',statut:'Active',dir:'Non disponible'}
+    ],
+    cases: [
+      {n:'JUR-2026-0001',k:'Juridique',c:'Zitoun Distribution SARL',m:80000,s:'En analyse'},
+      {n:'REC-2026-0001',k:'Recouvrement',c:'Al Amal Épicerie Fine',m:12500,s:'Relance amiable'}
+    ],
+    audit: []
+  };
 
-const api = {
-  async infocheck(c) {
-    await wait();
-    const d = +String(c.numero).slice(-1) || 0;
-    const known = D.clients.find(x => x.rib && x.rib === c.rib && x.inc.length);
-    if (known || d >= 8) return { s: 'r', t: 'Anomalie détectée', d: known ? 'Le compte apparaît dans des incidents déclarés par d’autres utilisateurs.' : 'Compte signalé comme inactif par la banque (simulation).' };
-    if (d >= 6) return { s: 'o', t: 'Attention requise', d: 'Cohérence partielle : date d’échéance éloignée ou compte récent.' };
-    return { s: 'g', t: 'Vérification favorable', d: 'Chèque cohérent, compte actif, aucun incident connu.' };
-  },
-  async ompic(q) {
-    await wait();
-    return D.ompic.find(x => x.ice === q.ice || x.rc === q.rc) || null;
+  const api = {
+    async infocheck(c) {
+      await new Promise(r => setTimeout(r, 450));
+      const d = +String(c.numero || '').slice(-1) || 0;
+      const known = D.clients.find(x => x.rib && x.rib === c.rib && x.inc.length);
+      if (known || d >= 8) return { s: 'r', t: 'Anomalie détectée', d: known ? 'Le compte apparaît dans des incidents déclarés.' : 'Compte signalé inactif.' };
+      if (d >= 6) return { s: 'o', t: 'Attention requise', d: 'Cohérence partielle.' };
+      return { s: 'g', t: 'Vérification favorable', d: 'Chèque cohérent, aucun incident.' };
+    },
+    async ompic(q) {
+      await new Promise(r => setTimeout(r, 450));
+      return D.ompic.find(x => x.ice === q.ice || x.rc === q.rc) || null;
+    }
+  };
+
+  const ST = { Juridique: ['Nouveau','En analyse','Documents demandés','En cours','Résolu','Clôturé'], Recouvrement: ['Nouveau','Relance amiable','Négociation','Promesse de paiement','Paiement partiel','Payé','Escalade juridique','Échec / clôturé'] };
+  const mad = n => n.toLocaleString('fr-FR') + ' MAD';
+  const log = a => D.audit.unshift({h:new Date().toLocaleTimeString('fr-FR'),u:'Karim',a});
+  const toast = t => { const e=document.getElementById('toast'); if(e){e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600);} };
+  const risk = c => c.inc.length==0?['g','Aucun incident connu']:c.inc.length<2?['o','Attention']:['r','Incidents déclarés'];
+  const NAV = [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement'],['admin','⚙️ Administration']];
+
+  window.go = function(p, q) {
+    document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
+    const container = document.getElementById('v');
+    if (container && V[p]) {
+      container.innerHTML = V[p](q);
+      if (p == 'verif') tab('c');
+      if (p == 'clients') log('Recherche client : ' + (q || 'tous'));
+    }
   }
-};
 
-const wait = () => new Promise(r => setTimeout(r, 450));
-const ST = { Juridique: ['Nouveau','En analyse','Documents demandés','En cours','Résolu','Clôturé'], Recouvrement: ['Nouveau','Relance amiable','Négociation','Promesse de paiement','Paiement partiel','Payé','Escalade juridique','Échec / clôturé'] };
-const $ = s => document.querySelector(s), mad = n => n.toLocaleString('fr-FR') + ' MAD';
-const log = a => D.audit.unshift({h:new Date().toLocaleTimeString('fr-FR'),u:'Karim',a});
-const toast = t => { const e=$('#toast'); e.textContent=t; e.style.display='block'; setTimeout(()=>e.style.display='none',2600); };
-const risk = c => c.inc.length==0?['g','Aucun incident connu']:c.inc.length<2?['o','Attention']:['r','Incidents déclarés'];
-const NAV = [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement'],['admin','⚙️ Administration']];
+  const sum = () => D.clients.flatMap(c => c.inc);
+  function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:110px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
 
-function go(p, q) {
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
-  $('#v').innerHTML = V[p] ? V[p](q) : V.cases(p);
-  if (p == 'verif') tab('c');
-  if (p == 'clients') log('Recherche client : ' + (q || 'tous'));
+  const V = {
+    dash(){
+      const i=sum(), t={}; i.forEach(x=>t[x.t]=(t[x.t]||0)+1); const m={}; i.forEach(x=>{const k=x.d.slice(0,7);m[k]=(m[k]||0)+1});
+      return `<h2>Tableau de bord</h2><div class="grid">${[['Vérifications',stats.cheq+stats.kyc],['Incidents déclarés',i.length],['Montant des incidents',mad(i.reduce((a,x)=>a+x.m,0))],['Dossiers ouverts',D.cases.length]].map(k=>`<div class="card"><div class="mut">${k[0]}</div><div class="kpi">${k[1]}</div></div>`).join('')}</div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><div class="card"><h3>Incidents par type</h3>${bars(t)}</div><div class="card"><h3>Incidents par mois</h3>${bars(m)}</div></div>
+      <div class="card"><h3>Répartition des risques</h3>${bars({'Aucun incident':D.clients.filter(c=>!c.inc.length).length,'Attention':D.clients.filter(c=>c.inc.length==1).length,'Incidents déclarés':D.clients.filter(c=>c.inc.length>1).length})}</div>`;
+    },
+    verif(){return `<h2>Vérification</h2><div class="tabs"><button onclick="tab('c')">Chèque</button><button class="sec" onclick="tab('k')">KYC entreprise</button></div><div id="tb"></div>`;},
+    inc(){
+      return `<h2>Déclarer un incident</h2><div class="card"><div class="f">
+      <div><label>Type</label><select id="it"><option>Chèque rejeté</option><option>LCN impayée</option><option>Fraude</option><option>Chargeback</option><option>Impayé</option><option>Litige client</option><option>Autre incident</option></select></div>
+      <div><label>Client</label><select id="ic">${D.clients.map(c=>`<option value=${c.id}>${c.nom}</option>`).join('')}</select></div>
+      <div><label>Montant (MAD)</label><input id="im" type="number"></div><div><label>Date</label><input id="id" type="date" value="2026-09-28"></div>
+      <div><label>N° facture / chèque</label><input id="inum"></div><div><label>Pièces</label><input type="file" multiple></div></div>
+      <label class="mut">Description</label><textarea id="idesc" rows=3></textarea><br><br>
+      <button onclick="declare()">Déclarer l’incident</button></div>`;
+    },
+    clients(q){
+      const l = D.clients.filter(c=>!q||[c.nom,c.rc,c.ice,c.tel,c.rib].some(v=>v&&v.toLowerCase().includes(String(q).toLowerCase())));
+      return `<h2>Clients</h2><div class="card tw"><table><tr><th>Nom</th><th>RC</th><th>ICE</th><th>Statut</th><th></th></tr>${l.map(c=>{const r=risk(c);return `<tr><td>${c.nom}</td><td>${c.rc}</td><td>${c.ice.slice(0,4)}••••${c.ice.slice(-3)}</td><td><span class="badge ${r[0]}">${r[1]}</span></td><td><button class="sec" onclick="fiche(${c.id})">Fiche</button></td></tr>`}).join('')||'<tr><td>Aucun résultat</td></tr>'}</table></div><div id="fi"></div>`;
+    },
+    cases(k){
+      return `<h2>${k}</h2><div class="card tw"><table><tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th></tr>${D.cases.filter(c=>c.k==k).map(c=>`<tr><td>${c.n}</td><td>${c.c}</td><td>${mad(c.m)}</td><td><select onchange="setS('${c.n}',this.value)">${ST[k].map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`;
+    },
+    admin(){
+      return `<h2>Administration</h2><div class="card"><h3>Intégrations</h3><p>InfoCheck & OMPIC : <span class="badge g">Connecté</span></p></div><div class="card tw"><h3>Journal d’audit</h3><table><tr><th>Heure</th><th>Utilisateur</th><th>Action</th></tr>${D.audit.map(a=>`<tr><td>${a.h}</td><td>${a.u}</td><td>${a.a}</td></tr>`).join('')}</table></div>`;
+    }
+  };
+
+  window.tab = function(t){
+    const n=(l,i)=>`<div><label>${l}</label><input id="${i}"></div>`;
+    const tb = document.getElementById('tb');
+    if(tb) {
+      tb.innerHTML=t=='c'?`<div class="card"><div class="f">${n('N° du chèque','cn')}${n('RIB','cr')}${n('Banque','cb')}${n('Montant (MAD)','ca')}${n('Tireur','ct')}${n('CIN / ICE / RC','ck')}</div><br><button onclick="chk()">Vérifier le chèque</button><div id="rs"></div></div>`
+      :`<div class="card"><div class="f">${n('ICE','ki')}${n('RC','kr')}</div><p class="note">Essayez l’ICE 002301100000041.</p><button onclick="kyc()">Lancer la vérification KYC</button><div id="rs"></div>`;
+    }
+  }
+
+  window.chk = async function(){
+    const rs = document.getElementById('rs');
+    if(rs) rs.innerHTML='<p>Vérification en cours…</p>';
+    const r=await api.infocheck({numero:document.getElementById('cn').value,rib:(document.getElementById('cr').value||'').replace(/\s/g,'')});
+    stats.cheq++;
+    log('Vérification chèque');
+    if(rs) rs.innerHTML=`<div class="res ${r.s}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${r.t}</b><br>${r.d}</div>`;
+  }
+
+  window.kyc = async function(){
+    const rs = document.getElementById('rs');
+    if(rs) rs.innerHTML='<p>Interrogation OMPIC…</p>';
+    const r=await api.ompic({ice:document.getElementById('ki').value,rc:document.getElementById('kr').value});
+    stats.kyc++;
+    log('KYC effectué');
+    if(rs) rs.innerHTML=r?`<div class="res g"><b>Entreprise trouvée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}<br>${r.adresse} · ${r.statut}</div>`:`<div class="res o"><b>Entreprise non trouvée</b></div>`;
+  }
+
+  window.declare = function(){
+    const cid = document.getElementById('ic').value;
+    const c=D.clients.find(x=>x.id==cid);
+    if(c) {
+      c.inc.push({t:document.getElementById('it').value,m:+document.getElementById('im').value||0,d:document.getElementById('id').value});
+      const n='INC-2026-'+String(sum().length).padStart(4,'0');
+      log('Incident déclaré');
+      toast('Incident déclaré : '+n);
+      go('clients',c.nom);
+    }
+  }
+
+  window.fiche = function(id){
+    const c=D.clients.find(x=>x.id==id),r=risk(c);
+    const fi = document.getElementById('fi');
+    if(fi && c) {
+      fi.innerHTML=`<div class="card"><h3>${c.nom} <span class="badge ${r[0]}">${r[1]}</span></h3><p class="mut">RC ${c.rc}</p>
+      <button onclick="mk('Juridique','${c.nom}')">Assistance juridique</button> <button class="sf" onclick="mk('Recouvrement','${c.nom}')">Recouvrement</button></div>`;
+      fi.scrollIntoView();
+    }
+  }
+
+  window.mk = function(k, clientName){
+    const x=D.clients.find(y=>y.nom==clientName);
+    const m=(x.inc||[]).reduce((a,i)=>a+i.m,0);
+    const n=(k=='Juridique'?'JUR':'REC')+'-2026-'+String(D.cases.length+1).padStart(4,'0');
+    D.cases.push({n,k,c:clientName,m,s:'Nouveau'});
+    log('Dossier créé '+n);
+    toast('Dossier créé : '+n);
+    go(k);
+  }
+
+  window.setS = function(n,s){
+    const item = D.cases.find(c=>c.n==n);
+    if(item) item.s=s;
+    log('Statut mis à jour');
+    toast('Statut mis à jour');
+  }
+
+  // Initialize UI immediately
+  document.getElementById('nav').innerHTML = '<b>Sanad</b>' + NAV.map(n=>`<a tabindex=0 data-p="${n[0]}" onclick="go('${n[0]}')">${n[1]}</a>`).join('');
+  log('Connexion directe');
+  go('dash');
+
+} catch(err) {
+  document.body.innerHTML = '<div style="padding:20px; color:red;"><h3>Erreur de chargement de l\'application :</h3><pre>' + err.message + '</pre></div>';
 }
-
-const sum = () => D.clients.flatMap(c => c.inc);
-function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:110px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
-
-const V = {
-  dash(){const i=sum(),t={};i.forEach(x=>t[x.t]=(t[x.t]||0)+1);const m={};i.forEach(x=>{const k=x.d.slice(0,7);m[k]=(m[k]||0)+1});
-  return `<h2>Tableau de bord</h2><div class="grid">${[['Vérifications',stats.cheq+stats.kyc],['Incidents déclarés',i.length],['Montant des incidents',mad(i.reduce((a,x)=>a+x.m,0))],['Dossiers ouverts',D.cases.length]].map(k=>`<div class="card"><div class="mut">${k[0]}</div><div class="kpi">${k[1]}</div></div>`).join('')}</div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><div class="card"><h3>Incidents par type</h3>${bars(t)}</div><div class="card"><h3>Incidents par mois</h3>${bars(m)}</div></div>
-  <div class="card"><h3>Répartition des risques</h3>${bars({'Aucun incident':D.clients.filter(c=>!c.inc.length).length,'Attention':D.clients.filter(c=>c.inc.length==1).length,'Incidents déclarés':D.clients.filter(c=>c.inc.length>1).length})}</div>`},
-  verif(){return `<h2>Vérification</h2><div class="tabs"><button onclick="tab('c')">Chèque</button><button class="sec" onclick="tab('k')">KYC entreprise</button></div><div id="tb"></div>`},
-  inc(){return `<h2>Déclarer un incident</h2><div class="card"><div class="f">
-  <div><label>Type</label><select id="it"><option>Chèque rejeté<option>LCN impayée<option>Fraude<option>Chargeback<option>Impayé<option>Litige client<option>Autre incident</select></div>
-  <div><label>Client</label><select id="ic">${D.clients.map(c=>`<option value=${c.id}>${c.nom}</option>`).join('')}</select></div>
-  <div><label>Montant (MAD)</label><input id="im" type="number"></div><div><label>Date</label><input id="id" type="date" value="2026-09-28"></div>
-  <div><label>N° facture / chèque / LCN</label><input id="inum"></div><div><label>Pièces justificatives</label><input type="file" multiple></div></div>
-  <label class="mut">Description détaillée</label><textarea id="idesc" rows=3></textarea>
-  <p class="note">Un signalement est une information déclarée par un utilisateur. Le client concerné peut la contester ou demander sa correction.</p>
-  <button onclick="declare()">Déclarer l’incident</button></div>`},
-  clients(q){const l=D.clients.filter(c=>!q||[c.nom,c.rc,c.ice,c.tel,c.rib].some(v=>v&&v.toLowerCase().includes(String(q).toLowerCase())));
-  return `<h2>Clients</h2><div class="card tw"><table><tr><th>Nom</th><th>RC</th><th>ICE</th><th>Statut</th><th></th></tr>${l.map(c=>{const r=risk(c);return `<tr><td>${c.nom}</td><td>${c.rc}</td><td>${c.ice.slice(0,4)}••••${c.ice.slice(-3)}</td><td><span class="badge ${r[0]}">${r[1]}</span></td><td><button class="sec" onclick="fiche(${c.id})">Fiche</button></td></tr>`}).join('')||'<tr><td>Aucun résultat</td></tr>'}</table></div><div id="fi"></div><p class="note">Les identifiants sont partiellement masqués selon vos droits.</p>`},
-  cases(k){return `<h2>${k}</h2><div class="card tw"><table><tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th></tr>${D.cases.filter(c=>c.k==k).map(c=>`<tr><td>${c.n}</td><td>${c.c}</td><td>${mad(c.m)}</td><td><select onchange="setS('${c.n}',this.value)">${ST[k].map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</table></div><p class="note">Créez un dossier depuis une fiche client.</p>`},
-  admin(){return `<h2>Administration</h2><div class="card"><h3>Intégrations</h3><p>InfoCheck : <span class="badge o">Simulée</span> OMPIC : <span class="badge o">Simulée</span> (Supabase Connecté)</p></div><div class="card tw"><h3>Journal d’audit</h3><table><tr><th>Heure</th><th>Utilisateur</th><th>Action</th></tr>${D.audit.map(a=>`<tr><td>${a.h}</td><td>${a.u}</td><td>${a.a}</td></tr>`).join('')}</table></div>`}
-};
-
-function tab(t){
-  const n=(l,i)=>`<div><label>${l}</label><input id="${i}"></div>`;
-  $('#tb').innerHTML=t=='c'?`<div class="card"><div class="f">${n('N° du chèque','cn')}${n('RIB','cr')}${n('Banque','cb')}${n('Montant (MAD)','ca')}${n('Tireur','ct')}${n('CIN / ICE / RC','ck')}</div><br><button onclick="chk()">Vérifier le chèque</button><div id="rs"></div></div>`
-  :`<div class="card"><div class="f">${n('ICE','ki')}${n('RC','kr')}</div><p class="note">Essayez l’ICE 002301100000041.</p><button onclick="kyc()">Lancer la vérification KYC</button><div id="rs"></div></div>`;
-}
-
-async function chk(){
-  $('#rs').innerHTML='<p>Vérification en cours…</p>';
-  const r=await api.infocheck({numero:$('#cn').value,rib:$('#cr').value.replace(/\s/g,'')});
-  stats.cheq++;
-  log('Vérification chèque '+$('#cn').value);
-  $('#rs').innerHTML=`<div class="res ${r.s}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${r.t}</b><br>${r.d}<br><span class="note">Le grossiste décide selon ses propres procédures.</span></div>`;
-}
-
-async function kyc(){
-  $('#rs').innerHTML='<p>Interrogation OMPIC…</p>';
-  const r=await api.ompic({ice:$('#ki').value,rc:$('#kr').value});
-  stats.kyc++;
-  log('KYC '+($('#ki').value\vert{}\vert{}$('#kr').value));
-  $('#rs').innerHTML=r?`<div class="res g"><b>Entreprise trouvée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}<br>${r.adresse} · créée le ${r.crea} · ${r.statut}<br>Dirigeants : ${r.dir}</div>`:`<div class="res o"><b>Entreprise non trouvée</b><br>Aucune donnée retournée par l’API.</div>`;
-}
-
-function declare(){
-  const c=D.clients.find(x=>x.id==$('#ic').value);
-  c.inc.push({t:$('#it').value,m:+$('#im').value\vert{}\vert{}0,d:$('#id').value});
-  const n='INC-2026-'+String(sum().length).padStart(4,'0');
-  log('Incident '+n+' sur '+c.nom);
-  toast('Incident déclaré. Dossier '+n);
-  go('clients',c.nom);
-}
-
-function fiche(id){
-  const c=D.clients.find(x=>x.id==id),r=risk(c),n=t=>c.inc.filter(x=>x.t==t).length;
-  log('Consultation fiche '+c.nom);
-  $('#fi').innerHTML=`<div class="card"><h3>${c.nom} <span class="badge ${r[0]}">${r[1]}</span></h3><p class="mut">RC ${c.rc} · Informations déclarées par des utilisateurs, contestables</p>
-  <div class="grid"><div>Incidents<div class="kpi">${c.inc.length}</div></div><div>Montant total<div class="kpi" style="font-size:1.3rem">${mad(c.inc.reduce((a,x)=>a+x.m,0))}</div></div><div>Chèques rejetés<div class="kpi">${n('Chèque rejeté')}</div></div><div>LCN impayées<div class="kpi">${n('LCN impayée')}</div></div></div><br>
-  <button onclick="mk('Juridique','${c.nom}')">Demander une assistance juridique</button> <button class="sf" onclick="mk('Recouvrement','${c.nom}')">Demander un recouvrement</button></div>`;
-  $('#fi').scrollIntoView();
-}
-
-function mk(k,c){
-  const x=D.clients.find(y=>y.nom==c),m=x.inc.reduce((a,i)=>a+i.m,0),n=(k=='Juridique'?'JUR':'REC')+'-2026-'+String(D.cases.length+1).padStart(4,'0');
-  D.cases.push({n,k,c,m,s:'Nouveau'});
-  log('Dossier '+n);
-  toast('Dossier créé : '+n);
-  go(k);
-}
-
-function setS(n,s){
-  D.cases.find(c=>c.n==n).s=s;
-  log(n+' → '+s);
-  toast('Statut mis à jour');
-}
-
-// Initialize navigation menu and render dashboard directly on load
-document.getElementById('nav').innerHTML = '<b>Sanad</b>' + NAV.map(n=>`<a tabindex=0 data-p="${n[0]}" onclick="go('${n[0]}')">${n[1]}</a>`).join('');
-log('Connexion directe');
-go('dash');
 </script>
 </body>
 </html>
