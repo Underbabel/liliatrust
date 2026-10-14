@@ -78,78 +78,50 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 <div id="toast" role="status"></div>
 
 <script>
+// Define supabaseLogin immediately to ensure it's registered
+window.supabaseLogin = async function() {
+  const email = document.getElementById('login-email').value.toLowerCase();
+  const password = document.getElementById('login-pass').value;
+
+  if (!email || !password) {
+    window.toast('Veuillez remplir tous les champs.');
+    return;
+  }
+
+  if (window.supabaseClient) {
+    const { data: authData, error: authError } = await window.supabaseClient.auth.signInWithPassword({ email, password });
+    if (!authError && authData?.user) {
+      const { data: profile } = await window.supabaseClient.from('profiles').select('name, role').eq('id', authData.user.id).single();
+      window.currentUser = { name: profile?.name || email.split('@')[0], email, role: profile?.role || 'AGENT' };
+    } else {
+      window.setDemoRole(email);
+    }
+  } else {
+    window.setDemoRole(email);
+  }
+
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').classList.add('on');
+  window.log('Connexion en tant que ' + window.currentUser.role);
+
+  const nav = document.getElementById('nav');
+  nav.innerHTML = `<b>LiliaTrust (${window.currentUser.role})</b>` + window.getNavItems().map(n => `<a tabindex=0 data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
+  window.go('dash');
+};
+
+window.logout = function() {
+  document.getElementById('app').classList.remove('on');
+  document.getElementById('auth-screen').style.display = 'grid';
+};
+
+window.setDemoRole = function(email) {
+  if(email.includes('admin') || email.includes('karim')) window.currentUser = { name: 'Karim', email, role: 'ADMIN' };
+  else if(email.includes('partner') || email.includes('mehdi')) window.currentUser = { name: 'Mehdi', email, role: 'PARTNER' };
+  else window.currentUser = { name: 'Sara', email, role: 'AGENT' };
+  window.toast('Connecté en mode : ' + window.currentUser.role);
+};
+
 window.supabaseClient = null;
 try {
   const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koejcp-AeA_hN1XWun6';
-  window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-} catch(e) {
-  console.warn('Supabase offline mode');
-}
-
-window.currentUser = { name: 'Karim', role: 'ADMIN', email: 'admin@liliatrust.com' };
-window.stats = { cheq: 0, kyc: 0 };
-
-window.D = {
-  users: [
-    { name: 'Karim', email: 'admin@liliatrust.com', role: 'ADMIN' },
-    { name: 'Mehdi', email: 'partner@liliatrust.com', role: 'PARTNER' },
-    { name: 'Sara', email: 'agent@liliatrust.com', role: 'AGENT' }
-  ],
-  clients: [
-    {
-      id: 1, nom: 'Zitoun Distribution SARL', typeEnt: 'Entreprise', rcCne: '184223', ice: '002301100000041', ifFiscale: '12345678',
-      phone1: '0522000001', phone2: '0522000009', email: 'contact@zitoundist.ma', adresse: 'Quartier Industriel Ain Sebaâ, Casablanca',
-      rib: '011780000012340000123456',
-      inc: [
-        { id: 'INC-2026-0001', cat: 'Chèques', type: 'Chèque rejeté', mTot: 50000, mPaye: 2000, mRest: 48000, d: '2026-06-14 10:30', echeance: '2026-06-10', retard: 4, ref: 'CHQ-998877', desc: 'Rejet pour insuffisance de provision', status: 'confirmé', workflow: 'En cours de vérification' },
-        { id: 'INC-2026-0002', cat: 'Retards et défauts de paiement', type: 'Retard de 31 à 90 jours', mTot: 32000, mPaye: 0, mRest: 32000, d: '2026-08-02 14:15', echeance: '2026-06-01', retard: 62, ref: 'FAC-2026-112', desc: 'Facture non réglée après échéance', status: 'soumis', workflow: 'Soumis par le grossiste' }
-      ]
-    }
-  ],
-  ompic:[
-    {ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible'}
-  ],
-  cases: [
-    {n:'JUR-2026-0001',k:'Juridique',c:'Zitoun Distribution SARL',m:80000,s:'En analyse'},
-    {n:'REC-2026-0001',k:'Recouvrement',c:'Al Amal Épicerie Fine',m:12500,s:'Relance amiable'}
-  ],
-  partnerLogs: [],
-  audit: []
-};
-
-// Subcategories definition per category
-window.INCIDENT_SUBS = {
-  "Retards et défauts de paiement": ["Retard de 1 à 30 jours", "Retard de 31 à 90 jours", "Retard supérieur à 90 jours", "Facture échue et impayée", "Paiement partiel", "Promesse de paiement non respectée", "Échéancier de paiement non respecté", "Refus explicite de payer", "Client injoignable après échéance", "Impayés récurrents", "Défaut de paiement prolongé"],
-  "Chèques": ["Chèque rejeté", "Insuffisance totale de provision", "Provision partielle ou paiement partiel", "Compte clôturé signalé", "Opposition au paiement", "Chèque déclaré volé ou perdu", "Signature non conforme ou contestée", "Chèque irrégulier ou incomplet", "Chèque périmé ou présenté hors délai", "Chèque falsifié", "Chèque remis mais non encaissé", "Chèque de remplacement également rejeté", "Contestation du chèque par le client"],
-  "LCN (Lettres de Change Normalisées)": ["LCN impayée à l'échéance", "Défaut de provision", "Refus d'acceptation", "Défaut de paiement à l'échéance", "Acceptation contestée", "Signature contestée ou irrégulière", "LCN falsifiée", "Erreur de montant, de date ou d'identité", "Report d'échéance non respecté", "Remplacement LCN impayée", "Contestation du montant ou de la dette"],
-  "Virements et autres moyens de paiement": ["Virement rejeté ou retourné", "Virement promis mais non exécuté", "Virement envoyé vers un mauvais compte", "Prélèvement rejeté", "Paiement par carte refusé", "Chargeback ou rétrofacturation", "Paiement mobile échoué", "Paiement partiel", "Fausse preuve de virement suspectée", "Paiement en espèces annoncé mais non reçu"],
-  "Fraude et comportements suspects": ["Fausse identité ou entreprise fictive suspectée", "Document commercial falsifié suspecté", "Usurpation d'identité suspectée", "Commande obtenue sous une identité suspecte", "Utilisation suspecte de chèques ou de LCN", "Fausse preuve de paiement", "Modification frauduleuse des coordonnées bancaires", "Disparition du client après livraison", "Suspicion de fraude impliquant plusieurs fournisseurs"],
-  "Litiges commerciaux impactant le paiement": ["Facture contestée", "Marchandise non livrée ou incomplète", "Marchandise endommagée ou non conforme", "Désaccord sur les prix ou les quantités", "Avoir promis mais non émis", "Retour de marchandises non remboursé", "Désaccord sur les conditions de crédit", "Facture en double", "Erreur de facturation", "Désaccord sur les pénalités ou frais", "Refus de paiement lié à un litige commercial", "Compensation ou déduction unilatérale contestée"],
-  "Risques liés à la situation du client": ["Retards répétés auprès du déclarant", "Impayés documentés auprès de plusieurs fournisseurs", "Dépassement de la limite de crédit", "Encours client élevé", "Multiplication des échéances impayées", "Cessation d'activité signalée", "Fermeture du commerce", "Insolvabilité ou liquidation signalée", "Changement suspect d'identité commerciale", "Rupture de communication après relances", "Engagement de paiement non respecté"],
-  "Recouvrement et procédures": ["Première relance sans réponse", "Relances multiples sans règlement", "Mise en demeure envoyée", "Mise en demeure sans effet", "Échéancier non respecté", "Promesse de règlement non tenue", "Refus de payer", "Dossier transmis au recouvrement amiable", "Recouvrement amiable infructueux", "Procédure judiciaire engagée", "Décision de justice non exécutée", "Procédure d'exécution en cours"]
-};
-
-window.api = {
-  async infocheck(c) {
-    await new Promise(r => setTimeout(r, 450));
-    const d = +String(c.numero || '').slice(-1) || 0;
-    const known = D.clients.find(x => x.rib && x.rib === c.rib && x.inc.length);
-    if (known || d >= 8) return { s: 'r', t: 'Anomalie détectée', d: known ? 'Le compte apparaît dans des incidents déclarés.' : 'Compte signalé inactif par la banque.' };
-    if (d >= 6) return { s: 'o', t: 'Attention requise', d: 'Cohérence partielle : date d’échéance éloignée ou compte récent.' };
-    return { s: 'g', t: 'Vérification favorable', d: 'Chèque cohérent, compte actif, aucun incident connu.' };
-  },
-  async ompic(q) {
-    await new Promise(r => setTimeout(r, 450));
-    return D.ompic.find(x => x.ice === q.ice || x.rc === q.rc) || null;
-  }
-};
-
-window.ST = {
-  Juridique: ['Nouveau','En analyse','Documents demandés','En cours','Résolu','Clôturé'],
-  Recouvrement: ['Nouveau','Relance amiable','Négociation','Promesse de paiement','Paiement partiel','Payé','Escalade juridique','Échec / clôturé']
-};
-
-window.mad = n => n.toLocaleString('fr-FR') + ' MAD';
-window.log = a => D.audit.unshift({h:new Date().toLocaleTimeString('fr-FR'),u:currentUser.name,a});
-window.toast = t => { const
+  const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koej
