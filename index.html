@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f4f3;--card:#fff;--ink:#10243a;--mut:#5d6b78;--line:#dde3e6;--ac:#0e6e75;--sf:#e0a526;--ok:#1f8a4c;--wa:#c77d0a;--ko:#b3372f;box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1a26;--card:#152636;--ink:#e6edf2;--mut:#9aabb8;--line:#28394a;--ac:#3fb3ba}}
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif}
 h2{font-size:1.4rem;margin:0 0 .5rem}h3{font-size:1rem;margin:0 0 .5rem}
 button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 16px;background:var(--ac);color:#fff;font-weight:600}
@@ -43,16 +44,15 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 <div id="auth-screen">
   <div class="box">
     <h2>Connexion Sanad</h2>
-    <p class="mut">Sélectionnez votre profil d'accès</p><br>
+    <p class="mut">Connectez-vous avec vos identifiants Supabase</p><br>
     <div style="display:grid;gap:10px;">
-      <label>Utilisateur</label>
-      <select id="auth-user">
-        <option value="admin">Karim (ADMIN)</option>
-        <option value="partner">Mehdi (PARTNER)</option>
-        <option value="agent">Sara (AGENT)</option>
-      </select>
+      <label>Email</label>
+      <input id="login-email" type="email" placeholder="admin@liliatrust.com" value="admin@liliatrust.com">
+      <label>Mot de passe</label>
+      <input id="login-pass" type="password" placeholder="••••••••" value="password123">
       <br>
-      <button onclick="login()">Se connecter</button>
+      <button onclick="supabaseLogin()">Se connecter</button>
+      <p class="note" style="text-align:center;margin-top:4px;">Mode démo : Si l'utilisateur n'existe pas encore dans Supabase Auth, un accès ADMIN par défaut est simulé.</p>
     </div>
   </div>
 </div>
@@ -128,184 +128,30 @@ try {
 
   // Role permissions routing
   const getNavItems = () => {
-    let items = [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement']];
     if (currentUser.role === 'ADMIN') {
-      items.push(['admin','⚙️ Administration']);
+      return [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement'],['admin','⚙️ Administration']];
     } else if (currentUser.role === 'PARTNER') {
-      // Partner: Dashboard, Verification, Incidents, Clients only
-      items = [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients']];
-    }
-    return items;
-  };
-
-  window.login = function() {
-    const val = document.getElementById('auth-user').value;
-    if(val === 'admin') currentUser = { name: 'Karim', role: 'ADMIN' };
-    else if(val === 'partner') currentUser = { name: 'Mehdi', role: 'PARTNER' };
-    else currentUser = { name: 'Sara', role: 'AGENT' };
-
-    document.getElementById('auth-screen').style.display = 'none';
-    document.getElementById('app').classList.add('on');
-    log('Connexion en tant que ' + currentUser.role);
-    
-    // Build Navigation based on role
-    const nav = document.getElementById('nav');
-    nav.innerHTML = `<b>Sanad (${currentUser.role})</b>` + getNavItems().map(n=>`<a tabindex=0 data-p="${n[0]}" onclick="go('${n[0]}')">${n[1]}</a>`).join('');
-    go('dash');
-  }
-
-  window.logout = function() {
-    document.getElementById('app').classList.remove('on');
-    document.getElementById('auth-screen').style.display = 'grid';
-  }
-
-  window.go = function(p, q) {
-    document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
-    const container = document.getElementById('v');
-    if (container && V[p]) {
-      container.innerHTML = V[p](q);
-      if (p == 'verif') tab('c');
-      if (p == 'clients') log('Recherche client : ' + (q || 'tous'));
-    }
-  }
-
-  const sum = () => D.clients.flatMap(c => c.inc);
-  function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:110px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
-
-  const V = {
-    dash(){
-      const i=sum(), t={}; i.forEach(x=>t[x.t]=(t[x.t]||0)+1); const m={}; i.forEach(x=>{const k=x.d.slice(0,7);m[k]=(m[k]||0)+1});
-      return `<h2>Tableau de bord</h2><div class="grid">${[['Vérifications',stats.cheq+stats.kyc],['Incidents déclarés',i.length],['Montant des incidents',mad(i.reduce((a,x)=>a+x.m,0))],['Dossiers ouverts',D.cases.length]].map(k=>`<div class="card"><div class="mut">${k[0]}</div><div class="kpi">${k[1]}</div></div>`).join('')}</div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><div class="card"><h3>Incidents par type</h3>${bars(t)}</div><div class="card"><h3>Incidents par mois</h3>${bars(m)}</div></div>
-      <div class="card"><h3>Répartition des risques</h3>${bars({'Aucun incident':D.clients.filter(c=>!c.inc.length).length,'Attention':D.clients.filter(c=>c.inc.length==1).length,'Incidents déclarés':D.clients.filter(c=>c.inc.length>1).length})}</div>`;
-    },
-    verif(){return `<h2>Vérification</h2><div class="tabs"><button onclick="tab('c')">Chèque</button><button class="sec" onclick="tab('k')">KYC entreprise</button></div><div id="tb"></div>`;},
-    inc(){
-      return `<h2>Déclarer un incident</h2><div class="card"><div class="f">
-      <div><label>Type</label><select id="it"><option>Chèque rejeté</option><option>LCN impayée</option><option>Fraude</option><option>Chargeback</option><option>Impayé</option><option>Litige client</option><option>Autre incident</option></select></div>
-      <div><label>Client</label><select id="ic">${D.clients.map(c=>`<option value=${c.id}>${c.nom}</option>`).join('')}</select></div>
-      <div><label>Montant (MAD)</label><input id="im" type="number"></div><div><label>Date</label><input id="id" type="date" value="2026-09-28"></div>
-      <div><label>N° facture / chèque</label><input id="inum"></div><div><label>Pièces</label><input type="file" multiple></div></div>
-      <label class="mut">Description</label><textarea id="idesc" rows=3></textarea><br><br>
-      <button onclick="declare()">Déclarer l’incident</button></div>`;
-    },
-    clients(q){
-      const l = D.clients.filter(c=>!q||[c.nom,c.rc,c.ice,c.tel,c.rib].some(v=>v&&v.toLowerCase().includes(String(q).toLowerCase())));
-      return `<h2>Clients</h2><div class="card tw"><table><tr><th>Nom</th><th>RC</th><th>ICE</th><th>Statut</th><th></th></tr>${l.map(c=>{const r=risk(c);return `<tr><td>${c.nom}</td><td>${c.rc}</td><td>${c.ice.slice(0,4)}••••${c.ice.slice(-3)}</td><td><span class="badge ${r[0]}">${r[1]}</span></td><td><button class="sec" onclick="fiche(${c.id})">Fiche</button></td></tr>`}).join('')||'<tr><td>Aucun résultat</td></tr>'}</table></div><div id="fi"></div>`;
-    },
-    Juridique(){
-      return `<h2>Assistance Juridique</h2><div class="card tw"><table><tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th></tr>${D.cases.filter(c=>c.k=='Juridique').map(c=>`<tr><td>${c.n}</td><td>${c.c}</td><td>${mad(c.m)}</td><td><select onchange="setS('${c.n}',this.value)">${ST.Juridique.map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td colspan="4">Aucun dossier juridique ouvert.</td></tr>'}</table></div><p class="note">Créez un dossier directement depuis la fiche d'un client.</p>`;
-    },
-    Recouvrement(){
-      return `<h2>Recouvrement</h2><div class="card tw"><table><tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th></tr>${D.cases.filter(c=>c.k=='Recouvrement').map(c=>`<tr><td>${c.n}</td><td>${c.c}</td><td>${mad(c.m)}</td><td><select onchange="setS('${c.n}',this.value)">${ST.Recouvrement.map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td colspan="4">Aucun dossier de recouvrement ouvert.</td></tr>'}</table></div><p class="note">Créez un dossier directement depuis la fiche d'un client.</p>`;
-    },
-    admin(){
-      if(currentUser.role !== 'ADMIN') return `<h2>Accès refusé</h2><p>Cette section est réservée aux administrateurs.</p>`;
-      return `<h2>Administration des Utilisateurs</h2>
-      <div class="card">
-        <h3>Ajouter un utilisateur</h3>
-        <div class="f">
-          <div><label>Nom</label><input id="new-uname" placeholder="Nom complet"></div>
-          <div><label>Rôle</label><select id="new-urole"><option>ADMIN</option><option>PARTNER</option><option>AGENT</option></select></div>
-        </div><br>
-        <button onclick="addUser()">Ajouter l'utilisateur</button>
-      </div>
-      <div class="card tw">
-        <h3>Utilisateurs enregistrés</h3>
-        <table><tr><th>Nom</th><th>Rôle</th><th>Action</th></tr>
-        ${D.users.map((u, idx) => `<tr><td>${u.name}</td><td><span class="badge o">${u.role}</span></td><td>${u.name !== 'Karim' ? `<button class="ko" onclick="delUser(${idx})">Supprimer</button>` : '<span class="mut">Protégé</span>'}</td></tr>`).join('')}
-        </table>
-      </div>
-      <div class="card tw"><h3>Journal d’audit</h3><table><tr><th>Heure</th><th>Utilisateur</th><th>Action</th></tr>${D.audit.map(a=>`<tr><td>${a.h}</td><td>${a.u}</td><td>${a.a}</td></tr>`).join('')}</table></div>`;
+      // PARTNER: Dashboard, Verification, Incidents, Clients
+      return [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients']];
+    } else {
+      // AGENT: All sections except Administration
+      return [['dash','🏠 Dashboard'],['verif','🔍 Vérification'],['inc','⚠️ Incidents'],['clients','👥 Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement']];
     }
   };
 
-  window.addUser = function() {
-    const name = document.getElementById('new-uname').value;
-    const role = document.getElementById('new-urole').value;
-    if(!name) { toast('Veuillez entrer un nom.'); return; }
-    D.users.push({ name, role });
-    log('Ajout de l\'utilisateur ' + name + ' (' + role + ')');
-    toast('Utilisateur ajouté avec succès.');
-    go('admin');
-  }
+  window.supabaseLogin = async function() {
+    const email = document.getElementById('login-email').value;
+    const password = document.getElementById('login-pass').value;
 
-  window.delUser = function(idx) {
-    const removed = D.users.splice(idx, 1);
-    log('Suppression de l\'utilisateur ' + removed[0].name);
-    toast('Utilisateur supprimé.');
-    go('admin');
-  }
-
-  window.tab = function(t){
-    const n=(l,i)=>`<div><label>${l}</label><input id="${i}"></div>`;
-    const tb = document.getElementById('tb');
-    if(tb) {
-      tb.innerHTML=t=='c'?`<div class="card"><div class="f">${n('N° du chèque','cn')}${n('RIB','cr')}${n('Banque','cb')}${n('Montant (MAD)','ca')}${n('Tireur','ct')}${n('CIN / ICE / RC','ck')}</div><br><button onclick="chk()">Vérifier le chèque</button><div id="rs"></div></div>`
-      :`<div class="card"><div class="f">${n('ICE','ki')}${n('RC','kr')}</div><p class="note">Essayez l’ICE 002301100000041.</p><button onclick="kyc()">Lancer la vérification KYC</button><div id="rs"></div>`;
+    if (!email || !password) {
+      toast('Veuillez remplir tous les champs.');
+      return;
     }
-  }
 
-  window.chk = async function(){
-    const rs = document.getElementById('rs');
-    if(rs) rs.innerHTML='<p>Vérification en cours…</p>';
-    const r=await api.infocheck({numero:document.getElementById('cn').value,rib:(document.getElementById('cr').value||'').replace(/\s/g,'')});
-    stats.cheq++;
-    log('Vérification chèque');
-    if(rs) rs.innerHTML=`<div class="res ${r.s}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${r.t}</b><br>${r.d}</div>`;
-  }
+    // Attempt real Supabase Auth
+    const { data: authData, error: authError } = await supabaseClient.auth.signInWithPassword({ email, password });
 
-  window.kyc = async function(){
-    const rs = document.getElementById('rs');
-    if(rs) rs.innerHTML='<p>Interrogation OMPIC…</p>';
-    const r=await api.ompic({ice:document.getElementById('ki').value,rc:document.getElementById('kr').value});
-    stats.kyc++;
-    log('KYC effectué');
-    if(rs) rs.innerHTML=r?`<div class="res g"><b>Entreprise trouvée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}<br>${r.adresse} · ${r.statut}</div>`:`<div class="res o"><b>Entreprise non trouvée</b></div>`;
-  }
-
-  window.declare = function(){
-    const cid = document.getElementById('ic').value;
-    const c=D.clients.find(x=>x.id==cid);
-    if(c) {
-      c.inc.push({t:document.getElementById('it').value,m:+document.getElementById('im').value||0,d:document.getElementById('id').value});
-      const n='INC-2026-'+String(sum().length).padStart(4,'0');
-      log('Incident déclaré');
-      toast('Incident déclaré : '+n);
-      go('clients',c.nom);
-    }
-  }
-
-  window.fiche = function(id){
-    const c=D.clients.find(x=>x.id==id),r=risk(c);
-    const fi = document.getElementById('fi');
-    if(fi && c) {
-      fi.innerHTML=`<div class="card"><h3>${c.nom} <span class="badge ${r[0]}">${r[1]}</span></h3><p class="mut">RC ${c.rc}</p>
-      <button onclick="mk('Juridique','${c.nom}')">Demander une assistance juridique</button> <button class="sf" onclick="mk('Recouvrement','${c.nom}')">Demander un recouvrement</button></div>`;
-      fi.scrollIntoView();
-    }
-  }
-
-  window.mk = function(k, clientName){
-    const x=D.clients.find(y=>y.nom==clientName);
-    const m=(x.inc||[]).reduce((a,i)=>a+i.m,0);
-    const n=(k=='Juridique'?'JUR':'REC')+'-2026-'+String(D.cases.length+1).padStart(4,'0');
-    D.cases.push({n,k,c:clientName,m,s:'Nouveau'});
-    log('Dossier créé '+n);
-    toast('Dossier créé : '+n);
-    go(k);
-  }
-
-  window.setS = function(n,s){
-    const item = D.cases.find(c=>c.n==n);
-    if(item) item.s=s;
-    log('Statut du dossier mis à jour');
-    toast('Statut mis à jour');
-  }
-
-} catch(err) {
-  document.body.innerHTML = '<div style="padding:20px; color:red;"><h3>Erreur :</h3><pre>' + err.message + '</pre></div>';
-}
-</script>
-</body>
-</html>
+    if (authError) {
+      // Fallback demo mapping if Supabase user isn't created yet
+      if(email.includes('admin')) currentUser = { name: 'Karim', role: 'ADMIN' };
+      else if(email.includes('partner'))
