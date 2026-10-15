@@ -81,7 +81,7 @@ ul.files{list-style:none;margin:6px 0 10px;padding:0}ul.files li{display:flex;ga
 @media print{body>*:not(#modal-overlay){display:none!important}#modal-overlay{position:static!important;display:block!important;background:none!important;padding:0!important}#modal-content{box-shadow:none!important;max-height:none!important;max-width:none!important;overflow:visible!important}#modal-content button{display:none!important}}
 
 .bell{position:relative;padding:11px 14px}
-.bell-count{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--ko);color:#fff;font-size:.72rem;line-height:20px;text-align:center;font-weight:700}
+.bell-count{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--ko);border:2px solid #fff;box-sizing:content-box}
 #notif-panel{position:fixed;top:70px;right:22px;width:min(430px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:none;z-index:9000}
 .np-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
 .np-item{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -425,7 +425,7 @@ window.mapClientRow = function(c) {
         .map(p => ({ amount: Number(p.amount) || 0, note: p.note || '', u: p.user_name || 'Système', h: window.fmtDt(p.created_at) })),
       files: (i.incident_files || []).slice().sort((a, b) => byDate(a.created_at, b.created_at))
         .map(f => ({ id: f.id, path: f.path, name: f.name, size: Number(f.size) || 0, u: f.uploaded_by_name || '', h: window.fmtDt(f.created_at) })),
-      declarantId: i.declarant_id || null, declarantName: i.declarant_name || '', declarantEmail: i.declarant_email || ''
+      origin: i.origin || 'declaration', declarantId: i.declarant_id || null, declarantName: i.declarant_name || '', declarantEmail: i.declarant_email || ''
     }))
   };
 };
@@ -528,7 +528,7 @@ window.insertIncident = async function(client, inc) {
     m_tot: inc.mTot || 0, m_paye: inc.mPaye || 0, retard: inc.retard || 0,
     ref_piece: inc.ref || null, description: inc.desc || null,
     incident_date: inc.d || null, echeance: inc.ech || null,
-    workflow: inc.workflow || 'Soumis'
+    workflow: inc.workflow || 'Soumis', origin: inc.origin || 'declaration'
   }).select('id, ref').single();
   if (error || !data) {
     console.error('Incident insert failed:', error);
@@ -602,8 +602,8 @@ window.N = { list: [], unread: 0, known: null };
 window.NOTIF_ICON = { incident_new: '🆕', workflow: '🔄', payment: '💰', file: '📎', ticket_new: '📂', ticket_status: '📌', ticket_firm: '🏢', statement: '🧾', rates: '💳' };
 window.renderBell = function() {
   const b = $('bell-count');
-  if (b) { b.style.display = N.unread ? 'inline-block' : 'none'; b.textContent = N.unread > 99 ? '99+' : String(N.unread); }
-  document.title = (N.unread ? '(' + N.unread + ') ' : '') + BASE_TITLE;
+  if (b) { b.style.display = N.unread ? 'block' : 'none'; b.textContent = ''; b.title = N.unread + ' notification(s) non lue(s)'; }
+  document.title = (N.unread ? '• ' : '') + BASE_TITLE;
 };
 window.renderNotifList = function() {
   const box = $('notif-list');
@@ -1983,7 +1983,7 @@ window.chk = async function(){
     const amt = +$('ca').value || 10000;
     const created = await window.insertIncident(client, {
       cat: 'Chèques', type: r.t, mTot: amt, mPaye: 0, retard: 5, ref: val('cn'),
-      d: new Date().toISOString().slice(0, 10), workflow: 'En vérification'
+      d: new Date().toISOString().slice(0, 10), workflow: 'En vérification', origin: 'verification'
     });
     if (created) window.toast('⚠️ Incident réseau déclaré suite au rejet de chèque ! Réf : ' + created.ref);
   }
@@ -2004,7 +2004,7 @@ window.kyc = async function(){
   if (!r) {
     if (client) await window.insertIncident(client, {
       cat: 'Risques liés à la situation du client', type: "Cessation d'activité",
-      mTot: 0, mPaye: 0, retard: 0, d: new Date().toISOString().slice(0, 10), workflow: 'En vérification'
+      mTot: 0, mPaye: 0, retard: 0, d: new Date().toISOString().slice(0, 10), workflow: 'En vérification', origin: 'verification'
     });
     if (rs) rs.innerHTML = `<div class="res r"><b>🔴 Entreprise introuvable / non active</b><br>Converti en incident réseau de vigilance.</div>`;
   } else {
@@ -2081,7 +2081,7 @@ window.fiche = function(id, noScroll){
             ${shownInc.map(inc => `
               <tr>
                 <td><a href="javascript:void(0)" class="inc-ref" style="text-decoration:none" data-id="${esc(inc.uid)}" title="Ouvrir l’incident" onclick="window.openIncident(this.dataset.id)">${esc(inc.id)}</a></td>
-                <td><b>${esc(inc.type)}</b></td>
+                <td><b>${esc(inc.type)}</b>${inc.origin === 'verification' ? ' <span class="badge o" title="Généré automatiquement suite à un échec de vérification">Auto</span>' : ''}</td>
                 <td>${window.mad(inc.mRest)}</td>
                 <td>${esc(inc.d)}</td>
                 <td>${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
