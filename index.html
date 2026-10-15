@@ -1389,6 +1389,8 @@ window.assignFirm = async function(kind, btn) {
 };
 
 window.mk = async function(k, clientId){
+  const cl = D.clients.find(x => x.id === clientId);
+  if (!cl || !window.canOpenTicketsOn(cl)) { window.toast('Vous ne pouvez ouvrir un ticket que pour un client sur lequel vous avez déclaré un incident.', 6000); return; }
   const existing = D.cases.find(x => x.k === k && x.clientId === clientId);
   if (existing) {
     window.toast(`Un ticket ${k} existe déjà pour ce client.`);
@@ -1546,25 +1548,19 @@ window.exportCasePdf = async function(id, btn) {
 // ---------- billing (ADMIN: all partners, PARTNER: himself, AGENT: never) ----------
 window.B = { preview: null, overview: null, err: '', partnerId: null, statements: [], rates: null };
 window.canSeeBilling = () => !!window.currentUser && (window.isAdmin() || window.currentUser.role === 'PARTNER');
+window.windowLabel = (a, b) => (a && b) ? 'du ' + window.fmtDate(a) + ' au ' + window.fmtDate(new Date(new Date(b).getTime() - 1)) : '';
 window.monthLabel = p => { try { return new Date(String(p).slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); } catch (e) { return String(p); } };
 
 window.billingCardHtml = function() {
   if (!window.canSeeBilling()) return '';
   const admin = window.isAdmin();
-  let kpi = '…', sub = 'Chargement…';
-  if (B.err) { kpi = '—'; sub = esc(B.err); }
-  else if (admin && B.overview) {
-    kpi = window.mad(B.overview.reduce((a, x) => a + Number(x.payable || 0), 0));
-    sub = B.overview.length + ' partenaire(s) · relevés impayés : ' + window.mad(B.overview.reduce((a, x) => a + Number(x.unpaid_total || 0), 0));
-  } else if (!admin && B.preview) {
-    kpi = window.mad(B.preview.payable);
-    sub = 'Mois en cours : ' + window.mad(B.preview.current.total) + ' · relevés impayés : ' + window.mad(B.preview.unpaid_total);
-  }
-  return `<div class="card grad-5 clickable" role="button" tabindex="0" onclick="window.openBilling()" onkeydown="if(event.key==='Enter')window.openBilling()">
-      <div class="mut">💳 Facturation${admin ? ' · tous partenaires' : ' · à régler à LiliaTrust'}</div>
-      <div class="kpi" style="font-size:1.3rem">${esc(kpi)}</div>
-      <div class="mut" style="font-size:.78rem">${sub}</div>
-      <div class="mut" style="font-size:.72rem;margin-top:4px">Cliquez pour le détail</div></div>`;
+  let kpi = '…';
+  if (B.err) kpi = '—';
+  else if (admin && B.overview) kpi = window.mad(B.overview.reduce((a, x) => a + Number(x.payable || 0), 0));
+  else if (!admin && B.preview) kpi = window.mad(B.preview.payable);
+  return `<div class="card grad-5 clickable" role="button" tabindex="0" title="${esc(B.err || 'Cliquez pour le détail de la facturation')}" onclick="window.openBilling()" onkeydown="if(event.key==='Enter')window.openBilling()">
+      <div class="mut">💳 Facturation</div>
+      <div class="kpi" style="font-size:1.3rem">${esc(kpi)}</div></div>`;
 };
 window.renderBillingCard = function() { const e = $('bill-slot'); if (e) e.innerHTML = window.billingCardHtml(); };
 
@@ -1654,7 +1650,7 @@ window.billingBodyHtml = function(pv) {
   const admin = window.isAdmin();
   const picker = admin ? `<div class="f" style="margin-bottom:12px;align-items:end">
       <div><label>Partenaire</label><select id="bill-partner" onchange="window.openBilling(this.value)">
-        ${(B.overview || []).map(o => `<option value="${esc(o.partner_id)}"${o.partner_id === B.partnerId ? ' selected' : ''}>${esc(o.name)} — à régler : ${esc(window.mad(o.payable))}</option>`).join('') || '<option value="">Aucun partenaire actif</option>'}
+        ${(B.overview || []).map(o => `<option value="${esc(o.partner_id)}"${o.partner_id === B.partnerId ? ' selected' : ''}>${esc(o.name)}${o.active === false ? ' (désactivé)' : ''} — à régler : ${esc(window.mad(o.payable))}</option>`).join('') || '<option value="">Aucun partenaire actif</option>'}
       </select></div></div>` : '';
   let main = '';
   if (pv) {
@@ -1666,7 +1662,9 @@ window.billingBodyHtml = function(pv) {
         <div><span class="mut">Total à régler</span><br><b style="font-size:1.25rem">${window.mad(pv.payable)}</b>
           <div class="mut" style="font-size:.78rem">relevés impayés ${window.mad(pv.unpaid_total)} + mois en cours ${window.mad(cur.total)}</div></div>
       </div>
+      ${pv.active === false ? '<p class="note"><b>Compte désactivé.</b> Plus aucun frais ne s’accumule. Pour le réactiver : Administration → Réactiver (l’abonnement redémarre à la date de réactivation).</p>' : ''}
       <div class="sec-head sh-1" style="margin-top:14px">Mois en cours (estimation) · ${esc(window.monthLabel(cur.period))}</div>
+      <p class="note" style="margin:6px 0">${esc(window.windowLabel(cur.from, cur.to))}</p>
       ${window.billingTableHtml(cur, 'Total estimé du mois')}
       <div style="margin:8px 0"><button class="sec sm" onclick="window.exportBillingPdf('current', this)">📄 Exporter l’estimation en PDF</button></div>
       <div class="sec-head sh-2" style="margin-top:14px">Relevés mensuels</div>
@@ -1674,7 +1672,8 @@ window.billingBodyHtml = function(pv) {
       <div class="tw"><table>
         <tr><th>N°</th><th>Mois</th><th style="text-align:right">Total</th><th>Statut</th><th>Actions</th></tr>
         ${B.statements.map(s => `<tr>
-          <td><b>${esc(s.number)}</b></td><td>${esc(window.monthLabel(s.period))}</td>
+          <td><b>${esc(s.number)}</b>${s.closed_early ? '<br><span class="badge b">Clôture anticipée</span>' : ''}${s.final ? ' <span class="badge r">Compte désactivé</span>' : ''}</td>
+          <td>${esc(window.monthLabel(s.period))}<br><small class="mut">${esc(window.windowLabel(s.period_from, s.period_to))}</small></td>
           <td style="text-align:right"><b>${window.mad(s.total)}</b></td>
           <td><span class="badge ${s.status === 'Payé' ? 'g' : 'o'}">${esc(s.status)}</span></td>
           <td><button class="sec sm" data-id="${esc(s.id)}" onclick="window.exportBillingPdf(this.dataset.id, this)">📄 PDF</button>
@@ -1683,6 +1682,16 @@ window.billingBodyHtml = function(pv) {
       </table></div>`;
   } else main = '<p class="mut">Aucun partenaire actif.</p>';
 
+  const closeBox = (admin && pv && pv.active !== false) ? `
+    <details class="card" style="margin-top:14px">
+      <summary>🔒 Clôturer le paiement</summary>
+      <p class="note">Émet immédiatement le relevé du mois jusqu’à maintenant, même avant la fin du mois.
+        <b>Paiement reçu</b> : tous les relevés impayés de ce partenaire sont marqués payés, son compte reste actif et le reste du mois sera facturé normalement.
+        <b>Paiement non reçu</b> : le solde reste impayé et le <b>compte du partenaire est désactivé</b> (plus de connexion).</p>
+      <div class="f"><div style="grid-column:1 / -1"><label>Note (facultatif)</label><input id="cp-note" placeholder="Référence du virement / chèque, motif…"></div></div><br>
+      <button onclick="window.closePayment(true, this)">✅ Paiement reçu</button>
+      <button class="ko" onclick="window.closePayment(false, this)">❌ Paiement non reçu : désactiver le compte</button>
+    </details>` : '';
   const r = B.rates;
   const adminBox = admin ? `
     <details class="card" style="margin-top:14px">
@@ -1704,7 +1713,7 @@ window.billingBodyHtml = function(pv) {
       <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
       <button class="sec" onclick="window.genStatements(this)">Générer les relevés manquants</button>
     </details>` : '';
-  return picker + main + adminBox;
+  return picker + main + closeBox + adminBox;
 };
 
 window.rpcCall = async function(btn, name, args, okMsg, after) {
@@ -1730,6 +1739,17 @@ window.saveSubStart = function(btn) {
   if (!d || !B.partnerId) { window.toast('Choisissez une date.'); return; }
   window.rpcCall(btn, 'set_subscription_start', { p_partner: B.partnerId, p_date: d }, 'Date d’abonnement mise à jour.');
 };
+window.closePayment = async function(received, btn) {
+  const pv = B.shown;
+  if (!pv || !window.isAdmin()) return;
+  const msg = received
+    ? `Confirmer : paiement REÇU de ${pv.partner_name} ?\nTous ses relevés impayés seront marqués payés.`
+    : `Confirmer : paiement NON REÇU de ${pv.partner_name} ?\nSon compte sera DÉSACTIVÉ immédiatement.`;
+  if (!confirm(msg)) return;
+  const ok = await window.rpcCall(btn, 'close_billing', { p_partner: B.partnerId, p_received: received, p_note: val('cp-note') || null },
+    d => received ? 'Paiement reçu : ' + window.mad(d.paid_total) + ' réglés.' : 'Paiement non reçu : compte désactivé.');
+  if (ok) await window.loadDirectoryUsers();
+};
 window.markPaid = function(id, paid) { window.rpcCall(null, 'mark_statement_paid', { p_id: id, p_paid: paid }, paid ? 'Relevé marqué payé.' : 'Relevé marqué non payé.'); };
 window.genStatements = function(btn) { window.rpcCall(btn, 'generate_monthly_statements', {}, n => n + ' relevé(s) généré(s).'); };
 
@@ -1747,6 +1767,7 @@ window.exportBillingPdf = async function(which, btn) {
     const b = await window.pdfBuilder(st ? 'Relevé de facturation ' + st.number : 'Estimation de facturation', month.charAt(0).toUpperCase() + month.slice(1));
     b.h2(st ? 'Relevé mensuel' : 'Estimation du mois en cours (non définitive)');
     b.kv([['Partenaire', pv.partner_name], ['Période', month],
+      ['Période couverte', window.windowLabel(d.from, d.to)],
       ['N° de relevé', st ? st.number : 'Estimation'], ['Statut', st ? (st.status === 'Payé' ? 'Payé' + (st.paid_at ? ' le ' + window.fmtDate(st.paid_at) : '') : 'À régler') : 'En cours'],
       ['Abonné depuis le', window.fmtDate(d.subscription.start_date)], ['Généré le', st ? window.fmtDate(st.generated_at) : window.fmtDate(new Date())]]);
     b.space(3);
@@ -1999,6 +2020,8 @@ window.isPartnerDeclarant = inc => {
   const u = D.users.find(x => (inc.declarantId && x.id === inc.declarantId) || (inc.declarantEmail && x.email === inc.declarantEmail));
   return !!u && u.role === 'PARTNER';
 };
+// ADMIN / AGENT: every client. PARTNER: only the clients where he declared at least one incident (also enforced by RLS)
+window.canOpenTicketsOn = c => window.isStaff() || (!!window.currentUser && c.inc.some(i => i.declarantId === window.currentUser.id));
 window.setPartnerOnly = function(on) {
   window._partnerOnly = !!on;
   const fid = ($('fi') && $('fi').innerHTML.trim()) ? window._ficheId : null;
@@ -2071,8 +2094,9 @@ window.fiche = function(id, noScroll){
     </div>
 
     <div class="card">
-      <button onclick="window.mk('Juridique','${esc(c.id)}')">Ouvrir / Gérer Juridique</button>
-      <button onclick="window.mk('Recouvrement','${esc(c.id)}')">Ouvrir / Gérer Recouvrement</button>
+      ${window.canOpenTicketsOn(c) ? `<button onclick="window.mk('Juridique','${esc(c.id)}')">Ouvrir / Gérer Juridique</button>
+      <button onclick="window.mk('Recouvrement','${esc(c.id)}')">Ouvrir / Gérer Recouvrement</button>`
+        : '<p class="mut" style="margin:0"><em>Vous pouvez ouvrir un ticket Juridique ou Recouvrement uniquement pour un client sur lequel vous avez déclaré un incident.</em></p>'}
     </div>`;
   if (!noScroll) fi.scrollIntoView();
 };
