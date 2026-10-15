@@ -303,6 +303,56 @@ tr.by-agent.mine td:first-child{box-shadow:inset 6px 0 0 var(--ac)}
 tr.by-agent:hover td{background:linear-gradient(90deg,rgba(224,165,38,.26),rgba(224,165,38,.12))!important}
 .agent-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:99px;font-size:.74rem;font-weight:700;background:rgba(224,165,38,.2);color:#7d4c00;border:1px solid rgba(224,165,38,.5)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .agent-tag{color:#f0c668}}
+
+/* ============ v12: compliance, tabs, SLA ============ */
+.tabs{flex-wrap:wrap}
+.tabbtn{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.tabbtn.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+tr.sla-late td{background:linear-gradient(90deg,rgba(179,55,47,.14),rgba(179,55,47,.05))}
+tr.sla-late td:first-child{box-shadow:inset 4px 0 0 #b3372f}
+.legal h4{margin:14px 0 4px}.legal p{margin:0 0 6px;line-height:1.55}
+#consent-gate{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:16px;background:rgba(9,22,34,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#consent-gate .cg-box{background:var(--card);color:var(--ink);border-radius:18px;max-width:720px;width:100%;max-height:92vh;display:flex;flex-direction:column;padding:24px;box-shadow:var(--sh3)}
+#consent-gate .cg-text{overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin:10px 0;flex:1 1 auto;min-height:120px}
+#consent-gate .cg-check{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;cursor:pointer;margin:6px 0}
+#consent-gate .cg-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+
+/* ============ v12: language switch, RTL (Arabic), scrollable mobile bar ============ */
+.lang-switch{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px}
+.lang-switch button{padding:4px 10px;min-height:0;font-size:.8rem;box-shadow:none}
+.lang-switch button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.um-lang{border-bottom:1px solid var(--line);margin-bottom:4px}
+html[lang=ar] body,html[lang=ar] button,html[lang=ar] input,html[lang=ar] select,html[lang=ar] textarea{font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif}
+[dir=rtl] th,[dir=rtl] td{text-align:right}
+[dir=rtl] .switch .track::after{left:auto;right:3px}
+[dir=rtl] .switch input:checked+.track::after{transform:translateX(-20px)}
+[dir=rtl] .inc-box{border-left:1px solid var(--line);border-right:4px solid var(--wa)}
+[dir=rtl] .bell-count{right:auto;left:-3px}
+[dir=rtl] #notif-panel{right:auto;left:22px}
+[dir=rtl] #toast{right:auto;left:16px;border-left:0;border-right:4px solid var(--sf)}
+[dir=rtl] .card[class*="grad-"]::after{right:auto;left:-40px}
+[dir=rtl] nav{border-right:0;border-left:1px solid rgba(255,255,255,.05)}
+[dir=rtl] nav a.on::before{left:auto;right:-12px;border-radius:4px 0 0 4px}
+[dir=rtl] .um-panel{right:auto;left:0;transform-origin:top left}
+[dir=rtl] .um-item{text-align:right}
+[dir=rtl] nav a .ni{margin-right:0;margin-left:6px}
+[dir=rtl] .greet{margin-right:0;margin-left:auto;padding-left:0;padding-right:6px}
+[dir=rtl] #modal-content>div[style*="text-align:right"]{text-align:left!important}
+[dir=rtl] input[type=email],[dir=rtl] input[type=tel],[dir=rtl] input[type=password],[dir=rtl] input[type=number],[dir=rtl] input[type=date],[dir=rtl] input[type=month]{direction:ltr;text-align:right}
+[dir=rtl] tr.sla-late td:first-child,[dir=rtl] tr.by-agent td:first-child{box-shadow:inset -4px 0 0 var(--sf)}
+[dir=rtl] tr.sla-late td:first-child{box-shadow:inset -4px 0 0 #b3372f}
+[dir=rtl] tr.by-agent.mine td:first-child{box-shadow:inset -6px 0 0 var(--ac)}
+@media(max-width:760px){
+  nav{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav a{flex:1 0 62px!important}
+  [dir=rtl] nav a.on::before{left:50%;right:auto}
+  [dir=rtl] .um-panel{left:12px;right:12px}
+  [dir=rtl] #notif-panel{left:10px;right:10px}
+  [dir=rtl] #toast{left:12px;right:12px}
+  [dir=rtl] .usermenu{margin-left:0;margin-right:auto}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -324,6 +374,8 @@ tr.by-agent:hover td{background:linear-gradient(90deg,rgba(224,165,38,.26),rgba(
       <br>
       <button type="submit" id="login-btn">Se connecter</button>
       <p class="note" style="text-align:center;margin-top:4px;"><b>B2B Trust As A Service Platform</b></p>
+      <p class="note" style="text-align:center;margin:0"><a href="javascript:void(0)" onclick="window.openLegal()">Mentions légales et confidentialité</a></p>
+      <div id="login-lang" style="display:flex;justify-content:center"></div>
     </form>
   </div>
 </div>
@@ -345,7 +397,9 @@ tr.by-agent:hover td{background:linear-gradient(90deg,rgba(224,165,38,.26),rgba(
         <button class="sec um-btn" id="um-btn" aria-haspopup="true" aria-expanded="false" onclick="window.toggleUserMenu(event)"><span class="avatar" id="um-avatar">?</span><span class="um-name" id="um-name"></span><span class="caret">▾</span></button>
         <div class="um-panel" id="um-panel" role="menu">
           <div class="um-head"><b id="um-fullname"></b><span id="um-role"></span></div>
+          <div class="um-lang" id="um-lang"></div>
           <button class="um-item" role="menuitem" onclick="window.closeUserMenu();window.openAccount()">👤 Mon compte</button>
+          <button class="um-item" role="menuitem" onclick="window.closeUserMenu();window.openLegalPublic()">⚖ Mentions légales</button>
           <a class="um-item" role="menuitem" href="https://www.liliatrust.com/trust-Us" target="_blank" rel="noopener noreferrer" onclick="window.closeUserMenu()">✉ Contact us</a>
           <button class="um-item danger" role="menuitem" onclick="window.closeUserMenu();window.logout()">⎋ Déconnexion</button>
         </div>
@@ -484,7 +538,8 @@ window.checkProfile = function(profile, profileError, email) {
   if (!['ADMIN', 'PARTNER', 'AGENT'].includes(role)) return { error: 'Accès refusé : rôle utilisateur invalide.' };
   return { user: {
     id: profile.id, name: profile.name || email || profile.email, email: profile.email || email,
-    phone: profile.phone || '', adresse: profile.adresse || '', role, industry: profile.industry || '', active: true
+    phone: profile.phone || '', adresse: profile.adresse || '', role, industry: profile.industry || '', active: true,
+    consentVersion: Number(profile.consent_version) || 0
   } };
 };
 
@@ -529,25 +584,36 @@ window.handleLogin = async function(e) {
 window.getNavItems = function() {
   const items = [['dash','◈ Dashboard'],['verif','✓ Vérification'],['inc','⚑ Incidents'],['clients','☰ Clients']];
   if (window.isStaff()) items.push(['Juridique','⚖ Juridique'],['Recouvrement','↺ Recouvrement']);
+  items.push(['rapports','📊 Rapports']);
   if (window.isAdmin()) items.push(['admin','⚙ Administration']);
   return items;
 };
 
+window.renderNav = function() {
+  const user = window.currentUser; if (!user) return;
+  $('nav').innerHTML = `<div class="brand-container"><b>LiliaTrust</b><div class="role-badge">${esc(user.role)}</div></div>` +
+    window.getNavItems().map(n => { const i = n[1].indexOf(' '); return `<a tabindex="0" data-p="${n[0]}" onclick="window.go('${n[0]}')"><i class="ni">${n[1].slice(0, i)}</i><span>${n[1].slice(i + 1)}</span></a>`; }).join('');
+};
 window.enterApp = async function(user, fresh) {
   window.currentUser = user;
   D.users = [user];
+  await window.loadSettings();
+  if (window.S && (user.consentVersion || 0) < Number(window.S.terms_version || 1)) {
+    const ok = await window.consentGate();
+    if (!ok) return;
+  }
   window.fillUserMenu();
   window.renderGreeting();
   $('auth-screen').style.display = 'none';
   $('app').classList.add('on');
-  $('nav').innerHTML = `<div class="brand-container"><b>LiliaTrust</b><div class="role-badge">${esc(user.role)}</div></div>` +
-    window.getNavItems().map(n => { const i = n[1].indexOf(' '); return `<a tabindex="0" data-p="${n[0]}" onclick="window.go('${n[0]}')"><i class="ni">${n[1].slice(0, i)}</i><span>${n[1].slice(i + 1)}</span></a>`; }).join('');
+  window.renderNav();
   if (fresh) {
     window.toast('Connexion réussie : ' + user.role);
     window.log('Connexion réussie (' + user.role + ')');
   }
   await window.loadData();
   window.go('dash');
+  window.runSla();
   window.loadBilling();
   await window.loadDirectoryUsers();
   window.startNotifications();
@@ -615,19 +681,6 @@ window.log = function(a) {
     .then(({ error }) => { if (error) console.warn('Audit insert failed:', error.message); })
     .catch(e => console.warn('Audit insert failed:', e));
 };
-window.renderAudit = function() {
-  const box = $('audit-box');
-  if (!box) return;
-  box.innerHTML = `<table><tr><th>Date</th><th>Utilisateur</th><th>Action</th></tr>${D.audit.map(a => `<tr><td>${esc(a.h)}</td><td>${esc(a.u)}</td><td class="wrap">${esc(a.a)}</td></tr>`).join('') || '<tr><td colspan="3">Aucune entrée.</td></tr>'}</table>`;
-};
-window.loadAudit = async function() {
-  if (!window.supabaseClient || !window.isAdmin()) return;
-  const { data, error } = await window.supabaseClient.from('audit_log').select('*').order('created_at', { ascending: false }).limit(200);
-  if (error) { console.error('Audit load failed:', error); window.toast('Journal d’audit indisponible : ' + error.message, 7000); return; }
-  D.audit = (data || []).map(r => ({ h: window.fmtDt(r.created_at), u: r.user_name || 'Système', a: r.action }));
-  window.renderAudit();
-};
-
 // ---------- data layer ----------
 window.mapClientRow = function(c) {
   const byDate = (a, b) => new Date(a) - new Date(b);
@@ -635,8 +688,9 @@ window.mapClientRow = function(c) {
   return {
     id: c.id, nom: c.nom, typeEnt: c.type_ent, rcCne: c.rc_cne, ice: c.ice || '', ifFiscal: c.if_fiscal || '',
     phone1: c.phone1 || '', phone2: c.phone2 || '', email: c.email || '', adresse: c.adresse || '', rib: c.rib || '',
+    anonymizedAt: c.anonymized_at || null,
     inc: incs.map(i => ({
-      uid: i.id, id: i.ref, clientId: c.id, clientNom: c.nom, cat: i.cat, type: i.type,
+      createdAt: i.created_at || '', uid: i.id, id: i.ref, clientId: c.id, clientNom: c.nom, cat: i.cat, type: i.type,
       mTot: Number(i.m_tot) || 0, mPaye: Number(i.m_paye) || 0, mRest: Number(i.m_rest) || 0,
       retard: i.retard || 0, ref: i.ref_piece || 'N/A', desc: i.description || '',
       d: i.incident_date || '', workflow: i.workflow,
@@ -695,6 +749,7 @@ window.loadData = async function() {
 window.refreshData = async function() {
   if (!window.currentUser) return;
   const ok = await window.loadData();
+  window.runSla();
   window.loadNotifications();
   window.loadBilling();
   const a = document.querySelector('nav a.on');
@@ -713,7 +768,7 @@ window.loadDirectoryUsers = async function() {
     D.users = (data || []).map(u => ({
       id: u.id, email: u.email, name: u.name || u.email, phone: u.phone || '',
       adresse: u.adresse || '', role: String(u.role || 'AGENT').toUpperCase(),
-      industry: u.industry || '', active: u.active === true
+      industry: u.industry || '', active: u.active === true, consentVersion: Number(u.consent_version) || 0
     }));
     const activeLink = document.querySelector('nav a.on');
     if (activeLink && (activeLink.dataset.p === 'dash' || activeLink.dataset.p === 'admin')) window.go(activeLink.dataset.p);
@@ -721,27 +776,6 @@ window.loadDirectoryUsers = async function() {
     console.error('Directory load failed:', err);
     window.toast('Annuaire indisponible : vérifiez la table profiles et ses règles RLS.');
   }
-};
-
-// Returns the (local) client object, creating the row in Supabase if needed.
-window.ensureClient = async function(c) {
-  const nom = String(c.nom || '').trim();
-  const find = () => D.clients.find(x => x.nom.toLowerCase() === nom.toLowerCase());
-  const existing = find();
-  if (existing) return existing;
-  const { error } = await window.supabaseClient.from('clients').insert({
-    nom, type_ent: c.typeEnt || 'entreprise', rc_cne: c.rcCne,
-    ice: c.ice || null, if_fiscal: c.ifFiscal || null,
-    phone1: c.phone1 || null, adresse: c.adresse || null
-  });
-  // 23505 = unique violation: someone else just created the same client, so reload and reuse it
-  if (error && error.code !== '23505') {
-    console.error('Client insert failed:', error);
-    window.toast('Création du client refusée : ' + error.message, 7000);
-    return null;
-  }
-  await window.loadData();
-  return find() || null;
 };
 
 // Returns { id, ref } of the new incident, or null on failure.
@@ -822,7 +856,7 @@ window.addFilesToIncident = async function(incUid, btn) {
 
 // ---------- notifications ----------
 window.N = { list: [], unread: 0, known: null };
-window.NOTIF_ICON = { incident_new: '🆕', workflow: '🔄', payment: '💰', file: '📎', payment_declared: '💬', ticket_new: '📂', ticket_status: '📌', ticket_firm: '🏢', statement: '🧾', rates: '💳' };
+window.NOTIF_ICON = { incident_new: '🆕', workflow: '🔄', payment: '💰', file: '📎', payment_declared: '💬', ticket_new: '📂', ticket_status: '📌', ticket_firm: '🏢', statement: '🧾', rates: '💳', sla: '⏰' };
 window.renderBell = function() {
   const b = $('bell-count');
   if (N.unread > (N._last || 0)) N.seen = false;   // a new notification makes the bell shine again
@@ -981,6 +1015,8 @@ window.greetingParts = function() {
     const free = D.cases.filter(c => !c.firmId && !window.FINAL_TICKET.includes(c.s));
     if (pend.length) chips.push({ ic: '💬', t: n(pend.length, 'paiement déclaré à vérifier', 'paiements déclarés à vérifier'), go: 'inc' });
     if (free.length) chips.push({ ic: '📂', t: n(free.length, 'dossier à prendre en charge', 'dossiers à prendre en charge'), go: free.filter(c => c.k === 'Juridique').length >= free.length / 2 ? 'Juridique' : 'Recouvrement' });
+    const late = D.cases.filter(window.slaOverdue);
+    if (late.length) chips.push({ ic: '⏰', t: n(late.length, 'dossier sans prise en charge depuis plus de 48 h', 'dossiers sans prise en charge depuis plus de 48 h'), go: late.filter(c => c.k === 'Juridique').length >= late.length / 2 ? 'Juridique' : 'Recouvrement' });
     if (u.role === 'ADMIN' && window.B && window.B.overview) {
       const due = window.B.overview.reduce((a, x) => a + Number(x.payable || 0), 0);
       if (due > 0) chips.push({ ic: '🧾', t: 'Facturation en cours : ' + window.mad(due), go: 'dash' });
@@ -1022,7 +1058,7 @@ window.go = function(p, q) {
     if (p == 'verif') window.tab('c');
     if (p == 'clients' && q) window.log('Recherche client : ' + q);
     if (p == 'inc') window.renderIncList();
-    if (p == 'admin') window.loadAudit();
+    if (p == 'admin') window.adminAfter();
   }
   window.renderGreeting();
 };
@@ -1272,11 +1308,15 @@ window.V = {
     </div>
     <div id="fi"></div>`;
   },
+  rapports(){ return window.reportView(); },
   Juridique(){ return window.casesView('Juridique'); },
   Recouvrement(){ return window.casesView('Recouvrement'); },
   admin(){
     if (!window.isAdmin()) return `<h2>Accès refusé</h2><p>Cette section est réservée aux administrateurs.</p>`;
-    return `<h2>Administration des Utilisateurs</h2>
+    const tab = window._adminTab;
+    if (tab === 'audit') return `<h2>Administration</h2>${window.adminTabsHtml()}${window.auditPanelHtml()}`;
+    if (tab === 'compliance') return `<h2>Administration</h2>${window.adminTabsHtml()}${window.complianceHtml()}`;
+    return `<h2>Administration</h2>${window.adminTabsHtml()}
     <div class="card">
       <h3>Ajouter un utilisateur autorisé</h3>
       <div class="f">
@@ -1309,46 +1349,11 @@ window.V = {
         </td>
       </tr>`).join('')}
       </table>
-    </div>
-    <div class="card tw"><h3>Journal d’audit</h3><p class="note">200 dernières actions. Les événements incidents, dossiers, sociétés et paiements sont enregistrés par la base de données.</p><div id="audit-box"><p class="mut">Chargement…</p></div></div>`;
+    </div>`;
   }
 };
 
 // ---------- incidents ----------
-window._wfFilter = '';
-window.setWfFilter = function(v) { window._wfFilter = v; window.renderIncList(); };
-
-window.renderIncList = function() {
-  const container = $('inc-container');
-  if (!container) return;
-  const allInc = sum();
-  const shown = allInc.filter(inc => !window._wfFilter || inc.workflow === window._wfFilter);
-  container.innerHTML = `
-    <div class="card tw">
-      <h3>Déclarations Réseau Globales (${shown.length}${shown.length !== allInc.length ? ' / ' + allInc.length : ''})</h3>
-      <div style="margin:8px 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span class="mut">Filtrer par workflow :</span>
-        <select class="wf-select" onchange="window.setWfFilter(this.value)">
-          <option value="">Tous les statuts</option>
-          ${window.WF.map(s => `<option value="${s.v}"${s.v === window._wfFilter ? ' selected' : ''}>${s.v}</option>`).join('')}
-        </select>
-      </div>
-      <table>
-        <tr><th>Réf Incident</th><th>Client</th><th>Catégorie / Type</th><th>Montant Restant</th><th>Déclarant (Partenaire)</th><th>Workflow</th><th>Actions</th></tr>
-        ${shown.map(inc => `
-          <tr>
-            <td><b>${esc(inc.id)}</b></td>
-            <td>${esc(inc.clientNom || 'Client')}</td>
-            <td><small>${esc(inc.cat)}</small><br><b>${esc(inc.type)}</b></td>
-            <td>${window.mad(inc.mRest)}</td>
-            <td>${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
-            <td>${window.wfBadge(inc.workflow)}</td>
-            <td><button class="sec" onclick="window.viewIncidentDetail('${esc(inc.uid)}')">Consulter</button></td>
-          </tr>
-        `).join('') || '<tr><td colspan="7">Aucun incident déclaré.</td></tr>'}
-      </table>
-    </div>`;
-};
 
 window.renderIncForm = function() {
   const container = $('inc-container');
@@ -1641,8 +1646,8 @@ window.casesView = function(kind) {
       <table>
         <tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th><th>${esc(L.Firm)} assigné(e)</th><th>Initié par</th></tr>
         ${cases.map(c => `
-          <tr class="${window.byAgent(c) ? 'by-agent' : ''}${window.isOwner(c) ? ' mine' : ''}">
-            <td><a href="javascript:void(0)" class="lnk" data-id="${esc(c.id)}" title="Consulter le dossier" onclick="window.viewCase(this.dataset.id)">${esc(c.n)}</a></td>
+          <tr class="${window.byAgent(c) ? 'by-agent' : ''}${window.isOwner(c) ? ' mine' : ''}${window.slaOverdue(c) ? ' sla-late' : ''}">
+            <td><a href="javascript:void(0)" class="lnk" data-id="${esc(c.id)}" title="Consulter le dossier" onclick="window.viewCase(this.dataset.id)">${esc(c.n)}</a>${window.slaBadge(c)}</td>
             <td>${esc(c.c)}</td>
             <td>${window.mad(c.m)}</td>
             <td><select ${window.canChangeStatus(c) ? '' : 'disabled'} title="${window.canChangeStatus(c) ? '' : (window.canEditCase(c) ? 'Assignez d’abord le dossier à une société' : 'Réservé à l’administrateur et à l’agent qui a pris en charge le dossier')}" onchange="window.setS('${esc(c.id)}',this.value)">${window.ST[kind].map(s => `<option${s === c.s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></td>
@@ -1667,6 +1672,8 @@ window.casesView = function(kind) {
         <br><button onclick="window.assignFirm('${kind}', this)">Assigner</button>`
       : `<p class="mut">Vous n’avez aucun dossier ${kind === 'Juridique' ? 'juridique' : 'de recouvrement'} à gérer (les dossiers non assignés ou déjà pris en charge par vous apparaissent ici ; l’administrateur voit tous les dossiers).</p>`}
     </div>
+
+    ${admin ? window.reassignCardHtml(kind, cases) : ''}
 
     <div class="card tw">
       <h3>📖 ${esc(L.firms)}</h3>
@@ -1933,7 +1940,7 @@ window.exportCasePdf = async function(id, btn) {
 };
 
 // ---------- billing (ADMIN: all partners, PARTNER: himself, AGENT: never) ----------
-window.B = { preview: null, overview: null, err: '', partnerId: null, statements: [], rates: null };
+window.B = { preview: null, overview: null, err: '', partnerId: null, statements: [], rates: null, invoices: [] };
 window.canSeeBilling = () => !!window.currentUser && (window.isAdmin() || window.currentUser.role === 'PARTNER');
 window.windowLabel = (a, b) => (a && b) ? 'du ' + window.fmtDate(a) + ' au ' + window.fmtDate(new Date(new Date(b).getTime() - 1)) : '';
 window.monthLabel = p => { try { return new Date(String(p).slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); } catch (e) { return String(p); } };
@@ -2017,12 +2024,14 @@ window.openBilling = async function(partnerId) {
       $('modal-body').innerHTML = window.billingBodyHtml(null);
       return;
     }
-    const [pv, st] = await Promise.all([
+    const [pv, st, iv] = await Promise.all([
       c.rpc('billing_preview', admin ? { p_partner: target } : {}),
-      c.from('billing_statements').select('*').eq('partner_id', target).order('period', { ascending: false }).limit(36)
+      c.from('billing_statements').select('*').eq('partner_id', target).order('period', { ascending: false }).limit(36),
+      c.from('invoices').select('*').eq('partner_id', target).order('created_at', { ascending: false }).limit(60)
     ]);
     if (pv.error) throw pv.error;
     if (st.error) throw st.error;
+    B.invoices = iv.error ? [] : (iv.data || []);
     B.statementsFor = target;
     B.statements = st.data || [];
     if (!admin) B.preview = pv.data;
@@ -2065,6 +2074,8 @@ window.billingBodyHtml = function(pv) {
           <td style="text-align:right"><b>${window.mad(s.total)}</b></td>
           <td><span class="badge ${s.status === 'Payé' ? 'g' : 'o'}">${esc(s.status)}</span></td>
           <td><button class="sec sm" data-id="${esc(s.id)}" onclick="window.exportBillingPdf(this.dataset.id, this)">📄 PDF</button>
+            ${window.invFor(s.id) ? `<button class="sec sm" data-id="${esc(s.id)}" onclick="window.exportInvoicePdf(this.dataset.id, this)">🧾 Facture ${esc(window.invFor(s.id).number)}</button>`
+              : (Number(s.total) > 0 ? `<button class="sec sm" data-id="${esc(s.id)}" onclick="window.issueInvoice(this.dataset.id, this)">🧾 Émettre la facture</button>` : '')}
             ${admin ? `<button class="sec sm" data-id="${esc(s.id)}" data-paid="${s.status === 'Payé' ? '0' : '1'}" onclick="window.markPaid(this.dataset.id, this.dataset.paid === '1')">${s.status === 'Payé' ? 'Marquer non payé' : 'Marquer payé'}</button>` : ''}</td>
         </tr>`).join('') || '<tr><td colspan="5" class="mut">Aucun relevé : le premier sera généré à la fin du mois en cours.</td></tr>'}
       </table></div>`;
@@ -2433,7 +2444,7 @@ window.fiche = function(id, noScroll){
 
   fi.innerHTML = `
     <div class="sec">
-      <div class="sec-head sh-1">Fiche Holistique Réseau : ${esc(c.nom)}</div>
+      <div class="sec-head sh-1">Fiche Holistique Réseau : ${esc(c.nom)}${c.anonymizedAt ? ' <span class="badge n">Anonymisé</span>' : ''}</div>
       <div class="sec-body tint-1">
         <div class="f">
           <div><span class="mut">Type :</span><br><b>${esc(c.typeEnt)}</b></div>
@@ -2486,12 +2497,1037 @@ window.fiche = function(id, noScroll){
       <button onclick="window.mk('Recouvrement','${esc(c.id)}')">Ouvrir / Gérer Recouvrement</button>`
         : window.isStaff() ? ((jurCase ? `<button onclick="window.mk('Juridique','${esc(c.id)}')">Gérer Juridique</button> ` : '') + (recCase ? `<button onclick="window.mk('Recouvrement','${esc(c.id)}')">Gérer Recouvrement</button>` : '') || '<p class="mut" style="margin:0"><em>Aucun ticket ouvert. Les tickets sont ouverts par les partenaires et les administrateurs ; les agents les traitent.</em></p>')
         : '<p class="mut" style="margin:0"><em>Vous pouvez ouvrir un ticket Juridique ou Recouvrement uniquement pour un client sur lequel vous avez déclaré un incident.</em></p>'}
-    </div>`;
+    </div>
+    ${window.isAdmin() ? `<div class="card">
+      <h3>Données personnelles (loi 09-08)</h3>
+      <p class="note">Droit à l’effacement ou à l’anonymisation de cette entité. Opérations irréversibles, enregistrées dans le journal d’audit.</p>
+      <button class="sec" ${c.anonymizedAt ? 'disabled' : ''} onclick="window.anonymizeClient('${esc(c.id)}', this)">Anonymiser</button>
+      <button class="ko" onclick="window.eraseClient('${esc(c.id)}', this)">Effacer définitivement</button>
+    </div>` : ''}`;
   if (!noScroll) fi.scrollIntoView();
 };
 
+// ======================================================================================
+// v9 : conformité (loi 09-08), journal d'audit filtrable, exports Excel
+// ======================================================================================
+window.SHEETJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+window.loadXlsx = function() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (window._xlsxP) return window._xlsxP;
+  window._xlsxP = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = window.SHEETJS_URL; s.async = true;
+    s.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error('Module Excel introuvable'));
+    s.onerror = () => { window._xlsxP = null; reject(new Error('Chargement du module Excel impossible')); };
+    document.head.appendChild(s);
+  });
+  return window._xlsxP;
+};
+window.downloadBlob = function(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+};
+// Excel (.xlsx) when the module can be loaded, otherwise a CSV file that Excel opens as well
+window.exportRows = async function(filename, sheet, head, rows) {
+  try {
+    const X = await window.loadXlsx();
+    const ws = X.utils.aoa_to_sheet([head, ...rows]);
+    ws['!cols'] = head.map((h, i) => ({ wch: Math.min(60, Math.max(String(h).length + 2, ...rows.slice(0, 200).map(r => String(r[i] == null ? '' : r[i]).length + 2))) }));
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, String(sheet).slice(0, 31));
+    X.writeFile(wb, filename + '.xlsx');
+    return 'xlsx';
+  } catch (e) {
+    console.warn('Excel export unavailable, CSV fallback:', e);
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = '﻿' + [head, ...rows].map(r => r.map(q).join(';')).join('\r\n');
+    window.downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), filename + '.csv');
+    window.toast('Module Excel indisponible : un fichier CSV (ouvrable dans Excel) a été téléchargé.', 5000);
+    return 'csv';
+  }
+};
+window.todayStamp = () => new Date().toISOString().slice(0, 10);
+
+// ---------- legal settings, consent ----------
+window.S = null;
+window.loadSettings = async function() {
+  if (!window.supabaseClient) return null;
+  try {
+    const { data, error } = await window.supabaseClient.from('app_settings').select('*').eq('id', 1).maybeSingle();
+    if (error) throw error;
+    window.S = data || null;
+  } catch (e) { console.warn('Settings unavailable (run the latest SQL script):', e.message || e); window.S = null; }
+  return window.S;
+};
+window.openLegal = function() {
+  window.openModal('Mentions légales et confidentialité', `<div class="legal">${window.legalHtml()}</div>
+    <p class="note">Version des conditions : ${esc((window.S && window.S.terms_version) || 1)}</p>`, true);
+};
+window.openLegalPublic = async function() {
+  if (!window.S && window.currentUser) await window.loadSettings();
+  window.openLegal();
+};
+// A user must accept the current version of the terms before using the platform
+window.consentGate = function() {
+  return new Promise(resolve => {
+    const old = $('consent-gate'); if (old) old.remove();
+    const g = document.createElement('div');
+    g.id = 'consent-gate';
+    g.innerHTML = `<div class="cg-box" role="dialog" aria-modal="true" aria-label="Conditions d’utilisation">
+      <h3>Conditions d’utilisation et protection des données</h3>
+      <p class="note">Avant de continuer, veuillez prendre connaissance des mentions légales et de la politique de confidentialité (loi 09-08).</p>
+      <div class="cg-text legal">${window.legalHtml()}</div>
+      <label class="cg-check"><input type="checkbox" id="cg-ok"> J’ai lu et j’accepte les mentions légales et la politique de confidentialité (version ${esc(window.S.terms_version)}).</label>
+      <div class="cg-actions"><button class="sec" id="cg-out">Se déconnecter</button><button id="cg-go" disabled>Accepter et continuer</button></div>
+    </div>`;
+    document.body.appendChild(g);
+    $('cg-ok').onchange = e => { $('cg-go').disabled = !e.target.checked; };
+    $('cg-out').onclick = async () => { g.remove(); await window.logout(); resolve(false); };
+    $('cg-go').onclick = async () => {
+      $('cg-go').disabled = true;
+      const { data, error } = await window.supabaseClient.rpc('accept_terms');
+      if (error) { window.toast('Enregistrement du consentement impossible : ' + error.message, 7000); $('cg-go').disabled = false; return; }
+      window.currentUser.consentVersion = Number(data) || window.S.terms_version;
+      g.remove(); resolve(true);
+    };
+  });
+};
+
+// ---------- administration: tabs ----------
+window._adminTab = 'users';
+window.setAdminTab = function(t) { window._adminTab = t; window.go('admin'); };
+window.adminTabsHtml = function() {
+  const tabs = [['users', '👥 Utilisateurs'], ['audit', '🧾 Journal d’audit'], ['compliance', '🛡 Conformité']];
+  return `<div class="tabs" role="tablist">${tabs.map(t => `<button role="tab" class="tabbtn${window._adminTab === t[0] ? ' on' : ''}" data-t="${t[0]}" onclick="window.setAdminTab(this.dataset.t)">${t[1]}</button>`).join('')}</div>`;
+};
+window.adminAfter = function() {
+  if (window._adminTab === 'audit') window.loadAudit();
+  if (window._adminTab === 'compliance') window.loadCompliance();
+};
+
+// ---------- audit journal: filters + export ----------
+window.AUDIT_TYPES = [
+  ['Connexion / session', /^(Connexion|Déconnexion)/i],
+  ['Conformité et données', /anonymis|effacé|consentement|conservation|paramètres légaux|conditions d/i],
+  ['Pièces jointes', /pièce jointe/i],
+  ['Paiements et facturation', /paiement|relevé|facture|tarifs|clôture|abonnement/i],
+  ['Utilisateurs et accès', /utilisateur|désactivation|réactivation|mot de passe|^modification de [^(]*\((admin|partner|agent)/i],
+  ['Tickets et dossiers', /ticket|statut |dossier|société|cabinet|ajout |modification de /i],
+  ['Incidents', /incident|workflow|déclaration/i],
+  ['Recherches', /^recherche/i]
+];
+window.auditType = a => { const t = window.AUDIT_TYPES.find(x => x[1].test(a || '')); return t ? t[0] : 'Autre'; };
+window._af = { from: '', to: '', user: '', role: '', type: '', q: '' };
+window.auditFiltered = function() {
+  const f = window._af, q = f.q.trim().toLowerCase();
+  return D.audit.filter(r =>
+    (!f.user || r.name === f.user) && (!f.role || r.role === f.role) && (!f.type || r.type === f.type) &&
+    (!q || (r.action + ' ' + r.name).toLowerCase().includes(q)));
+};
+window.auditPanelHtml = function() {
+  const f = window._af;
+  const names = [...new Set(D.audit.map(r => r.name))].sort((a, b) => a.localeCompare(b));
+  const roles = [...new Set(D.audit.map(r => r.role).filter(Boolean))].sort();
+  const opt = (arr, cur) => '<option value="">Tous</option>' + arr.map(x => `<option${x === cur ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  return `<div class="card">
+    <h3>Journal d’audit</h3>
+    <p class="note">Les événements incidents, dossiers, sociétés, paiements, factures et données personnelles sont enregistrés par la base de données. Le filtre de dates interroge la base (2 000 lignes au plus) ; les autres filtres s’appliquent aux lignes chargées.</p>
+    <div class="f">
+      <div><label>Du</label><input id="af-from" type="date" value="${esc(f.from)}"></div>
+      <div><label>Au</label><input id="af-to" type="date" value="${esc(f.to)}"></div>
+      <div><label>Utilisateur</label><select id="af-user">${opt(names, f.user)}</select></div>
+      <div><label>Rôle</label><select id="af-role">${opt(roles, f.role)}</select></div>
+      <div><label>Type d’action</label><select id="af-type">${opt([...window.AUDIT_TYPES.map(t => t[0]), 'Autre'], f.type)}</select></div>
+      <div><label>Texte</label><input id="af-q" placeholder="Rechercher dans l’action…" value="${esc(f.q)}"></div>
+    </div><br>
+    <button onclick="window.applyAuditFilters(true)">Appliquer</button>
+    <button class="sec" onclick="window.resetAuditFilters()">Réinitialiser</button>
+    <button class="sec" id="af-export" onclick="window.exportAudit(this)">⬇ Exporter en Excel</button>
+    <div id="audit-count" class="note" style="margin-top:8px"></div>
+  </div>
+  <div class="card tw"><div id="audit-box"><p class="mut">Chargement…</p></div></div>`;
+};
+window.applyAuditFilters = function(reload) {
+  const f = window._af, g = id => ($(id) ? $(id).value : '');
+  const was = f.from + '|' + f.to;
+  f.from = g('af-from'); f.to = g('af-to'); f.user = g('af-user'); f.role = g('af-role'); f.type = g('af-type'); f.q = g('af-q');
+  if (reload && was !== f.from + '|' + f.to) window.loadAudit(); else window.renderAudit();
+};
+window.resetAuditFilters = function() { window._af = { from: '', to: '', user: '', role: '', type: '', q: '' }; window.loadAudit(); };
+window.renderAudit = function() {
+  const box = $('audit-box');
+  if (!box) return;
+  const rows = window.auditFiltered(), shown = rows.slice(0, 400);
+  const cnt = $('audit-count');
+  if (cnt) cnt.textContent = rows.length + ' ligne(s) sur ' + D.audit.length + ' chargée(s)' + (rows.length > shown.length ? ' · affichage des ' + shown.length + ' plus récentes (l’export contient tout)' : '');
+  box.innerHTML = `<table><tr><th>Date</th><th>Utilisateur</th><th>Rôle</th><th>Type</th><th>Action</th></tr>${shown.map(a =>
+    `<tr><td>${esc(a.h)}</td><td>${esc(a.name)}</td><td>${esc(a.role || '')}</td><td><span class="badge n">${esc(a.type)}</span></td><td class="wrap">${esc(a.action)}</td></tr>`).join('') || '<tr><td colspan="5">Aucune entrée.</td></tr>'}</table>`;
+};
+window.loadAudit = async function() {
+  if (!window.supabaseClient || !window.isAdmin()) return;
+  const f = window._af;
+  let q = window.supabaseClient.from('audit_log').select('*').order('created_at', { ascending: false });
+  if (f.from) q = q.gte('created_at', new Date(f.from + 'T00:00:00').toISOString());
+  if (f.to) q = q.lte('created_at', new Date(f.to + 'T23:59:59.999').toISOString());
+  const { data, error } = await q.limit(2000);
+  if (error) { console.error('Audit load failed:', error); window.toast('Journal d’audit indisponible : ' + error.message, 7000); return; }
+  D.audit = (data || []).map(r => ({ id: r.id, at: r.created_at, h: window.fmtDt(r.created_at), name: r.user_name || 'Système', role: r.user_role || '', action: r.action, type: window.auditType(r.action) }));
+  if (window._adminTab === 'audit' && $('v') && window.currentUser) $('v').innerHTML = window.V.admin();
+  window.renderAudit();
+};
+window.exportAudit = async function(btn) {
+  const rows = window.auditFiltered();
+  if (!rows.length) { window.toast('Aucune ligne à exporter.'); return; }
+  if (btn) btn.disabled = true;
+  await window.exportRows('journal-audit-' + window.todayStamp(), 'Journal d’audit',
+    ['Date', 'Utilisateur', 'Rôle', 'Type', 'Action'], rows.map(r => [r.h, r.name, r.role, r.type, r.action]));
+  window.log('Export du journal d’audit (' + rows.length + ' lignes)');
+  if (btn) btn.disabled = false;
+};
+
+// ---------- compliance tab ----------
+window.complianceHtml = function() {
+  const s = window.S;
+  if (!s) return `<div class="card"><p class="note">Les paramètres de conformité sont indisponibles : exécutez la dernière version du script SQL (section 10).</p></div>`;
+  const inp = (id, label, val, type, extra) => `<div><label>${label}</label><input id="${id}" type="${type || 'text'}" value="${esc(val == null ? '' : val)}" ${extra || ''}></div>`;
+  const total = D.users.filter(u => u.active).length, ok = D.users.filter(u => u.active && (u.consentVersion || 0) >= s.terms_version).length;
+  return `
+  <div class="card">
+    <h3>Informations légales de l’éditeur</h3>
+    <p class="note">Elles alimentent les mentions légales et les factures. La raison sociale, l’ICE et l’adresse sont obligatoires pour émettre une facture.</p>
+    <div class="f">
+      ${inp('st-legal_name', 'Raison sociale', s.legal_name)}${inp('st-legal_form', 'Forme juridique (SARL, SA…)', s.legal_form)}
+      ${inp('st-ice', 'ICE', s.ice)}${inp('st-if_fiscal', 'Identifiant fiscal (IF)', s.if_fiscal)}
+      ${inp('st-rc', 'Registre de commerce (RC)', s.rc)}${inp('st-patente', 'Patente / taxe professionnelle', s.patente)}
+      ${inp('st-address', 'Adresse', s.address)}${inp('st-city', 'Ville', s.city)}
+      ${inp('st-phone', 'Téléphone', s.phone)}${inp('st-email', 'Email', s.email, 'email')}
+      ${inp('st-rib', 'RIB (pour les virements)', s.rib)}${inp('st-vat_rate', 'Taux de TVA (%)', s.vat_rate, 'number', 'min="0" max="100" step="0.01"')}
+      <div style="grid-column:1 / -1"><label>Conditions de paiement (pied de facture)</label><input id="st-payment_terms" value="${esc(s.payment_terms || '')}"></div>
+    </div>
+    <h3 style="margin-top:18px">Loi 09-08 et conservation des données</h3>
+    <div class="f">
+      ${inp('st-cndp_receipt', 'N° de récépissé CNDP', s.cndp_receipt)}${inp('st-dpo_email', 'Contact pour exercer les droits (email)', s.dpo_email, 'email')}
+      ${inp('st-retention_months', 'Conservation (mois, 6 à 240)', s.retention_months, 'number', 'min="6" max="240" step="1"')}
+    </div><br>
+    <button onclick="window.saveSettings(this)">Enregistrer</button>
+  </div>
+  <div class="card">
+    <h3>Conditions d’utilisation (consentement)</h3>
+    <p>Version actuelle : <b>${esc(s.terms_version)}</b> · Acceptée par <b>${ok}</b> utilisateur(s) actif(s) sur <b>${total}</b>.</p>
+    <p class="note">Publier une nouvelle version oblige chaque utilisateur à accepter de nouveau à sa prochaine connexion. À faire après toute modification des mentions légales.</p>
+    <button class="sec" onclick="window.openLegal()">Voir les mentions légales</button>
+    <button class="sec" onclick="window.bumpTerms(this)">Publier une nouvelle version</button>
+  </div>
+  <div class="card">
+    <h3>Durée de conservation</h3>
+    <p class="note">Sont concernés les clients sans activité depuis plus de ${esc(s.retention_months)} mois dont tous les incidents sont clôturés (Régularisé / Rejeté). Ils sont anonymisés ; les lignes du journal plus anciennes sont supprimées.</p>
+    <button class="sec" onclick="window.showRetention(this)">Rechercher les dossiers à anonymiser</button>
+    <div id="ret-box" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h3>Anonymiser ou effacer un client</h3>
+    <p class="note">Droit à l’effacement. <b>Anonymiser</b> : l’identité (nom, RC, ICE, téléphones, adresse, RIB), les descriptions et les pièces jointes sont retirées, les montants et statuts restent pour la comptabilité. <b>Effacer</b> : le client, ses incidents, ses dossiers et ses pièces sont supprimés définitivement.</p>
+    <div class="f" style="align-items:end">
+      <div style="grid-column:1 / -1"><label>Client</label><select id="gdpr-client">${D.clients.map(c => `<option value="${esc(c.id)}">${esc(c.nom)}${c.anonymizedAt ? ' (anonymisé)' : ''} — ${esc(c.rcCne)}</option>`).join('')}</select></div>
+    </div><br>
+    <button class="sec" id="gdpr-anon" onclick="window.anonymizeClient(document.getElementById('gdpr-client').value, this)">Anonymiser</button>
+    <button class="ko" id="gdpr-erase" onclick="window.eraseClient(document.getElementById('gdpr-client').value, this)">Effacer définitivement</button>
+  </div>
+  <div class="card tw">
+    <h3>Doublons potentiels</h3>
+    <p class="note">Même RC/CNE, ICE ou téléphone saisi sous des noms différents.</p>
+    <div id="dup-box"><p class="mut">Chargement…</p></div>
+  </div>`;
+};
+window.loadCompliance = async function() {
+  await window.loadSettings();
+  const v = $('v'); if (v && window._adminTab === 'compliance') v.innerHTML = window.V.admin();
+  if (!window.supabaseClient) return;
+  const { data, error } = await window.supabaseClient.rpc('duplicate_clients');
+  const box = $('dup-box'); if (!box) return;
+  if (error) { box.innerHTML = '<p class="mut">Indisponible : ' + esc(error.message) + '</p>'; return; }
+  const rows = data || [];
+  box.innerHTML = rows.length ? `<table><tr><th>Champ</th><th>Valeur</th><th>Client</th></tr>${rows.map(r => `<tr><td>${esc(r.field)}</td><td>${esc(r.value)}</td><td>${esc(r.nom)}</td></tr>`).join('')}</table>` : '<p class="mut">Aucun doublon détecté.</p>';
+};
+window.saveSettings = async function(btn) {
+  const g = id => ($('st-' + id) ? $('st-' + id).value.trim() : '');
+  const row = {};
+  ['legal_name', 'legal_form', 'ice', 'if_fiscal', 'rc', 'patente', 'address', 'city', 'phone', 'email', 'rib', 'payment_terms', 'cndp_receipt', 'dpo_email'].forEach(k => { row[k] = g(k) || null; });
+  if (!row.payment_terms) row.payment_terms = 'Paiement à réception de la facture.';
+  const vat = Number(g('vat_rate')), ret = Number(g('retention_months'));
+  if (!(vat >= 0 && vat <= 100)) { window.toast('Taux de TVA invalide (0 à 100).'); return; }
+  if (!(Number.isInteger(ret) && ret >= 6 && ret <= 240)) { window.toast('Conservation : un nombre entier de mois entre 6 et 240.'); return; }
+  if (row.email && !isEmail(row.email)) { window.toast('Email invalide.'); return; }
+  if (row.dpo_email && !isEmail(row.dpo_email)) { window.toast('Email de contact invalide.'); return; }
+  row.vat_rate = vat; row.retention_months = ret;
+  if (btn) btn.disabled = true;
+  const { data, error } = await window.supabaseClient.from('app_settings').update(row).eq('id', 1).select();
+  if (btn) btn.disabled = false;
+  if (error || !data || !data.length) { window.toast('Enregistrement refusé : ' + (error ? error.message : 'droits insuffisants'), 7000); return; }
+  window.S = data[0];
+  window.toast('Paramètres enregistrés.');
+};
+window.bumpTerms = async function(btn) {
+  if (!confirm('Tous les utilisateurs devront accepter de nouveau les conditions à leur prochaine connexion. Continuer ?')) return;
+  if (btn) btn.disabled = true;
+  const { data, error } = await window.supabaseClient.rpc('bump_terms_version');
+  if (btn) btn.disabled = false;
+  if (error) { window.toast('Action refusée : ' + error.message, 7000); return; }
+  window.toast('Nouvelle version publiée : ' + data + '.');
+  await window.loadCompliance();
+};
+// Removes the stored files of a client (the database rows are removed by anonymize_client / erase_client)
+window.purgeClientFiles = async function(clientId) {
+  const c = D.clients.find(x => x.id === clientId);
+  const paths = c ? c.inc.flatMap(i => i.files.map(f => f.path)) : [];
+  for (let i = 0; i < paths.length; i += 100) {
+    try { await window.supabaseClient.storage.from('incident-files').remove(paths.slice(i, i + 100)); } catch (e) { console.warn('Storage purge failed:', e); }
+  }
+  return paths.length;
+};
+window.anonymizeClient = async function(id, btn) {
+  const c = D.clients.find(x => x.id === id);
+  if (!window.isAdmin() || !c) return;
+  if (c.anonymizedAt) { window.toast('Ce client est déjà anonymisé.'); return; }
+  if (!confirm('Anonymiser « ' + c.nom + ' » ? Identité, descriptions et pièces jointes seront retirées de façon irréversible.')) return;
+  if (btn) btn.disabled = true;
+  await window.purgeClientFiles(id);
+  const { error } = await window.supabaseClient.rpc('anonymize_client', { p_id: id });
+  if (btn) btn.disabled = false;
+  if (error) { window.toast('Anonymisation refusée : ' + error.message, 7000); return; }
+  window.toast('Client anonymisé.');
+  await window.loadData();
+  window.go('admin'); const f = $('fi'); if (f) f.innerHTML = '';
+};
+window.eraseClient = async function(id, btn) {
+  const c = D.clients.find(x => x.id === id);
+  if (!window.isAdmin() || !c) return;
+  const word = prompt('Effacement définitif de « ' + c.nom + ' » : le client, ses ' + c.inc.length + ' incident(s), ses dossiers et ses pièces seront supprimés.\nTapez EFFACER pour confirmer.');
+  if (String(word || '').trim().toUpperCase() !== 'EFFACER') { window.toast('Effacement annulé.'); return; }
+  if (btn) btn.disabled = true;
+  await window.purgeClientFiles(id);
+  const { error } = await window.supabaseClient.rpc('erase_client', { p_id: id });
+  if (btn) btn.disabled = false;
+  if (error) { window.toast('Effacement refusé : ' + error.message, 7000); return; }
+  window.toast('Client effacé.');
+  await window.loadData();
+  window.go(window._adminTab === 'compliance' ? 'admin' : 'clients'); const f = $('fi'); if (f) f.innerHTML = '';
+};
+window.showRetention = async function(btn) {
+  if (btn) btn.disabled = true;
+  const { data, error } = await window.supabaseClient.rpc('retention_candidates');
+  if (btn) btn.disabled = false;
+  const box = $('ret-box'); if (!box) return;
+  if (error) { box.innerHTML = '<p class="mut">Indisponible : ' + esc(error.message) + '</p>'; return; }
+  window._retIds = (data || []).map(r => r.id);
+  box.innerHTML = window._retIds.length
+    ? `<div class="tw"><table><tr><th>Client</th><th>Dernière activité</th></tr>${data.map(r => `<tr><td>${esc(r.nom)}</td><td>${esc(window.fmtDate(r.last_activity))}</td></tr>`).join('')}</table></div><br>
+       <button class="ko" onclick="window.applyRetention(this)">Anonymiser ces ${window._retIds.length} client(s) et purger le journal ancien</button>`
+    : '<p class="mut">Aucun client à anonymiser. Le journal plus ancien que la durée de conservation sera purgé à la prochaine application.</p><button class="sec" onclick="window.applyRetention(this)">Purger le journal ancien</button>';
+};
+window.applyRetention = async function(btn) {
+  if (!confirm('Appliquer la politique de conservation ? Cette opération est irréversible.')) return;
+  if (btn) btn.disabled = true;
+  for (const id of (window._retIds || [])) await window.purgeClientFiles(id);
+  const { data, error } = await window.supabaseClient.rpc('apply_retention');
+  if (btn) btn.disabled = false;
+  if (error) { window.toast('Opération refusée : ' + error.message, 7000); return; }
+  window.toast(data.anonymized + ' client(s) anonymisé(s), ' + data.audit_deleted + ' ligne(s) de journal supprimée(s).', 6000);
+  await window.loadData(); window.go('admin');
+};
+
+// ======================================================================================
+// v9 : Rapports mensuels (PDF) et factures officielles
+// ======================================================================================
+window.nombreEnLettres = function(n) {
+  const U = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+  const T = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante'];
+  const b100 = (x, fin) => {
+    if (x < 20) return U[x];
+    const d = Math.floor(x / 10), u = x % 10;
+    if (d === 7) return u === 1 ? 'soixante et onze' : 'soixante-' + U[10 + u];
+    if (d === 9) return 'quatre-vingt-' + U[10 + u];
+    if (d === 8) return u === 0 ? (fin ? 'quatre-vingts' : 'quatre-vingt') : 'quatre-vingt-' + U[u];
+    if (u === 0) return T[d];
+    return u === 1 ? T[d] + ' et un' : T[d] + '-' + U[u];
+  };
+  const b1000 = (x, fin) => {
+    const c = Math.floor(x / 100), r = x % 100;
+    let s = c === 0 ? '' : (c === 1 ? 'cent' : U[c] + ' cent') + (c > 1 && r === 0 && fin ? 's' : '');
+    if (r > 0) s += (s ? ' ' : '') + b100(r, fin);
+    return s;
+  };
+  const int = x => {
+    if (x === 0) return 'zéro';
+    const parts = [];
+    const mrd = Math.floor(x / 1e9), mio = Math.floor(x / 1e6) % 1000, mil = Math.floor(x / 1e3) % 1000, rest = x % 1000;
+    if (mrd) parts.push(mrd === 1 ? 'un milliard' : b1000(mrd, true) + ' milliards');
+    if (mio) parts.push(mio === 1 ? 'un million' : b1000(mio, true) + ' millions');
+    if (mil) parts.push(mil === 1 ? 'mille' : b1000(mil, false) + ' mille');
+    if (rest) parts.push(b1000(rest, true));
+    return parts.join(' ');
+  };
+  const v = Math.round(Math.abs(Number(n) || 0) * 100);
+  const dh = Math.floor(v / 100), ct = v % 100;
+  return int(dh) + (dh > 0 && dh % 1e6 === 0 ? ' de' : '') + ' dirham' + (dh > 1 ? 's' : '') + (ct ? ' et ' + int(ct) + ' centime' + (ct > 1 ? 's' : '') : '');
+};
+
+// ---------- Rapports ----------
+window.RP = { data: null, partner: null, month: null };
+window.curMonth = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+window.reportPartners = () => D.users.filter(u => u.role === 'PARTNER');
+window.reportView = function() {
+  const staff = window.isStaff(), parts = window.reportPartners();
+  const cur = window.RP.month || window.curMonth();
+  const sel = window.RP.partner || (staff ? (parts[0] && parts[0].id) : window.currentUser.id);
+  return `<h2>Rapports</h2>
+  <div class="card">
+    <h3>Bilan mensuel d’un partenaire</h3>
+    <p class="note">Incidents déclarés, montants récupérés et vérifications effectuées sur le mois, avec l’état du portefeuille. ${staff ? 'Choisissez un partenaire et un mois.' : ''}</p>
+    <div class="f" style="align-items:end">
+      ${staff ? `<div><label>Partenaire</label><select id="rp-partner">${parts.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}${p.active ? '' : ' (désactivé)'}</option>`).join('') || '<option value="">Aucun partenaire</option>'}</select></div>` : ''}
+      <div><label>Mois</label><input id="rp-month" type="month" value="${esc(cur)}" max="${esc(window.curMonth())}"></div>
+      <div><button onclick="window.loadReport(this)">Afficher</button> <button class="sec" onclick="window.exportReportPdf(this)">📄 Télécharger en PDF</button></div>
+    </div>
+  </div>
+  <div id="rp-box"><p class="mut">Choisissez un mois puis « Afficher ».</p></div>`;
+};
+window.loadReport = async function(btn) {
+  const staff = window.isStaff();
+  const pid = staff ? ($('rp-partner') ? $('rp-partner').value : '') : window.currentUser.id;
+  const m = $('rp-month') ? $('rp-month').value : '';
+  if (!pid) { window.toast('Aucun partenaire sélectionné.'); return null; }
+  if (!/^\d{4}-\d{2}$/.test(m)) { window.toast('Choisissez un mois.'); return null; }
+  if (btn) btn.disabled = true;
+  const { data, error } = await window.supabaseClient.rpc('partner_report', { p_partner: pid, p_month: m + '-01' });
+  if (btn) btn.disabled = false;
+  if (error) { window.toast('Rapport indisponible : ' + error.message, 7000); return null; }
+  window.RP = { data, partner: pid, month: m };
+  window.renderReport();
+  window.log('Consultation du rapport mensuel ' + m + ' de ' + data.partner.name);
+  return data;
+};
+window.renderReport = function() {
+  const box = $('rp-box'), d = window.RP.data;
+  if (!box || !d) return;
+  const sumT = d.declared.reduce((a, i) => a + Number(i.m_tot || 0), 0);
+  const rec = d.recovered.reduce((a, i) => a + Number(i.amount || 0), 0);
+  const lbl = window.monthLabel(d.month + '-01');
+  box.innerHTML = `
+    <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px">
+      <div class="card grad-1"><div class="mut">Incidents déclarés</div><div class="kpi">${d.declared.length}</div><small class="mut">${window.mad(sumT)}</small></div>
+      <div class="card grad-3"><div class="mut">Montants récupérés</div><div class="kpi">${window.mad(rec)}</div><small class="mut">${d.recovered.length} paiement(s)</small></div>
+      <div class="card grad-2"><div class="mut">Vérifications</div><div class="kpi">${Number(d.verifications.cheque) + Number(d.verifications.kyc)}</div><small class="mut">${d.verifications.cheque} chèque(s) · ${d.verifications.kyc} KYC</small></div>
+      <div class="card grad-5"><div class="mut">Portefeuille ouvert</div><div class="kpi">${d.portfolio.open_count}</div><small class="mut">${window.mad(d.portfolio.open_rest)} restant</small></div>
+    </div>
+    <div class="card tw"><h3>Incidents déclarés en ${esc(lbl)}</h3>
+      <table><tr><th>N°</th><th>Client</th><th>Type</th><th style="text-align:right">Montant</th><th>Workflow</th></tr>
+      ${d.declared.map(i => `<tr><td>${esc(i.ref)}</td><td>${esc(i.client)}</td><td>${esc(i.type)}</td><td style="text-align:right">${window.mad(i.m_tot)}</td><td>${window.wfBadge(i.workflow)}</td></tr>`).join('') || '<tr><td colspan="5" class="mut">Aucun incident déclaré ce mois-ci.</td></tr>'}</table></div>
+    <div class="card tw"><h3>Montants récupérés</h3>
+      <table><tr><th>Date</th><th>Incident</th><th>Client</th><th style="text-align:right">Montant</th></tr>
+      ${d.recovered.map(r => `<tr><td>${esc(window.fmtDate(r.at))}</td><td>${esc(r.ref)}</td><td>${esc(r.client)}</td><td style="text-align:right">${window.mad(r.amount)}</td></tr>`).join('') || '<tr><td colspan="4" class="mut">Aucun paiement enregistré ce mois-ci.</td></tr>'}</table></div>
+    <div class="card tw"><h3>Dossiers juridique et recouvrement</h3>
+      <table><tr><th>N°</th><th>Type</th><th>Client</th><th>Statut</th></tr>
+      ${d.tickets.map(t => `<tr><td>${esc(t.n)}</td><td>${esc(t.kind)}</td><td>${esc(t.client)}</td><td><span class="badge o">${esc(t.status)}</span></td></tr>`).join('') || '<tr><td colspan="4" class="mut">Aucun dossier.</td></tr>'}</table></div>`;
+};
+window.exportReportPdf = async function(btn) {
+  const d = (window.RP.data && window.RP.partner === (window.isStaff() ? ($('rp-partner') && $('rp-partner').value) : window.currentUser.id) && window.RP.month === ($('rp-month') && $('rp-month').value))
+    ? window.RP.data : await window.loadReport(null);
+  if (!d) return;
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'PDF…'; }
+  try {
+    const lbl = window.monthLabel(d.month + '-01'), L = lbl.charAt(0).toUpperCase() + lbl.slice(1);
+    const b = await window.pdfBuilder('Bilan mensuel', L);
+    b.h2('Partenaire');
+    b.kv([['Nom', d.partner.name], ['Secteur', d.partner.industry], ['Email', d.partner.email], ['Téléphone', d.partner.phone], ['Adresse', d.partner.adresse], ['Période', L]]);
+    b.space(3);
+    const sumT = d.declared.reduce((a, i) => a + Number(i.m_tot || 0), 0), rec = d.recovered.reduce((a, i) => a + Number(i.amount || 0), 0);
+    b.h2('Synthèse du mois');
+    b.kv([['Incidents déclarés', String(d.declared.length)], ['Montant déclaré', window.pdfMad(sumT)],
+      ['Montants récupérés', window.pdfMad(rec)], ['Paiements enregistrés', String(d.recovered.length)],
+      ['Vérifications chèque', String(d.verifications.cheque)], ['Vérifications KYC', String(d.verifications.kyc)],
+      ['Incidents encore ouverts (total)', String(d.portfolio.open_count)], ['Montant restant dû (total)', window.pdfMad(d.portfolio.open_rest)]]);
+    b.space(3);
+    b.h2('Incidents déclarés');
+    if (d.declared.length) b.table(['N°', 'Client', 'Type', 'Montant (MAD)', 'Workflow'],
+      [...d.declared.map(i => [i.ref, i.client, i.type, window.fmtNum(i.m_tot), i.workflow]), { bold: true, cells: ['TOTAL', '', '', window.fmtNum(sumT), ''] }],
+      [28, 56, 36, 30, 32], ['l', 'l', 'l', 'r', 'l']);
+    else b.text('Aucun incident déclaré ce mois-ci.', { italic: true });
+    b.h2('Montants récupérés');
+    if (d.recovered.length) b.table(['Date', 'Incident', 'Client', 'Montant (MAD)'],
+      [...d.recovered.map(r => [window.fmtDate(r.at), r.ref, r.client, window.fmtNum(r.amount)]), { bold: true, cells: ['TOTAL', '', '', window.fmtNum(rec)] }],
+      [30, 36, 78, 38], ['l', 'l', 'l', 'r']);
+    else b.text('Aucun paiement enregistré ce mois-ci.', { italic: true });
+    b.h2('Répartition du portefeuille par workflow');
+    const wf = Object.entries(d.portfolio.by_workflow || {});
+    if (wf.length) b.table(['Workflow', 'Incidents'], wf.map(([k, v]) => [k, String(v)]), [140, 42], ['l', 'r']);
+    else b.text('Aucun incident.', { italic: true });
+    b.h2('Dossiers juridique et recouvrement');
+    if (d.tickets.length) b.table(['N°', 'Type', 'Client', 'Statut'], d.tickets.map(t => [t.n, t.kind, t.client, t.status]), [34, 34, 70, 44]);
+    else b.text('Aucun dossier.', { italic: true });
+    b.finish('Bilan-' + d.month + '-' + window.fileSafe(d.partner.name) + '.pdf');
+    window.log('Export PDF du bilan ' + d.month + ' de ' + d.partner.name);
+  } catch (e) { window.pdfFailed(e); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
+};
+
+// ---------- Factures ----------
+window.invFor = sid => (B.invoices || []).find(i => i.statement_id === sid);
+window.issueInvoice = async function(sid, btn) {
+  const st = B.statements.find(s => s.id === sid);
+  if (!st) return;
+  let ice = prompt('ICE du client facturé (' + (st.partner_name || B.shown.partner_name) + ') — obligatoire sur une facture marocaine.\nLaissez vide pour émettre sans ICE.', '');
+  if (ice === null) return;
+  ice = ice.trim();
+  if (ice && !/^\d{15}$/.test(ice.replace(/\s/g, ''))) { window.toast('Un ICE comporte 15 chiffres.'); return; }
+  if (!confirm('Émettre la facture du relevé ' + st.number + ' ? Une facture émise ne peut plus être modifiée.')) return;
+  if (btn) btn.disabled = true;
+  const { error } = await window.supabaseClient.rpc('issue_invoice', { p_statement: sid, p_partner_ice: ice.replace(/\s/g, '') || null });
+  if (btn) btn.disabled = false;
+  if (error) { window.toast('Émission refusée : ' + error.message, 8000); return; }
+  window.toast('Facture émise.');
+  await window.openBilling(B.statementsFor);
+};
+window.exportInvoicePdf = async function(sid, btn) {
+  const inv = window.invFor(sid);
+  if (!inv) return;
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'PDF…'; }
+  try {
+    const s = inv.seller || {}, pm = window.pdfMad;
+    const b = await window.pdfBuilder('Facture ' + inv.number, 'Date : ' + window.fmtDate(inv.issue_date));
+    b.h2('Émetteur');
+    b.kv([['Raison sociale', (s.legal_name || '') + (s.legal_form ? ' (' + s.legal_form + ')' : '')], ['Adresse', [s.address, s.city].filter(Boolean).join(', ')],
+      ['ICE', s.ice], ['Identifiant fiscal (IF)', s.if_fiscal], ['Registre de commerce (RC)', s.rc], ['Patente', s.patente],
+      ['Téléphone', s.phone], ['Email', s.email]]);
+    b.space(2);
+    b.h2('Client');
+    b.kv([['Raison sociale', inv.partner_name], ['Adresse', inv.partner_address], ['ICE', inv.partner_ice], ['Email', inv.partner_email]]);
+    b.space(2);
+    b.h2('Facture');
+    b.kv([['N° de facture', inv.number], ['Date d’émission', window.fmtDate(inv.issue_date)], ['Période facturée', window.monthLabel(inv.period_label + '-01')], ['Devise', 'Dirham marocain (MAD)']]);
+    b.space(3);
+    b.table(['Désignation', 'Qté', 'Montant HT (MAD)'],
+      (inv.lines || []).map(l => [l.label, String(l.qty), window.fmtNum(l.amount)]), [112, 20, 50], ['l', 'r', 'r']);
+    b.table(['', 'Montant (MAD)'], [
+      ['Total HT', window.fmtNum(inv.amount_ht)],
+      ['TVA ' + window.fmtNum(inv.vat_rate, 2).replace(/,00$/, '') + ' %', window.fmtNum(inv.vat_amount)],
+      { bold: true, cells: ['Total TTC', window.fmtNum(inv.amount_ttc)] }], [132, 50], ['l', 'r']);
+    b.space(2);
+    b.text('Arrêtée la présente facture à la somme de : ' + window.nombreEnLettres(inv.amount_ttc) + ' toutes taxes comprises.', { bold: true });
+    b.space(2);
+    if (inv.payment_terms) b.text('Conditions de paiement : ' + inv.payment_terms);
+    if (s.rib) b.text('RIB : ' + s.rib);
+    b.space(4);
+    b.text([s.legal_name, s.legal_form, s.address && (s.address + (s.city ? ', ' + s.city : '')), s.ice && 'ICE ' + s.ice, s.rc && 'RC ' + s.rc, s.if_fiscal && 'IF ' + s.if_fiscal, s.patente && 'Patente ' + s.patente].filter(Boolean).join(' - '),
+      { size: 8, color: [93, 107, 120] });
+    b.finish(inv.number + '-' + window.fileSafe(inv.partner_name) + '.pdf');
+  } catch (e) { window.pdfFailed(e); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
+};
+
+// ======================================================================================
+// v9 : doublons, recherche avancée + export Excel, délai de traitement (SLA), réattribution
+// ======================================================================================
+
+// ---------- duplicate detection (same RC, ICE or phone under another name) ----------
+window._dupResolve = null;
+(function() {
+  const baseClose = window.closeModal;
+  window.closeModal = function() {
+    if (window._dupResolve) { const r = window._dupResolve; window._dupResolve = null; r({ action: 'cancel' }); }
+    baseClose();
+  };
+})();
+window.askDuplicate = function(c, dups) {
+  return new Promise(resolve => {
+    window._dupResolve = resolve;
+    window._dupList = dups;
+    window.openModal('Doublon potentiel détecté', `
+      <p>« <b>${esc(c.nom)}</b> » partage des identifiants avec ${dups.length > 1 ? 'des clients existants' : 'un client existant'} sous un autre nom :</p>
+      ${dups.map((d, i) => `<div class="card" style="margin:8px 0">
+        <b>${esc(d.nom)}</b><br><small class="mut">Identique : ${esc((d.reasons || []).join(', '))}</small><br>
+        <button class="sm" style="margin-top:8px" onclick="window.pickDuplicate(${i})">Utiliser ce client</button></div>`).join('')}
+      <p class="note">Si c’est bien la même entité, utilisez le client existant pour éviter un doublon. Sinon, créez un nouveau client.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sec" onclick="window.resolveDuplicate('create')">Créer quand même</button>
+      <button class="ko" onclick="window.resolveDuplicate('cancel')">Annuler</button></div>`);
+  });
+};
+window.resolveDuplicate = function(action, id) {
+  const r = window._dupResolve; window._dupResolve = null;
+  window.closeModal();
+  if (r) r({ action, id });
+};
+window.pickDuplicate = function(i) { window.resolveDuplicate('use', window._dupList[i].id); };
+
+// Returns the (local) client object, creating the row in Supabase if needed; null when cancelled or refused.
+window.ensureClient = async function(c) {
+  const nom = String(c.nom || '').trim();
+  const find = () => D.clients.find(x => x.nom.toLowerCase() === nom.toLowerCase());
+  const existing = find();
+  if (existing) return existing;
+  try {
+    const { data, error } = await window.supabaseClient.rpc('find_client_duplicates', {
+      p_nom: nom, p_rc: c.rcCne || null, p_ice: c.ice || null, p_phone: c.phone1 || null });
+    if (error) throw error;
+    if (data && data.length) {
+      const r = await window.askDuplicate({ nom }, data);
+      if (r.action === 'cancel') { window.toast('Opération annulée.'); return null; }
+      if (r.action === 'use') {
+        const hit = D.clients.find(x => x.id === r.id);
+        if (hit) return hit;
+        await window.loadData();
+        return D.clients.find(x => x.id === r.id) || null;
+      }
+    }
+  } catch (e) { console.warn('Duplicate check unavailable:', e.message || e); }
+  const { error } = await window.supabaseClient.from('clients').insert({
+    nom, type_ent: c.typeEnt || 'entreprise', rc_cne: c.rcCne,
+    ice: c.ice || null, if_fiscal: c.ifFiscal || null,
+    phone1: c.phone1 || null, adresse: c.adresse || null
+  });
+  // 23505 = unique violation: someone else just created the same client, so reload and reuse it
+  if (error && error.code !== '23505') {
+    console.error('Client insert failed:', error);
+    window.toast('Création du client refusée : ' + error.message, 7000);
+    return null;
+  }
+  await window.loadData();
+  return find() || null;
+};
+
+// ---------- advanced search on incidents ----------
+window._F = { q: '', wf: '', cat: '', partner: '', firm: '', min: '', max: '', from: '', to: '' };
+window.incDate = i => String(i.d || i.createdAt || '').slice(0, 10);
+window.firmIdsOfClient = cid => D.cases.filter(c => c.clientId === cid && c.firmId).map(c => c.firmId);
+window.incFiltered = function() {
+  const f = window._F, q = f.q.trim().toLowerCase();
+  const min = f.min === '' ? null : Number(f.min), max = f.max === '' ? null : Number(f.max);
+  return sum().filter(i => {
+    if (f.wf && i.workflow !== f.wf) return false;
+    if (f.cat && i.cat !== f.cat) return false;
+    if (f.partner && i.declarantId !== f.partner) return false;
+    if (min != null && !(i.mRest >= min)) return false;
+    if (max != null && !(i.mRest <= max)) return false;
+    const d = window.incDate(i);
+    if (f.from && d < f.from) return false;
+    if (f.to && d > f.to) return false;
+    if (f.firm && !window.firmIdsOfClient(i.clientId).includes(f.firm)) return false;
+    if (q && ![i.id, i.clientNom, i.type, i.cat, i.ref, i.declarantName].some(v => v && String(v).toLowerCase().includes(q))) return false;
+    return true;
+  });
+};
+window.incFilterActive = () => Object.values(window._F).some(v => v !== '');
+window.renderIncList = function() {
+  const container = $('inc-container');
+  if (!container) return;
+  const f = window._F, all = sum();
+  const cats = [...new Set(all.map(i => i.cat).filter(Boolean))].sort();
+  const partners = [...new Map(all.filter(i => i.declarantId).map(i => [i.declarantId, i.declarantName || i.declarantEmail || 'Partenaire'])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const firms = window.isStaff() ? D.firms : [];
+  const opt = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
+  container.innerHTML = `
+    <div class="card">
+      <h3>🔎 Recherche et filtres</h3>
+      <div class="f" id="inc-filters">
+        <div><label>Texte (réf., client, type…)</label><input id="if-q" value="${esc(f.q)}" placeholder="Rechercher…" oninput="window.setIncFilter()"></div>
+        <div><label>Statut (workflow)</label><select id="if-wf" onchange="window.setIncFilter()"><option value="">Tous</option>${window.WF.map(s => opt(s.v, s.v, f.wf)).join('')}</select></div>
+        <div><label>Catégorie</label><select id="if-cat" onchange="window.setIncFilter()"><option value="">Toutes</option>${cats.map(c => opt(c, c, f.cat)).join('')}</select></div>
+        <div><label>Partenaire déclarant</label><select id="if-partner" onchange="window.setIncFilter()"><option value="">Tous</option>${partners.map(p => opt(p[0], p[1], f.partner)).join('')}</select></div>
+        ${window.isStaff() ? `<div><label>Société (cabinet / recouvrement)</label><select id="if-firm" onchange="window.setIncFilter()"><option value="">Toutes</option>${firms.map(x => opt(x.id, x.name + ' (' + x.kind + ')', f.firm)).join('')}</select></div>` : ''}
+        <div><label>Montant restant min. (MAD)</label><input id="if-min" type="number" min="0" value="${esc(f.min)}" oninput="window.setIncFilter()"></div>
+        <div><label>Montant restant max. (MAD)</label><input id="if-max" type="number" min="0" value="${esc(f.max)}" oninput="window.setIncFilter()"></div>
+        <div><label>Date de l’incident : du</label><input id="if-from" type="date" value="${esc(f.from)}" onchange="window.setIncFilter()"></div>
+        <div><label>au</label><input id="if-to" type="date" value="${esc(f.to)}" onchange="window.setIncFilter()"></div>
+      </div><br>
+      <button class="sec" onclick="window.resetIncFilter()">Réinitialiser</button>
+      <button class="sec" onclick="window.exportIncidents(this)">⬇ Exporter en Excel</button>
+    </div>
+    <div class="card tw"><div id="inc-table"></div></div>`;
+  window.renderIncTable();
+};
+window.renderIncTable = function() {
+  const box = $('inc-table');
+  if (!box) return;
+  const all = sum(), shown = window.incFiltered();
+  const tot = shown.reduce((a, i) => a + i.mRest, 0);
+  box.innerHTML = `
+    <h3>Déclarations Réseau Globales (${shown.length}${shown.length !== all.length ? ' / ' + all.length : ''})</h3>
+    <p class="note" style="margin:0 0 8px">Montant restant cumulé : <b>${window.mad(tot)}</b></p>
+    <table>
+      <tr><th>Réf Incident</th><th>Client</th><th>Catégorie / Type</th><th>Date</th><th>Montant Restant</th><th>Déclarant (Partenaire)</th><th>Workflow</th><th>Actions</th></tr>
+      ${shown.map(inc => `
+        <tr>
+          <td><b>${esc(inc.id)}</b></td>
+          <td>${esc(inc.clientNom || 'Client')}</td>
+          <td><small>${esc(inc.cat)}</small><br><b>${esc(inc.type)}</b></td>
+          <td>${esc(window.incDate(inc))}</td>
+          <td>${window.mad(inc.mRest)}</td>
+          <td>${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
+          <td>${window.wfBadge(inc.workflow)}</td>
+          <td><button class="sec" onclick="window.viewIncidentDetail('${esc(inc.uid)}')">Consulter</button></td>
+        </tr>
+      `).join('') || `<tr><td colspan="8">${all.length ? 'Aucun incident ne correspond aux filtres.' : 'Aucun incident déclaré.'}</td></tr>`}
+    </table>`;
+};
+window.setIncFilter = function() {
+  const g = id => ($(id) ? $(id).value : '');
+  window._F = { q: g('if-q'), wf: g('if-wf'), cat: g('if-cat'), partner: g('if-partner'), firm: g('if-firm'), min: g('if-min'), max: g('if-max'), from: g('if-from'), to: g('if-to') };
+  window.renderIncTable();
+};
+window.setWfFilter = function(v) { window._F.wf = v; window.renderIncList(); };
+window.resetIncFilter = function() { window._F = { q: '', wf: '', cat: '', partner: '', firm: '', min: '', max: '', from: '', to: '' }; window.renderIncList(); };
+window.exportIncidents = async function(btn) {
+  const rows = window.incFiltered();
+  if (!rows.length) { window.toast('Aucun incident à exporter.'); return; }
+  const staff = window.isStaff();
+  const tk = (cid, kind) => {
+    if (staff) { const cs = D.cases.find(x => x.clientId === cid && x.k === kind); return cs ? [cs.n + ' (' + cs.s + ')', cs.firm ? cs.firm.name : ''] : ['', '']; }
+    const t = window.ticketStatusOf(cid, kind); return [t ? t.n + ' (' + t.status + ')' : '', ''];
+  };
+  const head = ['Réf', 'Client', 'Catégorie', 'Type', 'Date', 'Montant total (MAD)', 'Payé (MAD)', 'Restant (MAD)', 'Retard (jours)', 'Workflow', 'Partenaire déclarant', 'Origine', 'Ticket juridique']
+    .concat(staff ? ['Cabinet juridique'] : []).concat(['Ticket recouvrement']).concat(staff ? ['Société de recouvrement'] : []);
+  const data = rows.map(i => {
+    const j = tk(i.clientId, 'Juridique'), r = tk(i.clientId, 'Recouvrement');
+    return [i.id, i.clientNom, i.cat, i.type, window.incDate(i), i.mTot, i.mPaye, i.mRest, i.retard, i.workflow, i.declarantName || i.declarantEmail || '', i.origin === 'verification' ? 'Vérification' : 'Déclaration', j[0]]
+      .concat(staff ? [j[1]] : []).concat([r[0]]).concat(staff ? [r[1]] : []);
+  });
+  if (btn) btn.disabled = true;
+  await window.exportRows('incidents-' + window.todayStamp(), 'Incidents', head, data);
+  window.log('Export Excel des incidents (' + rows.length + ' lignes)');
+  if (btn) btn.disabled = false;
+};
+
+// ---------- SLA: a ticket still "Nouveau" without a firm after 48 h ----------
+window.SLA_MS = 48 * 3600 * 1000;
+window.slaOverdue = c => c.s === 'Nouveau' && !c.firmId && !!c.createdAt && (Date.now() - new Date(c.createdAt).getTime()) > window.SLA_MS;
+window.slaHours = c => Math.floor((Date.now() - new Date(c.createdAt).getTime()) / 3600000);
+window.slaBadge = c => window.slaOverdue(c) ? ` <span class="badge r" title="Aucune prise en charge depuis ${window.slaHours(c)} h (délai : 48 h)">⏰ +48 h</span>` : '';
+window.runSla = async function() {
+  if (!window.currentUser || !window.isStaff() || !window.supabaseClient) return;
+  try {
+    const { data, error } = await window.supabaseClient.rpc('sla_check');
+    if (error) throw error;
+    if (Number(data) > 0) window.loadNotifications();
+  } catch (e) { console.warn('SLA check unavailable:', e.message || e); }
+};
+setInterval(() => { if (window.currentUser && window.isStaff()) window.runSla(); }, 15 * 60 * 1000);
+
+// ---------- reassign a ticket to another agent (ADMIN) ----------
+window.reassignCardHtml = function(kind, cases) {
+  const L = window.CASE_LABEL[kind];
+  const taken = cases.filter(c => c.firmId && !window.FINAL_TICKET.includes(c.s));
+  const agents = D.users.filter(u => u.role === 'AGENT' && u.active);
+  return `<div class="card">
+    <h3>🔁 Réattribuer un dossier à un autre agent</h3>
+    <p class="note">Utile quand l’agent qui a pris le dossier en charge est absent : le nouvel agent en devient le responsable (statut et suivi des incidents).</p>
+    ${taken.length && agents.length ? `<div class="f">
+      <div><label>Dossier pris en charge</label><select id="ra-case-${kind}">${taken.map(c => `<option value="${esc(c.id)}">${esc(c.n)} · ${esc(c.c)} — ${esc(c.assignedByName || 'responsable inconnu')}</option>`).join('')}</select></div>
+      <div><label>Nouvel agent</label><select id="ra-agent-${kind}">${agents.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select></div>
+    </div><br><button onclick="window.reassignCase('${kind}', this)">Réattribuer</button>`
+    : `<p class="mut">${agents.length ? `Aucun dossier ${esc(L.firm)} pris en charge à réattribuer.` : 'Aucun agent actif.'}</p>`}
+  </div>`;
+};
+window.reassignCase = async function(kind, btn) {
+  const cid = $('ra-case-' + kind).value, aid = $('ra-agent-' + kind).value;
+  if (!cid || !aid) return;
+  const cs = D.cases.find(x => x.id === cid), ag = D.users.find(u => u.id === aid);
+  if (!confirm('Confier le dossier ' + (cs ? cs.n : '') + ' à ' + (ag ? ag.name : 'cet agent') + ' ?')) return;
+  if (btn) btn.disabled = true;
+  const { error } = await window.supabaseClient.rpc('reassign_case', { p_case: cid, p_agent: aid });
+  if (btn) btn.disabled = false;
+  if (error) { window.toast('Réattribution refusée : ' + error.message, 7000); return; }
+  window.toast('Dossier réattribué.');
+  await window.loadData(); window.go(kind);
+};
+
+// ======================================================================================
+// v9 : langues FR / EN / AR (RTL) — traduction du DOM par dictionnaire, les libellés d'origine restent en français
+// ======================================================================================
+window.LANGS = ['fr', 'en', 'ar'];
+window.LANG = 'fr';
+window.I18N_ROWS = [["Connexion LiliaTrust", "LiliaTrust sign in", "تسجيل الدخول إلى LiliaTrust"], ["Accès sécurisé plateforme", "Secure platform access", "دخول آمن إلى المنصة"], ["Email professionnel", "Business email", "البريد الإلكتروني المهني"], ["Mot de passe", "Password", "كلمة المرور"], ["Rester connecté sur cet appareil", "Keep me signed in on this device", "البقاء متصلاً على هذا الجهاز"], ["Se connecter", "Sign in", "تسجيل الدخول"], ["Connexion…", "Signing in…", "جارٍ تسجيل الدخول…"], ["Mentions légales et confidentialité", "Legal notice and privacy", "الإشعار القانوني والخصوصية"], ["Mentions légales", "Legal notice", "الإشعارات القانونية"], ["⚖ Mentions légales", "⚖ Legal notice", "⚖ الإشعارات القانونية"], ["Dashboard", "Dashboard", "لوحة القيادة"], ["Vérification", "Verification", "التحقق"], ["Incidents", "Incidents", "الحوادث"], ["Clients", "Clients", "العملاء"], ["Juridique", "Legal", "قانوني"], ["Recouvrement", "Collections", "التحصيل"], ["Rapports", "Reports", "التقارير"], ["Administration", "Administration", "الإدارة"], ["Bonjour,", "Good morning,", "صباح الخير،"], ["Bon après-midi,", "Good afternoon,", "مساء الخير،"], ["Bonsoir,", "Good evening,", "مساء الخير،"], ["✨ Tout est à jour, aucune action en attente.", "✨ All caught up, nothing pending.", "✨ كل شيء محدّث، لا توجد إجراءات معلّقة."], ["Actualiser", "Refresh", "تحديث"], ["👤 Mon compte", "👤 My account", "👤 حسابي"], ["✉ Contact us", "✉ Contact us", "✉ اتصل بنا"], ["⎋ Déconnexion", "⎋ Sign out", "⎋ تسجيل الخروج"], ["Rechercher", "Search", "بحث"], ["Rechercher un client, RC/CNE, ICE, CIN, téléphone...", "Search a client, RC/CNE, ICE, ID card, phone...", "ابحث عن عميل، RC/CNE، ICE، بطاقة التعريف، الهاتف..."], ["Recherche globale", "Global search", "بحث شامل"], ["Tableau de bord", "Dashboard", "لوحة القيادة"], ["Total Incidents Réseau", "Total network incidents", "إجمالي حوادث الشبكة"], ["Créances Impayées", "Unpaid receivables", "الديون غير المسددة"], ["Dossiers Juridiques & Recov.", "Legal & collection cases", "الملفات القانونية والتحصيل"], ["Vérifications Réalisées", "Verifications performed", "عمليات التحقق المنجزة"], ["💳 Facturation", "💳 Billing", "💳 الفوترة"], ["Répartition par Catégorie", "Breakdown by category", "التوزيع حسب الفئة"], ["Indicateur de Risque Global", "Overall risk indicator", "مؤشر المخاطر العام"], ["Aucun incident", "No incident", "لا توجد حوادث"], ["Attention", "Warning", "تنبيه"], ["Incidents déclarés", "Declared incidents", "الحوادث المصرّح بها"], ["Incidents par Workflow", "Incidents by workflow", "الحوادث حسب مسار المعالجة"], ["Soumis", "Submitted", "مقدَّم"], ["En vérification", "Under verification", "قيد التحقق"], ["Confirmé", "Confirmed", "مؤكَّد"], ["Régularisé", "Settled", "تمت التسوية"], ["Rejeté", "Rejected", "مرفوض"], ["📖 Annuaire des Partenaires & Déclarants Réseau", "📖 Directory of network partners & declarants", "📖 دليل شركاء الشبكة والمصرِّحين"], ["Contactez directement les partenaires pour plus d'informations sur un incident :", "Contact partners directly for more information about an incident:", "تواصل مباشرة مع الشركاء للحصول على مزيد من المعلومات حول أي حادث:"], ["Nom du Partenaire", "Partner name", "اسم الشريك"], ["Secteur d’activité", "Business sector", "قطاع النشاط"], ["Email", "Email", "البريد الإلكتروني"], ["Téléphone", "Phone", "الهاتف"], ["Adresse", "Address", "العنوان"], ["🔔 Notifications", "🔔 Notifications", "🔔 الإشعارات"], ["Notifications", "Notifications", "الإشعارات"], ["Tout marquer comme lu", "Mark all as read", "تعليم الكل كمقروء"], ["Effacer les lues", "Clear read", "مسح المقروءة"], ["Supprimer les notifications déjà lues", "Delete notifications already read", "حذف الإشعارات المقروءة"], ["Aucune notification.", "No notifications.", "لا توجد إشعارات."], ["Fermer", "Close", "إغلاق"], ["Annuler", "Cancel", "إلغاء"], ["Chargement…", "Loading…", "جارٍ التحميل…"], ["Cliquez pour le détail de la facturation", "Click for billing details", "انقر لعرض تفاصيل الفوترة"], ["Workflow modifié", "Workflow changed", "تم تغيير مسار المعالجة"], ["Délai de 48 h dépassé", "48 h deadline exceeded", "تم تجاوز مهلة 48 ساعة"], ["Nouvel incident", "New incident", "حادث جديد"], ["Paiement enregistré", "Payment recorded", "تم تسجيل الدفعة"], ["Nouvelle pièce jointe", "New attachment", "مرفق جديد"], ["Paiement déclaré", "Payment declared", "تم التصريح بدفعة"], ["Nouveau ticket", "New ticket", "ملف جديد"], ["Statut du ticket modifié", "Ticket status changed", "تم تغيير حالة الملف"], ["Dossier réattribué", "Case reassigned", "تمت إعادة إسناد الملف"], ["Nouveau relevé de facturation", "New billing statement", "كشف فوترة جديد"], ["Tarifs modifiés", "Rates changed", "تم تعديل التعريفات"], ["Se déconnecter", "Sign out", "تسجيل الخروج"], ["Langue", "Language", "اللغة"], ["🌐 Langue", "🌐 Language", "🌐 اللغة"], ["Compte actuel", "Current account", "الحساب الحالي"], ["Actif", "Active", "نشط"], ["Désactivé", "Disabled", "معطّل"], ["Inactif", "Inactive", "غير نشط"], ["Système", "System", "النظام"], ["Aucun", "None", "لا شيء"], ["Aucune", "None", "لا شيء"], ["Tous", "All", "الكل"], ["Toutes", "All", "الكل"], ["N/A", "N/A", "غير متوفر"], ["Oui", "Yes", "نعم"], ["Non", "No", "لا"], ["Enregistrer", "Save", "حفظ"], ["Modifier", "Edit", "تعديل"], ["Désactiver", "Deactivate", "تعطيل"], ["Réactiver", "Reactivate", "إعادة التفعيل"], ["Consulter", "View", "عرض"], ["Ouvrir", "Open", "فتح"], ["Retirer", "Remove", "سحب"], ["Ajouter", "Add", "إضافة"], ["Refuser", "Reject", "رفض"], ["Confirmer", "Confirm", "تأكيد"], ["Date", "Date", "التاريخ"], ["Actions", "Actions", "الإجراءات"], ["Nom", "Name", "الاسم"], ["Type", "Type", "النوع"], ["Statut", "Status", "الحالة"], ["Client", "Client", "العميل"], ["Workflow", "Workflow", "مسار المعالجة"], ["Montant", "Amount", "المبلغ"], ["Total", "Total", "المجموع"], ["Note", "Note", "ملاحظة"], ["Utilisateur", "User", "المستخدم"], ["Changement", "Change", "التغيير"], ["Détail", "Detail", "التفاصيل"], ["Rôle", "Role", "الدور"], ["Secteur", "Sector", "القطاع"], ["Par", "By", "بواسطة"], ["Auto", "Auto", "تلقائي"], ["Anonymisé", "Anonymized", "مجهّل"], ["Valeur", "Value", "القيمة"], ["Champ", "Field", "الحقل"], ["Action", "Action", "الإجراء"], ["Du", "From", "من"], ["Au", "To", "إلى"], ["au", "to", "إلى"], ["Texte", "Text", "نص"], ["Appliquer", "Apply", "تطبيق"], ["Réinitialiser", "Reset", "إعادة تعيين"], ["Dossier", "Case", "ملف"], ["Dossiers", "Cases", "ملفات"], ["Ticket Juridique", "Legal ticket", "ملف قانوني"], ["Ticket Recouvrement", "Collections ticket", "ملف تحصيل"], ["🔍 Vérification Chèque", "🔍 Cheque verification", "🔍 التحقق من الشيك"], ["🏢 KYC Entreprise", "🏢 Company KYC", "🏢 معرفة عميل الشركة (KYC)"], ["Vérification Chèque", "Cheque verification", "التحقق من الشيك"], ["Type d'entité *", "Entity type *", "نوع الكيان *"], ["Entreprise", "Company", "شركة"], ["Individu", "Individual", "فرد"], ["entreprise", "company", "شركة"], ["individu", "individual", "فرد"], ["Nom *", "Name *", "الاسم *"], ["RC/CNE *", "RC/CNE *", "RC/CNE *"], ["RC/CNE", "RC/CNE", "RC/CNE"], ["RC / CNE", "RC / CNE", "RC / CNE"], ["RC / CNE *", "RC / CNE *", "RC / CNE *"], ["ICE", "ICE", "ICE"], ["ICE *", "ICE *", "ICE *"], ["Téléphone *", "Phone *", "الهاتف *"], ["Adresse *", "Address *", "العنوان *"], ["N° chèque", "Cheque no.", "رقم الشيك"], ["RIB", "Bank account (RIB)", "الحساب البنكي (RIB)"], ["Montant (MAD)", "Amount (MAD)", "المبلغ (درهم)"], ["Vérifier le chèque", "Verify cheque", "التحقق من الشيك"], ["Nom de l'entité", "Entity name", "اسم الكيان"], ["RC ou CNE", "RC or CNE", "RC أو CNE"], ["KYC Entreprise (OMPIC)", "Company KYC (OMPIC)", "معرفة عميل الشركة (OMPIC)"], ["Lancer le KYC", "Run KYC", "إطلاق التحقق KYC"], ["Nom entreprise", "Company name", "اسم الشركة"], ["RC", "RC", "RC"], ["Vérification…", "Verifying…", "جارٍ التحقق…"], ["Interrogation OMPIC…", "Querying OMPIC…", "جارٍ الاستعلام من OMPIC…"], ["Remplir les champs obligatoires (*)", "Please fill in the required fields (*)", "يرجى ملء الحقول الإلزامية (*)"], ["🔴 Entreprise introuvable / non active", "🔴 Company not found / not active", "🔴 الشركة غير موجودة / غير نشطة"], ["🟢 Entreprise trouvée et validée", "🟢 Company found and validated", "🟢 تم العثور على الشركة والتحقق منها"], ["Converti en incident réseau de vigilance.", "Converted into a network vigilance incident.", "تم تحويله إلى حادث يقظة على مستوى الشبكة."], ["⚠️ Incident réseau déclaré suite au rejet de chèque ! Réf : ", "⚠️ Network incident declared after the cheque rejection! Ref: ", "⚠️ تم التصريح بحادث على الشبكة إثر رفض الشيك! المرجع: "], ["Gestion des Incidents de Paiement", "Payment incident management", "إدارة حوادث الدفع"], ["📋 Déclarations Réseau & Suivi", "📋 Network declarations & follow-up", "📋 تصريحات الشبكة والمتابعة"], ["➕ Déclarer un Incident", "➕ Declare an incident", "➕ التصريح بحادث"], ["🔎 Recherche et filtres", "🔎 Search and filters", "🔎 البحث والتصفية"], ["Texte (réf., client, type…)", "Text (ref., client, type…)", "نص (المرجع، العميل، النوع…)"], ["Rechercher…", "Search…", "بحث…"], ["Statut (workflow)", "Status (workflow)", "الحالة (مسار المعالجة)"], ["Catégorie", "Category", "الفئة"], ["Partenaire déclarant", "Declaring partner", "الشريك المصرِّح"], ["Société (cabinet / recouvrement)", "Company (law firm / collections)", "الشركة (مكتب / تحصيل)"], ["Montant restant min. (MAD)", "Min. remaining amount (MAD)", "الحد الأدنى للمبلغ المتبقي (درهم)"], ["Montant restant max. (MAD)", "Max. remaining amount (MAD)", "الحد الأقصى للمبلغ المتبقي (درهم)"], ["Date de l’incident : du", "Incident date: from", "تاريخ الحادث: من"], ["⬇ Exporter en Excel", "⬇ Export to Excel", "⬇ تصدير إلى Excel"], ["Montant restant cumulé :", "Total remaining amount:", "إجمالي المبلغ المتبقي:"], ["Réf Incident", "Incident ref.", "مرجع الحادث"], ["Catégorie / Type", "Category / Type", "الفئة / النوع"], ["Montant Restant", "Remaining amount", "المبلغ المتبقي"], ["Déclarant (Partenaire)", "Declarant (Partner)", "المصرِّح (الشريك)"], ["Aucun incident déclaré.", "No incident declared.", "لا توجد حوادث مصرّح بها."], ["Aucun incident ne correspond aux filtres.", "No incident matches the filters.", "لا يوجد حادث مطابق للمعايير."], ["Aucun incident à exporter.", "No incident to export.", "لا توجد حوادث للتصدير."], ["Déclarer un Nouvel Incident de Paiement", "Declare a new payment incident", "التصريح بحادث دفع جديد"], ["Type de client *", "Client type *", "نوع العميل *"], ["Raison sociale ou nom complet *", "Company name or full name *", "الاسم التجاري أو الاسم الكامل *"], ["Identifiant Fiscal (IF)", "Tax ID (IF)", "المعرّف الجبائي (IF)"], ["Ville & Adresse professionnelle *", "City & business address *", "المدينة والعنوان المهني *"], ["Catégorie principale *", "Main category *", "الفئة الرئيسية *"], ["Retards et défauts de paiement", "Late payments and defaults", "التأخر وعدم الأداء"], ["Chèques", "Cheques", "الشيكات"], ["LCN (Lettres de Change Normalisées)", "LCN (standardized bills of exchange)", "LCN (الكمبيالات الموحّدة)"], ["Virements et autres moyens de paiement", "Transfers and other payment methods", "التحويلات ووسائل الأداء الأخرى"], ["Fraude et comportements suspects", "Fraud and suspicious behaviour", "الاحتيال والسلوكيات المشبوهة"], ["Litiges commerciaux impactant le paiement", "Commercial disputes affecting payment", "نزاعات تجارية تؤثر على الأداء"], ["Risques liés à la situation du client", "Risks related to the client's situation", "مخاطر مرتبطة بوضعية العميل"], ["Recouvrement et procédures", "Collections and procedures", "التحصيل والمساطر"], ["Type précis d'incident *", "Specific incident type *", "النوع الدقيق للحادث *"], ["Retard de 1 à 30 jours", "Delay of 1 to 30 days", "تأخر من 1 إلى 30 يومًا"], ["Retard de 31 à 90 jours", "Delay of 31 to 90 days", "تأخر من 31 إلى 90 يومًا"], ["Retard supérieur à 90 jours", "Delay of more than 90 days", "تأخر يتجاوز 90 يومًا"], ["Facture échue et impayée", "Overdue unpaid invoice", "فاتورة مستحقة وغير مؤداة"], ["Paiement partiel", "Partial payment", "أداء جزئي"], ["Promesse de paiement non respectée", "Broken payment promise", "وعد بالأداء غير محترم"], ["Refus explicite de payer", "Explicit refusal to pay", "رفض صريح للأداء"], ["Chèque rejeté", "Cheque rejected", "شيك مرفوض"], ["Insuffisance totale de provision", "Total lack of funds", "انعدام تام للرصيد"], ["Compte clôturé signalé", "Closed account reported", "حساب مغلق مُبلَّغ عنه"], ["Opposition au paiement", "Stop payment", "تعرّض على الأداء"], ["Chèque falsifié", "Forged cheque", "شيك مزوَّر"], ["LCN impayée à l'échéance", "LCN unpaid at maturity", "LCN غير مؤداة عند الاستحقاق"], ["Défaut de provision", "Lack of funds", "عدم كفاية الرصيد"], ["Refus d'acceptation", "Refusal of acceptance", "رفض القبول"], ["Virement rejeté ou retourné", "Transfer rejected or returned", "تحويل مرفوض أو مُرجَع"], ["Virement promis mais non exécuté", "Transfer promised but not executed", "تحويل موعود به لكن غير منفَّذ"], ["Prélèvement rejeté", "Direct debit rejected", "اقتطاع مرفوض"], ["Fausse identité ou entreprise fictive", "False identity or fictitious company", "هوية مزيفة أو شركة وهمية"], ["Document commercial falsifié", "Forged commercial document", "وثيقة تجارية مزوَّرة"], ["Usurpation d'identité", "Identity theft", "انتحال هوية"], ["Facture contestée", "Disputed invoice", "فاتورة متنازع عليها"], ["Marchandise non livrée ou incomplète", "Goods not delivered or incomplete", "بضاعة غير مسلَّمة أو ناقصة"], ["Marchandise endommagée", "Damaged goods", "بضاعة تالفة"], ["Retards répétés", "Repeated delays", "تأخرات متكررة"], ["Cessation d'activité signalée", "Cessation of activity reported", "توقف النشاط مُبلَّغ عنه"], ["Cessation d'activité", "Cessation of activity", "توقف النشاط"], ["Insolvabilité ou liquidation", "Insolvency or liquidation", "إعسار أو تصفية"], ["Première relance sans réponse", "First reminder unanswered", "تذكير أول دون جواب"], ["Mise en demeure envoyée", "Formal notice sent", "تم إرسال إنذار"], ["Dossier transmis au recouvrement", "Case sent to collections", "ملف محال على التحصيل"], ["Date de l'incident *", "Incident date *", "تاريخ الحادث *"], ["Date d'échéance initiale *", "Initial due date *", "تاريخ الاستحقاق الأصلي *"], ["Nombre de jours de retard", "Number of days late", "عدد أيام التأخر"], ["Montant total (MAD) *", "Total amount (MAD) *", "المبلغ الإجمالي (درهم) *"], ["Montant déjà payé (MAD)", "Amount already paid (MAD)", "المبلغ المؤدى سابقًا (درهم)"], ["Montant restant (MAD)", "Remaining amount (MAD)", "المبلغ المتبقي (درهم)"], ["N° facture / chèque / LCN", "Invoice / cheque / LCN no.", "رقم الفاتورة / الشيك / LCN"], ["Pièces justificatives (PDF, JPG, PNG, WEBP, DOCX, XLSX · 10 Mo max · 5 fichiers)", "Supporting documents (PDF, JPG, PNG, WEBP, DOCX, XLSX · max 10 MB · 5 files)", "المستندات الداعمة (PDF, JPG, PNG, WEBP, DOCX, XLSX · حد أقصى 10 ميغابايت · 5 ملفات)"], ["Description détaillée *", "Detailed description *", "وصف مفصّل *"], ["Soumettre la déclaration réseau", "Submit network declaration", "إرسال التصريح إلى الشبكة"], ["Nom du client", "Client name", "اسم العميل"], ["IF si applicable", "Tax ID if applicable", "المعرّف الجبائي إن وجد"], ["Ville, Adresse", "City, address", "المدينة، العنوان"], ["N° de pièce", "Document no.", "رقم الوثيقة"], ["Contexte de l'impayé...", "Context of the unpaid amount...", "سياق الدين غير المؤدى..."], ["Veuillez remplir les champs obligatoires.", "Please fill in the required fields.", "يرجى ملء الحقول الإلزامية."], ["Le montant payé doit être compris entre 0 et le montant total.", "The amount paid must be between 0 and the total amount.", "يجب أن يكون المبلغ المؤدى بين 0 والمبلغ الإجمالي."], ["Montant total :", "Total amount:", "المبلغ الإجمالي:"], ["Montant réglé :", "Amount settled:", "المبلغ المسدَّد:"], ["Montant restant :", "Remaining amount:", "المبلغ المتبقي:"], ["Client :", "Client:", "العميل:"], ["Déclaré par (Partenaire) :", "Declared by (Partner):", "صرّح به (الشريك):"], ["Catégorie :", "Category:", "الفئة:"], ["Type précis :", "Specific type:", "النوع الدقيق:"], ["Retard :", "Delay:", "التأخر:"], ["Description :", "Description:", "الوصف:"], ["Workflow :", "Workflow:", "مسار المعالجة:"], ["Paiements enregistrés", "Recorded payments", "الدفعات المسجَّلة"], ["Aucun paiement enregistré.", "No payment recorded.", "لا توجد دفعات مسجَّلة."], ["Note (facultatif)", "Note (optional)", "ملاحظة (اختياري)"], ["Marquer « Régularisé » si soldé", "Mark \"Settled\" if fully paid", "تعليم «تمت التسوية» عند السداد الكامل"], ["Enregistrer le paiement", "Record payment", "تسجيل الدفعة"], ["Paiements déclarés par le partenaire", "Payments declared by the partner", "دفعات صرّح بها الشريك"], ["Aucune déclaration de paiement.", "No payment declaration.", "لا توجد تصريحات بالأداء."], ["Pièces justificatives", "Supporting documents", "المستندات الداعمة"], ["Aucune pièce jointe.", "No attachment.", "لا توجد مرفقات."], ["Historique du workflow", "Workflow history", "سجل مسار المعالجة"], ["← Retour", "← Back", "← رجوع"], ["Pour prendre une action (dossier juridique ou recouvrement), veuillez vous rendre dans la section « Clients ».", "To take action (legal or collection case), please go to the \"Clients\" section.", "لاتخاذ إجراء (ملف قانوني أو تحصيل)، يرجى التوجه إلى قسم «العملاء»."], ["Virement du 12/10, chèque n° …", "Transfer of 12/10, cheque no. …", "تحويل بتاريخ 12/10، شيك رقم …"], ["Montant payé (MAD)", "Amount paid (MAD)", "المبلغ المؤدى (درهم)"], ["Date du paiement", "Payment date", "تاريخ الأداء"], ["Déclarer le paiement", "Declare the payment", "التصريح بالأداء"], ["Cette déclaration prévient l’équipe LiliaTrust, qui vérifie le paiement puis met à jour le statut. Ajoutez vos justificatifs ci-dessous.", "This declaration notifies the LiliaTrust team, which checks the payment and then updates the status. Add your supporting documents below.", "يُشعر هذا التصريح فريق LiliaTrust الذي يتحقق من الأداء ثم يحدّث الحالة. أضف مستنداتك الداعمة أدناه."], ["Vous pouvez à tout moment ajouter des justificatifs de paiement (virement, chèque, reçu…) : l’équipe LiliaTrust est prévenue.", "You can add proof of payment (transfer, cheque, receipt…) at any time: the LiliaTrust team is notified.", "يمكنك في أي وقت إضافة مستندات الأداء (تحويل، شيك، وصل…): يتم إشعار فريق LiliaTrust."], ["Seuls un administrateur ou l’agent en charge du dossier peuvent modifier le workflow.", "Only an administrator or the agent in charge of the case can change the workflow.", "لا يمكن تعديل مسار المعالجة إلا من قِبل مسؤول أو الوكيل المكلف بالملف."], ["Vous pourrez modifier le workflow dès que vous aurez assigné un dossier Juridique ou Recouvrement de ce client à une société (section « Juridique » / « Recouvrement »).", "You will be able to change the workflow once you have assigned a Legal or Collections case of this client to a company (\"Legal\" / \"Collections\" section).", "يمكنك تعديل مسار المعالجة بمجرد إسناد ملف قانوني أو تحصيل لهذا العميل إلى شركة (قسم «قانوني» / «التحصيل»)."], ["Seuls le déclarant et un administrateur peuvent ajouter des pièces.", "Only the declarant and an administrator can add documents.", "لا يمكن إضافة المستندات إلا من قِبل المصرِّح أو مسؤول."], ["En attente", "Pending", "قيد الانتظار"], ["Déclaré le", "Declared on", "صُرِّح به بتاريخ"], ["Enregistré par", "Recorded by", "سُجّل بواسطة"], ["« Confirmer » enregistre le paiement déclaré (le workflow passe à « Régularisé » si l’incident est soldé).", "\"Confirm\" records the declared payment (the workflow becomes \"Settled\" if the incident is fully paid).", "«تأكيد» يسجّل الأداء المصرَّح به (يصبح المسار «تمت التسوية» إذا تم سداد الحادث بالكامل)."], ["Généré automatiquement suite à un échec de vérification", "Automatically generated after a failed verification", "تم إنشاؤه تلقائيًا إثر فشل التحقق"], ["Voir les", "See the", "عرض"], ["Ouvrir l’incident", "Open the incident", "فتح الحادث"], ["Clients Professionnels & Entités (Vue Réseau Transparente)", "Business clients & entities (transparent network view)", "العملاء المهنيون والكيانات (عرض شفاف للشبكة)"], ["Afficher uniquement les incidents déclarés par les partenaires", "Show only incidents declared by partners", "عرض الحوادث التي صرّح بها الشركاء فقط"], ["Filtre inactif : tous les incidents du réseau sont affichés.", "Filter off: all network incidents are shown.", "المرشّح غير مفعّل: يتم عرض جميع حوادث الشبكة."], ["Filtre actif : seuls les clients et incidents déclarés par un utilisateur Partenaire sont affichés.", "Filter on: only clients and incidents declared by a Partner user are shown.", "المرشّح مفعّل: لا تُعرض إلا العملاء والحوادث التي صرّح بها مستخدم شريك."], ["Nom / Raison Sociale", "Name / Company name", "الاسم / الاسم التجاري"], ["Incidents Globaux", "Network incidents", "الحوادث الإجمالية"], ["Fiche Holistique", "Full record", "الملف الشامل"], ["Aucun résultat", "No result", "لا توجد نتائج"], ["Type :", "Type:", "النوع:"], ["RC/CNE :", "RC/CNE:", "RC/CNE:"], ["ICE :", "ICE:", "ICE:"], ["Téléphone :", "Phone:", "الهاتف:"], ["Adresse :", "Address:", "العنوان:"], ["Workflows Actifs & Suivi des Tickets", "Active workflows & ticket follow-up", "المسارات النشطة ومتابعة الملفات"], ["Suivi des Tickets Juridique & Recouvrement", "Legal & Collections ticket follow-up", "متابعة الملفات القانونية وملفات التحصيل"], ["Ticket Juridique :", "Legal ticket:", "الملف القانوني:"], ["Ticket Recouvrement :", "Collections ticket:", "ملف التحصيل:"], ["Non assigné(e) à une société", "Not assigned to a company", "غير مسند إلى شركة"], ["Suivi en lecture seule : les dossiers sont pris en charge par l’équipe LiliaTrust (administrateurs et agents).", "Read-only follow-up: cases are handled by the LiliaTrust team (administrators and agents).", "متابعة للقراءة فقط: يتولى فريق LiliaTrust (المسؤولون والوكلاء) معالجة الملفات."], ["N° Incident", "Incident no.", "رقم الحادث"], ["Ouvrir / Gérer Juridique", "Open / Manage Legal", "فتح / إدارة الملف القانوني"], ["Ouvrir / Gérer Recouvrement", "Open / Manage Collections", "فتح / إدارة ملف التحصيل"], ["Gérer Juridique", "Manage Legal", "إدارة الملف القانوني"], ["Gérer Recouvrement", "Manage Collections", "إدارة ملف التحصيل"], ["Vous pouvez ouvrir un ticket Juridique ou Recouvrement uniquement pour un client sur lequel vous avez déclaré un incident.", "You can open a Legal or Collections ticket only for a client on which you have declared an incident.", "يمكنك فتح ملف قانوني أو تحصيل فقط لعميل صرّحت بحادث بشأنه."], ["Vous ne pouvez ouvrir un ticket que pour un client sur lequel vous avez déclaré un incident.", "You can only open a ticket for a client on which you have declared an incident.", "لا يمكنك فتح ملف إلا لعميل صرّحت بحادث بشأنه."], ["Données personnelles (loi 09-08)", "Personal data (law 09-08)", "المعطيات الشخصية (القانون 09-08)"], ["Droit à l’effacement ou à l’anonymisation de cette entité. Opérations irréversibles, enregistrées dans le journal d’audit.", "Right to erasure or anonymization of this entity. Irreversible operations, recorded in the audit log.", "الحق في المحو أو إخفاء هوية هذا الكيان. عمليات لا رجعة فيها، تُسجَّل في سجل التدقيق."], ["Anonymiser", "Anonymize", "إخفاء الهوية"], ["Effacer définitivement", "Erase permanently", "محو نهائي"], ["Effacer", "Erase", "محو"], ["Assistance Juridique", "Legal Assistance", "المساعدة القانونية"], ["Cabinet juridique assigné(e)", "Assigned law firm", "المكتب القانوني المسند"], ["Société de recouvrement assigné(e)", "Assigned collection company", "شركة التحصيل المسندة"], ["Initié par", "Opened by", "فُتح بواسطة"], ["Assigné par", "Assigned by", "أُسند بواسطة"], ["Nouveau", "New", "جديد"], ["En analyse", "Under analysis", "قيد التحليل"], ["Documents demandés", "Documents requested", "مستندات مطلوبة"], ["En cours", "In progress", "قيد المعالجة"], ["Résolu", "Resolved", "تم الحل"], ["Clôturé", "Closed", "مغلق"], ["Relance amiable", "Friendly reminder", "تذكير ودّي"], ["Négociation", "Negotiation", "تفاوض"], ["Promesse de paiement", "Payment promise", "وعد بالأداء"], ["Payé", "Paid", "مؤدى"], ["Escalade juridique", "Legal escalation", "تصعيد قانوني"], ["Échec / clôturé", "Failed / closed", "فشل / مغلق"], ["Non assigné", "Not assigned", "غير مسند"], ["👤 Agent", "👤 Agent", "👤 وكيل"], ["Les lignes surlignées sont les dossiers pris en charge par un agent.", "Highlighted rows are cases handled by an agent.", "الصفوف المميّزة هي ملفات يتولاها وكيل."], ["Les lignes surlignées sont les dossiers pris en charge par un agent ; la barre plus marquée indique vos propres dossiers.", "Highlighted rows are cases handled by an agent; the bolder bar marks your own cases.", "الصفوف المميّزة هي ملفات يتولاها وكيل؛ والشريط الأوضح يشير إلى ملفاتك الخاصة."], ["Cliquez sur un numéro de dossier pour consulter les données de l’incident et les exporter en PDF. Les dossiers sont ouverts par les administrateurs et les partenaires, et traités par les administrateurs et les agents. Premier arrivé, premier servi : l’agent qui assigne un dossier à une société en devient le responsable.", "Click a case number to view the incident data and export it as PDF. Cases are opened by administrators and partners, and handled by administrators and agents. First come, first served: the agent who assigns a case to a company becomes its owner.", "انقر على رقم الملف للاطلاع على معطيات الحادث وتصديرها بصيغة PDF. يفتح الملفات المسؤولون والشركاء، ويعالجها المسؤولون والوكلاء. الأسبقية لمن يصل أولاً: الوكيل الذي يسند ملفًا إلى شركة يصبح مسؤولاً عنه."], ["Consulter le dossier", "View the case", "عرض الملف"], ["Assignez d’abord le dossier à une société", "Assign the case to a company first", "أسند الملف إلى شركة أولاً"], ["Assigner", "Assign", "إسناد"], ["— Aucun(e) (retirer l’assignation) —", "— None (remove assignment) —", "— لا شيء (إلغاء الإسناد) —"], ["Dossier pris en charge", "Case taken in charge", "ملف قيد التكفل"], ["Nouvel agent", "New agent", "الوكيل الجديد"], ["Réattribuer", "Reassign", "إعادة الإسناد"], ["🔁 Réattribuer un dossier à un autre agent", "🔁 Reassign a case to another agent", "🔁 إعادة إسناد ملف إلى وكيل آخر"], ["Utile quand l’agent qui a pris le dossier en charge est absent : le nouvel agent en devient le responsable (statut et suivi des incidents).", "Useful when the agent in charge is absent: the new agent becomes responsible (status and incident follow-up).", "مفيد عند غياب الوكيل المكلف: يصبح الوكيل الجديد المسؤول (الحالة ومتابعة الحوادث)."], ["Aucun agent actif.", "No active agent.", "لا يوجد وكيل نشط."], ["📖 Cabinets juridiques", "📖 Law firms", "📖 المكاتب القانونية"], ["📖 Sociétés de recouvrement", "📖 Collection companies", "📖 شركات التحصيل"], ["Téléphone(s)", "Phone(s)", "الهاتف"], ["Téléphone 2", "Phone 2", "الهاتف 2"], ["Email *", "Email *", "البريد الإلكتروني *"], ["Tous les champs marqués * sont obligatoires. Seul un administrateur peut modifier ou désactiver une fiche ensuite.", "All fields marked * are required. Only an administrator can later edit or deactivate a record.", "جميع الحقول المعلَّمة بـ * إلزامية. لا يمكن إلا للمسؤول تعديل البطاقة أو تعطيلها لاحقًا."], ["Nom de la société / du cabinet", "Company / firm name", "اسم الشركة / المكتب"], ["Rue, Ville", "Street, city", "الشارع، المدينة"], ["Montant du dossier (à l’ouverture)", "Case amount (at opening)", "مبلغ الملف (عند الفتح)"], ["Restant dû aujourd’hui", "Remaining due today", "المتبقي المستحق اليوم"], ["Ouvert le", "Opened on", "فُتح بتاريخ"], ["Nom / Raison sociale", "Name / Company name", "الاسم / الاسم التجاري"], ["Dossier non encore assigné à une société.", "Case not yet assigned to a company.", "الملف غير مسند بعد إلى شركة."], ["Montant total", "Total amount", "المبلغ الإجمالي"], ["Réglé", "Settled", "مسدَّد"], ["Restant", "Remaining", "المتبقي"], ["Retard", "Delay", "التأخر"], ["Date de l’incident", "Incident date", "تاريخ الحادث"], ["N° pièce", "Document no.", "رقم الوثيقة"], ["Déclarant", "Declarant", "المصرِّح"], ["Pièces jointes", "Attachments", "المرفقات"], ["📄 Exporter en PDF", "📄 Export to PDF", "📄 تصدير إلى PDF"], ["Aucun dossier.", "No case.", "لا توجد ملفات."], ["Aucun ticket ouvert. Les tickets sont ouverts par les partenaires et les administrateurs ; les agents les traitent.", "No open ticket. Tickets are opened by partners and administrators; agents handle them.", "لا توجد ملفات مفتوحة. يفتح الملفات الشركاء والمسؤولون ويعالجها الوكلاء."], ["Un ticket existe déjà pour ce client.", "A ticket already exists for this client.", "يوجد ملف مسبق لهذا العميل."], ["Choisissez un dossier.", "Choose a case.", "اختر ملفًا."], ["Aucun changement.", "No change.", "لا يوجد تغيير."], ["Statut mis à jour et synchronisé", "Status updated and synchronized", "تم تحديث الحالة ومزامنتها"], ["Dossier réattribué.", "Case reassigned.", "تمت إعادة إسناد الملف."], ["Réattribution refusée : ", "Reassignment refused: ", "رُفضت إعادة الإسناد: "], ["Confier le dossier ", "Assign the case ", "إسناد الملف "], ["Fiche mise à jour.", "Record updated.", "تم تحديث البطاقة."], ["Aucune prise en charge depuis", "No handling for", "لا يوجد تكفل منذ"], ["Aucun dossier cabinet juridique pris en charge à réattribuer.", "No law-firm case in progress to reassign.", "لا يوجد ملف مكتب قانوني قيد التكفل لإعادة إسناده."], ["Aucun dossier société de recouvrement pris en charge à réattribuer.", "No collection-company case in progress to reassign.", "لا يوجد ملف شركة تحصيل قيد التكفل لإعادة إسناده."], ["cabinet juridique", "law firm", "مكتب قانوني"], ["société de recouvrement", "collection company", "شركة تحصيل"], ["Cabinet juridique", "Law firm", "مكتب قانوني"], ["Société de recouvrement", "Collection company", "شركة تحصيل"], ["Cabinets juridiques", "Law firms", "مكاتب قانونية"], ["Sociétés de recouvrement", "Collection companies", "شركات التحصيل"], ["Gestion des tickets", "Ticket management", "تدبير الملفات"], ["Ticket unique créé : ", "Ticket created: ", "تم إنشاء الملف: "], ["Création du ticket refusée : ", "Ticket creation refused: ", "رُفض إنشاء الملف: "], ["Assigner un dossier", "Assign a case", "إسناد ملف"], ["Bilan mensuel d’un partenaire", "A partner's monthly summary", "الحصيلة الشهرية لشريك"], ["Incidents déclarés, montants récupérés et vérifications effectuées sur le mois, avec l’état du portefeuille. Choisissez un partenaire et un mois.", "Incidents declared, amounts recovered and verifications performed during the month, with the portfolio status. Choose a partner and a month.", "الحوادث المصرّح بها والمبالغ المحصَّلة وعمليات التحقق المنجزة خلال الشهر، مع وضعية المحفظة. اختر شريكًا وشهرًا."], ["Incidents déclarés, montants récupérés et vérifications effectuées sur le mois, avec l’état du portefeuille.", "Incidents declared, amounts recovered and verifications performed during the month, with the portfolio status.", "الحوادث المصرّح بها والمبالغ المحصَّلة وعمليات التحقق المنجزة خلال الشهر، مع وضعية المحفظة."], ["Partenaire", "Partner", "الشريك"], ["Mois", "Month", "الشهر"], ["Afficher", "Show", "عرض"], ["📄 Télécharger en PDF", "📄 Download PDF", "📄 تنزيل PDF"], ["Choisissez un mois puis « Afficher ».", "Choose a month, then \"Show\".", "اختر شهرًا ثم «عرض»."], ["Montants récupérés", "Amounts recovered", "المبالغ المحصَّلة"], ["Vérifications", "Verifications", "عمليات التحقق"], ["Portefeuille ouvert", "Open portfolio", "المحفظة المفتوحة"], ["Dossiers juridique et recouvrement", "Legal and collection cases", "الملفات القانونية وملفات التحصيل"], ["N°", "No.", "رقم"], ["Incident", "Incident", "الحادث"], ["Aucun incident déclaré ce mois-ci.", "No incident declared this month.", "لا توجد حوادث مصرّح بها هذا الشهر."], ["Aucun paiement enregistré ce mois-ci.", "No payment recorded this month.", "لا توجد دفعات مسجَّلة هذا الشهر."], ["Aucun partenaire sélectionné.", "No partner selected.", "لم يتم اختيار أي شريك."], ["Aucun partenaire", "No partner", "لا يوجد شريك"], ["Choisissez un mois.", "Choose a month.", "اختر شهرًا."], ["Rapport indisponible : ", "Report unavailable: ", "التقرير غير متاح: "], ["👥 Utilisateurs", "👥 Users", "👥 المستخدمون"], ["🧾 Journal d’audit", "🧾 Audit log", "🧾 سجل التدقيق"], ["🛡 Conformité", "🛡 Compliance", "🛡 الامتثال"], ["Ajouter un utilisateur autorisé", "Add an authorized user", "إضافة مستخدم مصرَّح له"], ["Nom complet", "Full name", "الاسم الكامل"], ["Mot de passe initial (10 caractères minimum)", "Initial password (minimum 10 characters)", "كلمة المرور الأولية (10 أحرف على الأقل)"], ["Secteur d’activité (obligatoire pour PARTNER)", "Business sector (required for PARTNER)", "قطاع النشاط (إلزامي للشريك)"], ["Sélectionner un secteur", "Select a sector", "اختر قطاعًا"], ["Agroalimentaire", "Food industry", "الصناعات الغذائية"], ["Commerce de gros / Distribution", "Wholesale / Distribution", "تجارة الجملة / التوزيع"], ["Import / Export", "Import / Export", "الاستيراد / التصدير"], ["Industrie / Fabrication", "Industry / Manufacturing", "الصناعة / التصنيع"], ["Matériaux de construction", "Building materials", "مواد البناء"], ["Textile / Habillement", "Textile / Clothing", "النسيج / الملابس"], ["Pharmaceutique / Médical", "Pharmaceutical / Medical", "الصيدلة / الطب"], ["Électronique / Informatique", "Electronics / IT", "الإلكترونيات / المعلوميات"], ["Transport / Logistique", "Transport / Logistics", "النقل / اللوجستيك"], ["Services", "Services", "خدمات"], ["Autre", "Other", "أخرى"], ["Créer l'utilisateur", "Create user", "إنشاء المستخدم"], ["Utilisateurs enregistrés", "Registered users", "المستخدمون المسجَّلون"], ["Nom de l'utilisateur", "User name", "اسم المستخدم"], ["Ville, Pays", "City, country", "المدينة، البلد"], ["Email (non modifiable)", "Email (cannot be changed)", "البريد الإلكتروني (غير قابل للتعديل)"], ["Utilisateur créé.", "User created.", "تم إنشاء المستخدم."], ["Veuillez remplir le nom, l’email et le mot de passe initial.", "Please fill in the name, email and initial password.", "يرجى إدخال الاسم والبريد الإلكتروني وكلمة المرور الأولية."], ["Email invalide.", "Invalid email.", "بريد إلكتروني غير صالح."], ["Le mot de passe doit contenir au moins 10 caractères.", "The password must contain at least 10 characters.", "يجب أن تحتوي كلمة المرور على 10 أحرف على الأقل."], ["Le secteur d’activité est obligatoire pour un partenaire.", "The business sector is required for a partner.", "قطاع النشاط إلزامي بالنسبة للشريك."], ["Les deux mots de passe ne correspondent pas.", "The two passwords do not match.", "كلمتا المرور غير متطابقتين."], ["Le nom est obligatoire.", "The name is required.", "الاسم إلزامي."], ["Mot de passe modifié.", "Password changed.", "تم تغيير كلمة المرور."], ["Communiquez-le à l’utilisateur par un canal sûr ; il pourra le changer dans « Mon compte ».", "Give it to the user through a secure channel; they can change it in \"My account\".", "أبلغه للمستخدم عبر قناة آمنة؛ ويمكنه تغييره في «حسابي»."], ["Journal d’audit", "Audit log", "سجل التدقيق"], ["Les événements incidents, dossiers, sociétés, paiements, factures et données personnelles sont enregistrés par la base de données. Le filtre de dates interroge la base (2 000 lignes au plus) ; les autres filtres s’appliquent aux lignes chargées.", "Incident, case, company, payment, invoice and personal-data events are recorded by the database. The date filter queries the database (2,000 rows at most); the other filters apply to the loaded rows.", "يتم تسجيل أحداث الحوادث والملفات والشركات والأداءات والفواتير والمعطيات الشخصية من طرف قاعدة البيانات. يستعلم مرشّح التواريخ من القاعدة (2000 سطر كحد أقصى)؛ وتُطبَّق المرشّحات الأخرى على الأسطر المحمّلة."], ["Type d’action", "Action type", "نوع الإجراء"], ["Connexion / session", "Login / session", "الدخول / الجلسة"], ["Conformité et données", "Compliance and data", "الامتثال والمعطيات"], ["Paiements et facturation", "Payments and billing", "الأداءات والفوترة"], ["Utilisateurs et accès", "Users and access", "المستخدمون والولوج"], ["Tickets et dossiers", "Tickets and cases", "الملفات والتذاكر"], ["Recherches", "Searches", "عمليات البحث"], ["Rechercher dans l’action…", "Search in the action…", "البحث في الإجراء…"], ["Aucune entrée.", "No entry.", "لا توجد مدخلات."], ["Aucune ligne à exporter.", "No row to export.", "لا توجد أسطر للتصدير."], ["Journal d’audit indisponible : ", "Audit log unavailable: ", "سجل التدقيق غير متاح: "], ["Informations légales de l’éditeur", "Publisher's legal information", "المعلومات القانونية للناشر"], ["Elles alimentent les mentions légales et les factures. La raison sociale, l’ICE et l’adresse sont obligatoires pour émettre une facture.", "They feed the legal notice and the invoices. The company name, ICE and address are required to issue an invoice.", "تُستعمل في الإشعارات القانونية والفواتير. الاسم التجاري وICE والعنوان إلزامية لإصدار فاتورة."], ["Raison sociale", "Company name", "الاسم التجاري"], ["Forme juridique (SARL, SA…)", "Legal form (SARL, SA…)", "الشكل القانوني (SARL, SA…)"], ["Identifiant fiscal (IF)", "Tax ID (IF)", "المعرّف الجبائي (IF)"], ["Registre de commerce (RC)", "Trade register (RC)", "السجل التجاري (RC)"], ["Patente / taxe professionnelle", "Business tax (Patente)", "الباتيندا / الضريبة المهنية"], ["Ville", "City", "المدينة"], ["RIB (pour les virements)", "RIB (for transfers)", "RIB (للتحويلات)"], ["Taux de TVA (%)", "VAT rate (%)", "نسبة الضريبة على القيمة المضافة (%)"], ["Conditions de paiement (pied de facture)", "Payment terms (invoice footer)", "شروط الأداء (أسفل الفاتورة)"], ["Loi 09-08 et conservation des données", "Law 09-08 and data retention", "القانون 09-08 وحفظ المعطيات"], ["N° de récépissé CNDP", "CNDP receipt no.", "رقم وصل CNDP"], ["Contact pour exercer les droits (email)", "Contact to exercise rights (email)", "جهة الاتصال لممارسة الحقوق (بريد إلكتروني)"], ["Conservation (mois, 6 à 240)", "Retention (months, 6 to 240)", "مدة الحفظ (أشهر، من 6 إلى 240)"], ["Conditions d’utilisation (consentement)", "Terms of use (consent)", "شروط الاستعمال (الموافقة)"], ["Version actuelle :", "Current version:", "الإصدار الحالي:"], ["· Acceptée par", "· Accepted by", "· وافق عليه"], ["utilisateur(s) actif(s) sur", "active user(s) out of", "مستخدم(ين) نشط(ين) من أصل"], ["Publier une nouvelle version oblige chaque utilisateur à accepter de nouveau à sa prochaine connexion. À faire après toute modification des mentions légales.", "Publishing a new version requires every user to accept again at their next login. Do this after any change to the legal notice.", "يُلزم نشر إصدار جديد كل مستخدم بالموافقة من جديد عند دخوله القادم. يُنجز بعد كل تعديل للإشعارات القانونية."], ["Voir les mentions légales", "View the legal notice", "عرض الإشعارات القانونية"], ["Publier une nouvelle version", "Publish a new version", "نشر إصدار جديد"], ["Durée de conservation", "Retention period", "مدة الحفظ"], ["Rechercher les dossiers à anonymiser", "Find records to anonymize", "البحث عن الملفات الواجب إخفاء هويتها"], ["Anonymiser ou effacer un client", "Anonymize or erase a client", "إخفاء هوية عميل أو محوه"], ["Droit à l’effacement.", "Right to erasure.", "الحق في المحو."], ["Doublons potentiels", "Potential duplicates", "تكرارات محتملة"], ["Même RC/CNE, ICE ou téléphone saisi sous des noms différents.", "Same RC/CNE, ICE or phone entered under different names.", "نفس RC/CNE أو ICE أو الهاتف مُدخل بأسماء مختلفة."], ["Aucun doublon détecté.", "No duplicate detected.", "لم يتم رصد أي تكرار."], ["Dernière activité", "Last activity", "آخر نشاط"], ["Purger le journal ancien", "Purge the old log", "تطهير السجل القديم"], ["Opération annulée.", "Operation cancelled.", "تم إلغاء العملية."], ["Effacement annulé.", "Erasure cancelled.", "تم إلغاء المحو."], ["Client anonymisé.", "Client anonymized.", "تم إخفاء هوية العميل."], ["Client effacé.", "Client erased.", "تم محو العميل."], ["Ce client est déjà anonymisé.", "This client is already anonymized.", "تم إخفاء هوية هذا العميل مسبقًا."], ["Paramètres enregistrés.", "Settings saved.", "تم حفظ الإعدادات."], ["Taux de TVA invalide (0 à 100).", "Invalid VAT rate (0 to 100).", "نسبة الضريبة غير صالحة (من 0 إلى 100)."], ["Conservation : un nombre entier de mois entre 6 et 240.", "Retention: a whole number of months between 6 and 240.", "مدة الحفظ: عدد صحيح من الأشهر بين 6 و240."], ["Email de contact invalide.", "Invalid contact email.", "بريد الاتصال غير صالح."], ["Enregistrement refusé : ", "Save refused: ", "رُفض الحفظ: "], ["Nouvelle version publiée : ", "New version published: ", "تم نشر إصدار جديد: "], ["Opération refusée : ", "Operation refused: ", "رُفضت العملية: "], ["Anonymisation refusée : ", "Anonymization refused: ", "رُفض إخفاء الهوية: "], ["Effacement refusé : ", "Erasure refused: ", "رُفض المحو: "], ["Appliquer la politique de conservation ? Cette opération est irréversible.", "Apply the retention policy? This operation is irreversible.", "هل تريد تطبيق سياسة الحفظ؟ هذه العملية لا رجعة فيها."], ["Tous les utilisateurs devront accepter de nouveau les conditions à leur prochaine connexion. Continuer ?", "All users will have to accept the terms again at their next login. Continue?", "سيتعين على جميع المستخدمين الموافقة على الشروط من جديد عند دخولهم القادم. هل تريد المتابعة؟"], ["Les paramètres de conformité sont indisponibles : exécutez la dernière version du script SQL (section 10).", "Compliance settings are unavailable: run the latest version of the SQL script (section 10).", "إعدادات الامتثال غير متاحة: نفّذ آخر إصدار من سكربت SQL (القسم 10)."], ["Doublon potentiel détecté", "Potential duplicate detected", "تم رصد تكرار محتمل"], ["Utiliser ce client", "Use this client", "استعمال هذا العميل"], ["Créer quand même", "Create anyway", "إنشاء رغم ذلك"], ["Si c’est bien la même entité, utilisez le client existant pour éviter un doublon. Sinon, créez un nouveau client.", "If it is the same entity, use the existing client to avoid a duplicate. Otherwise, create a new client.", "إذا كان الكيان نفسه، فاستعمل العميل الموجود لتفادي التكرار. وإلا فأنشئ عميلاً جديدًا."], ["Création du client refusée : ", "Client creation refused: ", "رُفض إنشاء العميل: "], ["Mon compte", "My account", "حسابي"], ["Nom :", "Name:", "الاسم:"], ["Email :", "Email:", "البريد الإلكتروني:"], ["Rôle :", "Role:", "الدور:"], ["Changer mon mot de passe", "Change my password", "تغيير كلمة المرور"], ["Nouveau mot de passe (10 caractères minimum)", "New password (minimum 10 characters)", "كلمة المرور الجديدة (10 أحرف على الأقل)"], ["Changer le mot de passe", "Change password", "تغيير كلمة المرور"], ["Conditions d’utilisation et protection des données", "Terms of use and data protection", "شروط الاستعمال وحماية المعطيات"], ["Avant de continuer, veuillez prendre connaissance des mentions légales et de la politique de confidentialité (loi 09-08).", "Before continuing, please read the legal notice and the privacy policy (law 09-08).", "قبل المتابعة، يرجى الاطلاع على الإشعارات القانونية وسياسة الخصوصية (القانون 09-08)."], ["Accepter et continuer", "Accept and continue", "قبول والمتابعة"], ["Conditions d’utilisation", "Terms of use", "شروط الاستعمال"], ["Enregistrement du consentement impossible : ", "Unable to record consent: ", "تعذّر تسجيل الموافقة: "], ["Abonné depuis le", "Subscribed since", "مشترك منذ"], ["Total à régler", "Total to pay", "المجموع المستحق"], ["Mois en cours (estimation)", "Current month (estimate)", "الشهر الجاري (تقدير)"], ["Désignation", "Description", "التعيين"], ["Abonnement mensuel", "Monthly subscription", "الاشتراك الشهري"], ["Vérifications chèque", "Cheque verifications", "عمليات التحقق من الشيكات"], ["Vérifications KYC", "KYC verifications", "عمليات التحقق KYC"], ["Add-on Assistance juridique", "Legal assistance add-on", "إضافة المساعدة القانونية"], ["Add-on Recouvrement", "Collections add-on", "إضافة التحصيل"], ["Total estimé du mois", "Estimated total for the month", "المجموع التقديري للشهر"], ["📄 Exporter l’estimation en PDF", "📄 Export the estimate as PDF", "📄 تصدير التقدير بصيغة PDF"], ["Relevés mensuels", "Monthly statements", "الكشوفات الشهرية"], ["Un relevé est généré automatiquement à la fin de chaque mois et n’est plus modifié ensuite, même si les tarifs changent.", "A statement is generated automatically at the end of each month and is never modified afterwards, even if rates change.", "يُنشأ كشف تلقائيًا في نهاية كل شهر ولا يُعدَّل بعد ذلك، حتى لو تغيرت التعريفات."], ["Émis", "Issued", "صادر"], ["Clôture anticipée", "Early closing", "إغلاق مبكر"], ["Compte désactivé", "Account deactivated", "حساب معطّل"], ["Compte désactivé.", "Account deactivated.", "الحساب معطّل."], ["Plus aucun frais ne s’accumule. Pour le réactiver : Administration → Réactiver (l’abonnement redémarre à la date de réactivation).", "No further fees accrue. To reactivate: Administration → Reactivate (the subscription restarts on the reactivation date).", "لم تعد هناك أي رسوم تتراكم. لإعادة التفعيل: الإدارة ← إعادة التفعيل (يبدأ الاشتراك من جديد في تاريخ إعادة التفعيل)."], ["Aucun relevé : le premier sera généré à la fin du mois en cours.", "No statement yet: the first one will be generated at the end of the current month.", "لا يوجد كشف: سيُنشأ الأول في نهاية الشهر الجاري."], ["📄 PDF", "📄 PDF", "📄 PDF"], ["🧾 Émettre la facture", "🧾 Issue invoice", "🧾 إصدار الفاتورة"], ["Marquer payé", "Mark as paid", "تعليم كمؤدى"], ["Marquer non payé", "Mark as unpaid", "تعليم كغير مؤدى"], ["🔒 Clôturer le paiement", "🔒 Close the payment", "🔒 إغلاق الأداء"], ["Émet immédiatement le relevé du mois jusqu’à maintenant, même avant la fin du mois.", "Immediately issues the statement for the month up to now, even before the end of the month.", "يُصدر فورًا كشف الشهر إلى حدود الآن، حتى قبل نهاية الشهر."], ["Paiement reçu", "Payment received", "تم استلام الأداء"], ["Paiement non reçu", "Payment not received", "لم يتم استلام الأداء"], [": tous les relevés impayés de ce partenaire sont marqués payés, son compte reste actif et le reste du mois sera facturé normalement.", ": all unpaid statements of this partner are marked as paid, the account stays active and the rest of the month will be billed normally.", ": يتم تعليم جميع الكشوفات غير المؤداة لهذا الشريك كمؤداة، ويبقى حسابه نشطًا ويُفوتر ما تبقى من الشهر بشكل عادي."], [": le solde reste impayé et le", ": the balance remains unpaid and the", ": يبقى الرصيد غير مؤدى و"], ["compte du partenaire est désactivé", "partner's account is deactivated", "يتم تعطيل حساب الشريك"], ["(plus de connexion).", "(no more login).", "(لا مزيد من الدخول)."], ["✅ Paiement reçu", "✅ Payment received", "✅ تم استلام الأداء"], ["❌ Paiement non reçu : désactiver le compte", "❌ Payment not received: deactivate the account", "❌ لم يتم استلام الأداء: تعطيل الحساب"], ["Référence du virement / chèque, motif…", "Transfer / cheque reference, reason…", "مرجع التحويل / الشيك، السبب…"], ["⚙️ Tarifs et abonnement (administrateur)", "⚙️ Rates and subscription (administrator)", "⚙️ التعريفات والاشتراك (المسؤول)"], ["Les nouveaux tarifs s’appliquent au mois en cours et aux suivants. Les relevés déjà générés ne sont pas modifiés ; les partenaires sont notifiés.", "New rates apply to the current month and the following ones. Statements already generated are not modified; partners are notified.", "تُطبَّق التعريفات الجديدة على الشهر الجاري والأشهر الموالية. لا تُعدَّل الكشوفات المنشأة سابقًا؛ ويتم إشعار الشركاء."], ["Abonnement mensuel (MAD)", "Monthly subscription (MAD)", "الاشتراك الشهري (درهم)"], ["Vérification chèque (MAD)", "Cheque verification (MAD)", "التحقق من الشيك (درهم)"], ["Vérification KYC (MAD)", "KYC verification (MAD)", "التحقق KYC (درهم)"], ["Add-on juridique (% du montant déclaré)", "Legal add-on (% of declared amount)", "إضافة قانونية (% من المبلغ المصرّح به)"], ["Add-on recouvrement (% du montant déclaré)", "Collections add-on (% of declared amount)", "إضافة التحصيل (% من المبلغ المصرّح به)"], ["Enregistrer les tarifs", "Save rates", "حفظ التعريفات"], ["Modifier la date", "Change the date", "تعديل التاريخ"], ["Générer les relevés manquants", "Generate missing statements", "إنشاء الكشوفات الناقصة"], ["Valeurs invalides.", "Invalid values.", "قيم غير صالحة."], ["Un taux ne peut pas dépasser 100 %.", "A rate cannot exceed 100%.", "لا يمكن أن تتجاوز النسبة 100%."], ["Choisissez une date.", "Choose a date.", "اختر تاريخًا."], ["Émettre la facture du relevé ", "Issue the invoice for statement ", "إصدار فاتورة الكشف "], ["Un ICE comporte 15 chiffres.", "An ICE has 15 digits.", "يتكون ICE من 15 رقمًا."], ["Facture émise.", "Invoice issued.", "تم إصدار الفاتورة."], ["Émission refusée : ", "Issue refused: ", "رُفض الإصدار: "], ["Veuillez vous connecter.", "Please sign in.", "يرجى تسجيل الدخول."], ["Accès réservé aux administrateurs.", "Access reserved for administrators.", "الولوج مخصص للمسؤولين."], ["Section réservée aux administrateurs et agents.", "Section reserved for administrators and agents.", "قسم مخصص للمسؤولين والوكلاء."], ["Section non disponible pour votre profil.", "Section not available for your profile.", "القسم غير متاح لملفك الشخصي."], ["Cette section est réservée aux administrateurs.", "This section is reserved for administrators.", "هذا القسم مخصص للمسؤولين."], ["Accès refusé", "Access denied", "الولوج مرفوض"], ["Action réservée aux administrateurs.", "Action reserved for administrators.", "إجراء مخصص للمسؤولين."], ["Action impossible : ", "Action impossible: ", "الإجراء غير ممكن: "], ["Action refusée : ", "Action refused: ", "رُفض الإجراء: "], ["Veuillez remplir l’email et le mot de passe.", "Please enter your email and password.", "يرجى إدخال البريد الإلكتروني وكلمة المرور."], ["Service d’authentification indisponible. Réessayez plus tard.", "Authentication service unavailable. Please try again later.", "خدمة المصادقة غير متاحة. أعد المحاولة لاحقًا."], ["Identifiants incorrects ou compte non activé.", "Incorrect credentials or account not activated.", "بيانات الدخول غير صحيحة أو الحساب غير مفعّل."], ["Erreur de connexion. Vérifiez la configuration Supabase.", "Connection error. Check the Supabase configuration.", "خطأ في الاتصال. تحقق من إعداد Supabase."], ["Connexion réussie : ", "Signed in: ", "تم تسجيل الدخول: "], ["Session expirée après 30 minutes d’inactivité.", "Session expired after 30 minutes of inactivity.", "انتهت الجلسة بعد 30 دقيقة من الخمول."], ["Chargement des données impossible : ", "Unable to load data: ", "تعذّر تحميل البيانات: "], ["Données actualisées.", "Data refreshed.", "تم تحديث البيانات."], ["Annuaire indisponible : vérifiez la table profiles et ses règles RLS.", "Directory unavailable: check the profiles table and its RLS rules.", "الدليل غير متاح: تحقق من جدول profiles وقواعد RLS الخاصة به."], ["Déclaration refusée : ", "Declaration refused: ", "رُفض التصريح: "], ["Déclaration refusée", "Declaration refused", "رُفض التصريح"], ["Déclaration retirée.", "Declaration withdrawn.", "تم سحب التصريح."], ["Retrait refusé", "Withdrawal refused", "رُفض السحب"], ["Ouverture impossible : ", "Unable to open: ", "تعذّر الفتح: "], ["Choisissez au moins un fichier.", "Choose at least one file.", "اختر ملفًا واحدًا على الأقل."], ["Pièce retirée.", "Attachment removed.", "تم سحب المرفق."], ["Notifications lues effacées.", "Read notifications cleared.", "تم مسح الإشعارات المقروءة."], ["Module PDF indisponible : utilisez la fenêtre d’impression (« Enregistrer en PDF »).", "PDF module unavailable: use the print window (\"Save as PDF\").", "وحدة PDF غير متاحة: استعمل نافذة الطباعة («حفظ بصيغة PDF»)."], ["Module Excel indisponible : un fichier CSV (ouvrable dans Excel) a été téléchargé.", "Excel module unavailable: a CSV file (openable in Excel) was downloaded.", "وحدة Excel غير متاحة: تم تنزيل ملف CSV (قابل للفتح في Excel)."], ["Vous ne pouvez pas modifier le workflow de cet incident.", "You cannot change this incident's workflow.", "لا يمكنك تعديل مسار معالجة هذا الحادث."], ["Modification refusée par le serveur", "Change refused by the server", "رفض الخادم التعديل"], ["Modification refusée : ", "Change refused: ", "رُفض التعديل: "], ["Modification refusée", "Change refused", "رُفض التعديل"], ["Modification impossible : ", "Change impossible: ", "التعديل غير ممكن: "], ["Workflow mis à jour : ", "Workflow updated: ", "تم تحديث مسار المعالجة: "], ["Saisissez un montant supérieur à zéro.", "Enter an amount greater than zero.", "أدخل مبلغًا أكبر من الصفر."], ["Le paiement dépasse le montant restant (", "The payment exceeds the remaining amount (", "الأداء يتجاوز المبلغ المتبقي ("], ["Le montant dépasse le montant total de l’incident (", "The amount exceeds the incident's total amount (", "المبلغ يتجاوز المبلغ الإجمالي للحادث ("], ["Paiement refusé : ", "Payment refused: ", "رُفض الأداء: "], ["Traitement refusé : ", "Processing refused: ", "رُفضت المعالجة: "], ["Enregistré : ", "Recorded: ", "تم التسجيل: "], ["Assignation refusée", "Assignment refused", "رُفض الإسناد"], ["Création refusée : ", "Creation refused: ", "رُفض الإنشاء: "], ["Impossible de créer l’utilisateur : ", "Unable to create the user: ", "تعذّر إنشاء المستخدم: "], ["Changement refusé : ", "Change refused: ", "رُفض التغيير: "], ["Supabase est indisponible.", "Supabase is unavailable.", "Supabase غير متاح."], ["Client introuvable.", "Client not found.", "العميل غير موجود."], ["Aucun relevé", "No statement", "لا يوجد كشف"], ["Aucun partenaire actif", "No active partner", "لا يوجد شريك نشط"], ["Aucun partenaire actif.", "No active partner.", "لا يوجد شريك نشط."], ["Aucun partenaire actif enregistré.", "No active partner registered.", "لا يوجد شريك نشط مسجَّل."], ["Aucun incident enregistré.", "No incident recorded.", "لا توجد حوادث مسجَّلة."], ["Aucun incident enregistré sur cette entité.", "No incident recorded for this entity.", "لا توجد حوادث مسجَّلة بشأن هذا الكيان."], ["Aucun incident déclaré par un partenaire sur cette entité.", "No incident declared by a partner for this entity.", "لا توجد حوادث صرّح بها شريك بشأن هذا الكيان."], ["Déclaration retirée", "Declaration withdrawn", "تم سحب التصريح"], ["LiliaTrust – Risque client pour grossistes", "LiliaTrust – Customer risk for wholesalers", "LiliaTrust – مخاطر العملاء بالنسبة لتجار الجملة"], ["Facture", "Invoice", "فاتورة"], ["Vous pouvez modifier le workflow.", "You can change the workflow.", "يمكنك تعديل مسار المعالجة."], ["Désactiver le compte de", "Deactivate the account of", "تعطيل حساب"], ["Il ne pourra plus se connecter.", "They will no longer be able to sign in.", "لن يتمكن من الدخول بعد الآن."], ["Elle ne pourra plus être choisie pour de nouveaux dossiers (les dossiers existants gardent leur assignation).", "It can no longer be chosen for new cases (existing cases keep their assignment).", "لن يمكن اختيارها لملفات جديدة (تحتفظ الملفات الحالية بإسنادها)."], ["Anonymiser ces", "Anonymize these", "إخفاء هوية هذه"], ["client(s) et purger le journal ancien", "client(s) and purge the old log", "عميل(عملاء) وتطهير السجل القديم"], ["Aucun client à anonymiser. Le journal plus ancien que la durée de conservation sera purgé à la prochaine application.", "No client to anonymize. The log older than the retention period will be purged at the next application.", "لا يوجد عميل لإخفاء هويته. سيتم تطهير السجل الأقدم من مدة الحفظ عند التطبيق القادم."], ["ADMIN", "ADMIN", "مسؤول"], ["AGENT", "AGENT", "وكيل"], ["PARTNER", "PARTNER", "شريك"], ["Anomalie détectée", "Anomaly detected", "تم رصد خلل"], ["Attention requise", "Attention required", "يلزم الانتباه"], ["Vérification favorable", "Favorable verification", "تحقق إيجابي"], ["Le compte apparaît dans des incidents déclarés.", "The account appears in declared incidents.", "يظهر الحساب في حوادث مصرّح بها."], ["Compte signalé inactif.", "Account reported inactive.", "حساب مُبلَّغ عنه كغير نشط."], ["Cohérence partielle.", "Partial consistency.", "اتساق جزئي."], ["Chèque cohérent, aucun incident.", "Consistent cheque, no incident.", "شيك متسق، لا توجد حوادث."], ["Cliquez sur un numéro de dossier pour consulter les données de l’incident et les exporter en PDF. Les dossiers sont ouverts par les administrateurs et les partenaires, et traités par les administrateurs et les agents. Premier arrivé, premier servi : l’agent qui assigne un dossier à une société en devient le responsable ; il peut alors modifier son statut à tout moment, y compris après l’assignation, et garde la main sur le workflow des incidents de ce client.", "Click a case number to view the incident data and export it as PDF. Cases are opened by administrators and partners, and handled by administrators and agents. First come, first served: the agent who assigns a case to a company becomes its owner; he can then change its status at any time, including after the assignment, and keeps control of the workflow of this client's incidents.", "انقر على رقم الملف للاطلاع على معطيات الحادث وتصديرها بصيغة PDF. يفتح الملفات المسؤولون والشركاء، ويعالجها المسؤولون والوكلاء. الأسبقية لمن يصل أولاً: الوكيل الذي يسند ملفًا إلى شركة يصبح مسؤولاً عنه؛ ويمكنه حينئذ تعديل حالته في أي وقت، بما في ذلك بعد الإسناد، ويحتفظ بالتحكم في مسار معالجة حوادث هذا العميل."], [": l’identité (nom, RC, ICE, téléphones, adresse, RIB), les descriptions et les pièces jointes sont retirées, les montants et statuts restent pour la comptabilité.", ": identity (name, RC, ICE, phones, address, RIB), descriptions and attachments are removed; amounts and statuses remain for accounting.", ": تُزال الهوية (الاسم، RC، ICE، الهواتف، العنوان، RIB) والأوصاف والمرفقات، وتبقى المبالغ والحالات لأغراض المحاسبة."], [": le client, ses incidents, ses dossiers et ses pièces sont supprimés définitivement.", ": the client, its incidents, cases and documents are permanently deleted.", ": يُحذف العميل وحوادثه وملفاته ومستنداته نهائيًا."], ["Connexion réussie", "Login successful", "تم تسجيل الدخول بنجاح"], ["Payer", "Pay", "أداء"], ["Les dossiers non assignés apparaissent ici.", "Unassigned cases appear here.", "تظهر هنا الملفات غير المسندة."], ["Hello", "Hello", "مرحبًا"], ["Envoi…", "Sending…", "جارٍ الإرسال…"], ["Enregistrement…", "Saving…", "جارٍ الحفظ…"], ["Génération du PDF…", "Generating PDF…", "جارٍ إنشاء PDF…"], ["PDF…", "PDF…", "PDF…"], ["Enregistrer la modification", "Save the change", "حفظ التعديل"]];
+window.MONTHS = {
+  fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي', 'يونيو', 'يوليوز', 'غشت', 'شتنبر', 'أكتوبر', 'نونبر', 'دجنبر']
+};
+(function() {
+  const DICT = { en: Object.create(null), ar: Object.create(null) };
+  window.I18N_ROWS.forEach(r => { if (r[0] && r[1] != null) { DICT.en[r[0]] = r[1]; DICT.ar[r[0]] = r[2] != null ? r[2] : r[1]; } });
+  const KEYS = Object.keys(DICT.en);
+  const PREFIX = KEYS.filter(k => /\s$/.test(k) && k.trim().length > 4).sort((a, b) => b.length - a.length);
+  const LOOSE = KEYS.filter(k => k.trim().length >= 10).sort((a, b) => b.length - a.length);
+
+  // ---- patterns for strings that contain numbers, references or names
+  const PATS = [];
+  const sub = x => { const o = DICT[window.LANG][x]; return o == null ? x : o; };
+  const fill = (tpl, m) => tpl.replace(/\$(t?)(\d)/g, (_, t, i) => t ? sub(m[i] || '') : (m[i] || ''));
+  const P = (re, en, ar) => PATS.push([re, (m, L) => fill(L === 'en' ? en : ar, m)]);
+  P(/^(\d+) incident\(s\)( partenaire)?$/, '$1 incident(s)$2', '$1 حادث');
+  P(/^Déclarations Réseau Globales \((\d+)( \/ (\d+))?\)$/, 'Global network declarations ($1$2)', 'التصريحات الإجمالية للشبكة ($1$2)');
+  P(/^(\d+) notification\(s\) non lue\(s\)$/, '$1 unread notification(s)', '$1 إشعار(ات) غير مقروءة');
+  P(/^Fiche Holistique Réseau : (.+)$/, 'Full network record: $1', 'الملف الشامل للشبكة: $1');
+  P(/^Détails de l'Incident Réseau : (.+)$/, 'Network incident details: $1', 'تفاصيل حادث الشبكة: $1');
+  P(/^Incidents Déclarés par le Réseau \((.+)\)$/, 'Incidents declared by the network ($1)', 'الحوادث المصرّح بها من طرف الشبكة ($1)');
+  P(/^Incidents du client \((\d+)\)$/, 'Client incidents ($1)', 'حوادث العميل ($1)');
+  P(/^(\d+) jours?$/, '$1 day(s)', '$1 يوم');
+  P(/^(\d+) jour\(s\)$/, '$1 day(s)', '$1 يوم');
+  P(/^Statut : (.+)$/, 'Status: $t1', 'الحالة: $t1');
+  P(/^Initié par : (.+)$/, 'Opened by: $1', 'فُتح بواسطة: $1');
+  P(/^👤 Agent : (.+)$/, '👤 Agent: $1', '👤 الوكيل: $1');
+  P(/^Pris en charge par (.+)$/, 'Handled by $1', 'يتكفل به $1');
+  P(/^(Dossier|Ticket) ([A-Z]{3}-\d{4}-\d{4}) · (.+)$/, '$t1 $2 · $t3', '$t1 $2 · $t3');
+  P(/^([A-Z]{3}-\d{4}-\d{4}) · (.+?)( — (.+))?$/, '$1 · $t2$3', '$1 · $t2$3');
+  P(/^(\d+) incident\(s\) sur (\d+) déclaré\(s\) par un partenaire \(interrupteur en haut de la page\)\.$/, '$1 incident(s) out of $2 declared by a partner (switch at the top of the page).', '$1 حادث(حوادث) من أصل $2 صرّح بها شريك (المفتاح أعلى الصفحة).');
+  P(/^Filtre « partenaires » actif : (\d+) incident\(s\) sur (\d+)\.$/, '"Partners" filter on: $1 incident(s) out of $2.', 'مرشّح «الشركاء» مفعّل: $1 حادث(حوادث) من أصل $2.');
+  P(/^🏢 Assigner un dossier à un\(e\) (.+)$/, '🏢 Assign a case to a $t1', '🏢 إسناد ملف إلى $t1');
+  P(/^➕ Ajouter un\(e\) (.+)$/, '➕ Add a $t1', '➕ إضافة $t1');
+  P(/^Essayez l’ICE (\d+)\.$/, 'Try ICE $1.', 'جرّب ICE‏ $1.');
+  P(/^(.+) \((Juridique|Recouvrement)\)$/, '$1 ($t2)', '$1 ($t2)');
+  P(/^Montant reçu \(MAD, max (.+) MAD\)$/, 'Amount received (MAD, max $1 MAD)', 'المبلغ المستلم (درهم، الحد الأقصى $1 درهم)');
+  P(/^(\d+) paiements? déclarés? à vérifier$/, '$1 declared payment(s) to verify', '$1 أداء(ات) مصرَّح به(ها) للتحقق');
+  P(/^(\d+) dossiers? à prendre en charge$/, '$1 case(s) to take in charge', '$1 ملف(ات) في انتظار التكفل');
+  P(/^(\d+) dossiers? sans prise en charge depuis plus de 48 h$/, '$1 case(s) not handled for more than 48 h', '$1 ملف(ات) دون تكفل منذ أكثر من 48 ساعة');
+  P(/^Facturation en cours : (.+)$/, 'Billing in progress: $1', 'الفوترة الجارية: $1');
+  P(/^(\d+) incidents? suivis?$/, '$1 incident(s) followed', '$1 حادث(حوادث) قيد المتابعة');
+  P(/^(\d+) tickets? en cours$/, '$1 ticket(s) in progress', '$1 ملف(ات) قيد المعالجة');
+  P(/^(\d+) paiements? en attente de vérification$/, '$1 payment(s) awaiting verification', '$1 أداء(ات) في انتظار التحقق');
+  P(/^À régler : (.+)$/, 'To pay: $1', 'المستحق: $1');
+  P(/^(.+) — à régler : (.+)$/, '$1 — to pay: $2', '$1 — المستحق: $2');
+  P(/^Incidents déclarés en (.+)$/, 'Incidents declared in $1', 'الحوادث المصرّح بها في $1');
+  P(/^(\d+) paiement\(s\)$/, '$1 payment(s)', '$1 أداء(ات)');
+  P(/^(\d+) chèque\(s\) · (\d+) KYC$/, '$1 cheque(s) · $2 KYC', '$1 شيك(ات) · $2 KYC');
+  P(/^(.+) restant$/, '$1 remaining', '$1 متبقٍ');
+  P(/^Utilisateurs enregistrés \((\d+)\)$/, 'Registered users ($1)', 'المستخدمون المسجَّلون ($1)');
+  P(/^Modifier : (.+)$/, 'Edit: $1', 'تعديل: $1');
+  P(/^(\d+) ligne\(s\) sur (\d+) chargée\(s\)(.*)$/, '$1 row(s) out of $2 loaded$3', '$1 سطر(أسطر) من أصل $2 محمَّلة$3');
+  P(/^ · affichage des (\d+) plus récentes \(l’export contient tout\)$/, ' · showing the $1 most recent (the export contains everything)', ' · عرض أحدث $1 (يحتوي التصدير على الكل)');
+  P(/^Sont concernés les clients sans activité depuis plus de (\d+) mois dont tous les incidents sont clôturés \(Régularisé \/ Rejeté\)\. Ils sont anonymisés ; les lignes du journal plus anciennes sont supprimées\.$/,
+    'Concerned are clients with no activity for more than $1 months whose incidents are all closed (Settled / Rejected). They are anonymized; older log lines are deleted.',
+    'المعنيون هم العملاء دون نشاط منذ أكثر من $1 شهرًا والذين أُغلقت جميع حوادثهم (تمت التسوية / مرفوض). تُخفى هويتهم وتُحذف أسطر السجل الأقدم.');
+  P(/^Mois en cours \(estimation\) · (.+)$/, 'Current month (estimate) · $1', 'الشهر الجاري (تقدير) · $1');
+  P(/^relevés impayés (.+) \+ mois en cours (.+)$/, 'unpaid statements $1 + current month $2', 'كشوفات غير مؤداة $1 + الشهر الجاري $2');
+  P(/^(.+) \/ mois$/, '$1 / month', '$1 / شهر');
+  P(/^(.+) \/ mois · (\d+) jour\(s\) sur (\d+) \(prorata\)$/, '$1 / month · $2 day(s) of $3 (pro rata)', '$1 / شهر · $2 يوم(أيام) من $3 (بالتناسب)');
+  P(/^(.+) % de (.+) \((\d+) incident\(s\) liés à un dossier juridique ouvert\)$/, '$1 % of $2 ($3 incident(s) linked to an open legal case)', '$1 % من $2 ($3 حادث(حوادث) مرتبطة بملف قانوني مفتوح)');
+  P(/^(.+) % de (.+) \((\d+) incident\(s\) liés à un dossier de recouvrement ouvert\)$/, '$1 % of $2 ($3 incident(s) linked to an open collections case)', '$1 % من $2 ($3 حادث(حوادث) مرتبطة بملف تحصيل مفتوح)');
+  P(/^Voir les (\d+) incident\(s\) concerné\(s\)$/, 'See the $1 incident(s) concerned', 'عرض الحوادث المعنية ($1)');
+  P(/^Début d’abonnement de (.+)$/, 'Subscription start of $1', 'بداية اشتراك $1');
+  P(/^Version des conditions : (\d+)$/, 'Terms version: $1', 'إصدار الشروط: $1');
+  P(/^J’ai lu et j’accepte les mentions légales et la politique de confidentialité \(version (\d+)\)\.$/, 'I have read and accept the legal notice and the privacy policy (version $1).', 'قرأتُ الإشعارات القانونية وسياسة الخصوصية وأوافق عليها (الإصدار $1).');
+  P(/^Anonymiser ces (\d+) client\(s\) et purger le journal ancien$/, 'Anonymize these $1 client(s) and purge the old log', 'إخفاء هوية هؤلاء العملاء ($1) وتطهير السجل القديم');
+  P(/^Aucune prise en charge depuis (\d+) h \(délai : 48 h\)$/, 'Not handled for $1 h (deadline: 48 h)', 'لا يوجد تكفل منذ $1 ساعة (المهلة: 48 ساعة)');
+  P(/^(\S+) : aucune prise en charge depuis plus de 48 h$/, '$1: not handled for more than 48 h', '$1: لا يوجد تكفل منذ أكثر من 48 ساعة');
+  P(/^(\S+) · (.+) : aucune prise en charge depuis plus de 48 h$/, '$1 · $2: not handled for more than 48 h', '$1 · $2: لا يوجد تكفل منذ أكثر من 48 ساعة');
+  P(/^(\S+) vous a été confié par un administrateur$/, '$1 has been assigned to you by an administrator', 'تم إسناد $1 إليك من طرف مسؤول');
+  P(/^(\S+) a été confié à (.+) par un administrateur$/, '$1 has been assigned to $2 by an administrator', 'تم إسناد $1 إلى $2 من طرف مسؤول');
+  P(/^Aucun dossier (.+) pris en charge à réattribuer\.$/, 'No $t1 case in progress to reassign.', 'لا يوجد ملف ($t1) قيد التكفل لإعادة إسناده.');
+  P(/^Désactiver le compte de (.+) \((.+)\) \? Il ne pourra plus se connecter\.$/, 'Deactivate the account of $1 ($2)? They will no longer be able to sign in.', 'تعطيل حساب $1 ($2)؟ لن يتمكن من الدخول بعد الآن.');
+  P(/^Désactiver « (.+) » \? Elle ne pourra plus être choisie pour de nouveaux dossiers \(les dossiers existants gardent leur assignation\)\.$/, 'Deactivate "$1"? It can no longer be chosen for new cases (existing cases keep their assignment).', 'تعطيل «$1»؟ لن يمكن اختياره لملفات جديدة (تحتفظ الملفات الحالية بإسنادها).');
+  P(/^Confier le dossier (.*) à (.+) \?$/, 'Assign case $1 to $2?', 'إسناد الملف $1 إلى $2؟');
+  P(/^Anonymiser « (.+) » \? Identité, descriptions et pièces jointes seront retirées de façon irréversible\.$/, 'Anonymize "$1"? Identity, descriptions and attachments will be removed irreversibly.', 'إخفاء هوية «$1»؟ ستُزال الهوية والأوصاف والمرفقات بشكل نهائي.');
+  P(/^Effacement définitif de « (.+) » : le client, ses (\d+) incident\(s\), ses dossiers et ses pièces seront supprimés\.\nTapez EFFACER pour confirmer\.$/, 'Permanent erasure of "$1": the client, its $2 incident(s), cases and documents will be deleted.\nType EFFACER to confirm.', 'محو نهائي لـ «$1»: سيتم حذف العميل و$2 حادث(حوادث) وملفاته ومستنداته.\nاكتب EFFACER للتأكيد.');
+  P(/^Émettre la facture du relevé (.+) \? Une facture émise ne peut plus être modifiée\.$/, 'Issue the invoice for statement $1? An issued invoice can no longer be modified.', 'إصدار فاتورة الكشف $1؟ لا يمكن تعديل الفاتورة بعد إصدارها.');
+  P(/^ICE du client facturé \((.*)\) — obligatoire sur une facture marocaine\.\nLaissez vide pour émettre sans ICE\.$/, 'ICE of the invoiced client ($1) — mandatory on a Moroccan invoice.\nLeave empty to issue without ICE.', 'ICE العميل المفوتَر ($1) — إلزامي في الفاتورة المغربية.\nاتركه فارغًا للإصدار دون ICE.');
+  P(/^🧾 Facture (FAC-\d{4}-\d{5})$/, '🧾 Invoice $1', '🧾 الفاتورة $1');
+  P(/^Consultation du rapport mensuel (.+)$/, 'Monthly report viewed $1', 'الاطلاع على التقرير الشهري $1');
+  P(/^Ticket (.+) existe déjà pour ce client\.$/, 'A $1 ticket already exists for this client.', 'يوجد ملف $1 مسبق لهذا العميل.');
+  P(/^Un ticket (.+) existe déjà pour ce client\.$/, 'A $1 ticket already exists for this client.', 'يوجد ملف $1 مسبق لهذا العميل.');
+  P(/^Le paiement dépasse le montant restant \((.+)\)\.?$/, 'The payment exceeds the remaining amount ($1).', 'الأداء يتجاوز المبلغ المتبقي ($1).');
+  P(/^Le montant dépasse le montant total de l’incident \((.+)\)\.?$/, 'The amount exceeds the incident total ($1).', 'المبلغ يتجاوز المبلغ الإجمالي للحادث ($1).');
+  P(/^Paiement de (.+) enregistré.*$/, 'Payment of $1 recorded.', 'تم تسجيل أداء بقيمة $1.');
+  // statuses inside names: "Alpha — RC1" etc. are data and stay untouched
+
+  const MON = new RegExp('\\b(' + window.MONTHS.fr.join('|') + ')\\s+(\\d{4})\\b', 'gi');
+  const finish = (s, L) => {
+    let o = s.replace(MON, (m, mo, y) => { const i = window.MONTHS.fr.indexOf(mo.toLowerCase()); return i < 0 ? m : window.MONTHS[L][i] + ' ' + y; });
+    if (L === 'ar') o = o.replace(/(\d)\s*MAD\b/g, '$1 درهم').replace(/\(MAD\)/g, '(درهم)');
+    return o;
+  };
+  const lookup = core => {
+    const L = window.LANG, d = DICT[L];
+    if (d[core] != null) return finish(d[core], L);
+    for (const p of PATS) { const m = p[0].exec(core); if (m) return finish(p[1](m, L), L); }
+    for (const k of PREFIX) { if (core.startsWith(k) && core.length > k.length) return d[k] + core.slice(k.length); }
+    const f = finish(core, L);
+    return f !== core ? f : null;
+  };
+  // full sentences with names inside (toasts, confirm / prompt dialogs): replace the known phrases
+  const loose = core => {
+    let o = lookup(core);
+    if (o != null) return o;
+    const L = window.LANG, d = DICT[L];
+    let changed = false; o = core;
+    for (const k of LOOSE) { if (o.indexOf(k) >= 0) { o = o.split(k).join(d[k]); changed = true; } }
+    return changed ? finish(o, L) : null;
+  };
+  window.tr = function(s, looseMode) {
+    if (window.LANG === 'fr' || s == null || s === '') return s;
+    const str = String(s), m = /^(\s*)([\s\S]*?)(\s*)$/.exec(str);
+    if (!m[2]) return str;
+    let out = looseMode ? loose(m[2]) : lookup(m[2]);
+    if (out == null && /\s{2,}|\n/.test(m[2])) { const n = m[2].replace(/\s+/g, ' '); out = looseMode ? loose(n) : lookup(n); }
+    return out == null ? str : m[1] + out + m[3];
+  };
+
+  // ---- DOM translation (originals are remembered so that the language can be switched back and forth)
+  const TXT = new WeakMap(), ATT = new WeakMap();
+  const SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, TITLE: 1, CODE: 1 };
+  const skipNode = n => { const p = n.parentElement; return !p || SKIP[p.tagName] || !!p.closest('[data-notr]'); };
+  const fixOption = p => { if (p && p.tagName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.value); };
+  function doText(n) {
+    if (skipNode(n)) return;
+    const cur = n.nodeValue, rec = TXT.get(n);
+    let fr;
+    if (rec && rec.out === cur) fr = rec.fr; else fr = cur;
+    const out = window.LANG === 'fr' ? fr : window.tr(fr);
+    if (out !== cur) { fixOption(n.parentElement); n.nodeValue = out; }
+    if (out !== fr) TXT.set(n, { fr, out }); else TXT.delete(n);
+  }
+  const ATTRS = ['placeholder', 'title', 'aria-label'];
+  function doAttrs(el) {
+    let rec = ATT.get(el);
+    ATTRS.forEach(a => {
+      if (!el.hasAttribute(a)) return;
+      const cur = el.getAttribute(a), r = rec && rec[a];
+      const fr = (r && r.out === cur) ? r.fr : cur;
+      const out = window.LANG === 'fr' ? fr : window.tr(fr);
+      if (out !== cur) el.setAttribute(a, out);
+      if (out !== fr) { rec = rec || {}; rec[a] = { fr, out }; ATT.set(el, rec); } else if (rec) delete rec[a];
+    });
+  }
+  function walk(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { doText(root); return; }
+    if (root.nodeType !== 1) return;
+    if (root.closest && root.closest('[data-notr]')) return;
+    doAttrs(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    let n;
+    while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else doAttrs(n); }
+  }
+  let busy = false;
+  const mo = new MutationObserver(recs => {
+    if (busy) return;
+    busy = true;
+    try {
+      recs.forEach(r => {
+        if (r.type === 'childList') r.addedNodes.forEach(walk);
+        else if (r.type === 'characterData') doText(r.target);
+        else if (r.type === 'attributes') doAttrs(r.target);
+      });
+    } finally { mo.takeRecords(); busy = false; }
+  });
+  window.retranslate = function() { busy = true; try { walk(document.body); } finally { mo.takeRecords(); busy = false; } };
+  document.addEventListener('DOMContentLoaded', () => {
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  });
+
+  // dialogs and toasts
+  const baseToast = window.toast;
+  window.toast = (t, ms) => baseToast(window.tr(t, true), ms);
+  const baseConfirm = window.confirm.bind(window), basePrompt = window.prompt.bind(window);
+  window.confirm = m => baseConfirm(window.tr(m, true));
+  window.prompt = (m, d) => basePrompt(window.tr(m, true), d);
+})();
+
+window.getSavedLang = function() { try { const l = localStorage.getItem('lt_lang'); return window.LANGS.includes(l) ? l : 'fr'; } catch (e) { return 'fr'; } };
+window.setLang = function(l, silent) {
+  if (!window.LANGS.includes(l)) l = 'fr';
+  window.LANG = l;
+  try { localStorage.setItem('lt_lang', l); } catch (e) {}
+  const h = document.documentElement;
+  h.lang = l; h.dir = l === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
+  if (window.currentUser && !silent) {
+    window.closeModal();
+    window.renderNav();
+    window.fillUserMenu();
+    const a = document.querySelector('nav a.on'); const cur = a ? a.dataset.p : 'dash';
+    window.go(cur, cur === 'clients' ? window._clientQ : undefined);
+    window.renderNotifList(); window.renderBell();
+  }
+  window.retranslate();
+};
+window.langSwitchHtml = () => `<div class="lang-switch" role="group" aria-label="Langue" data-notr>
+  <span aria-hidden="true">🌐</span>
+  <button type="button" class="sec sm" data-lang="fr" onclick="window.setLang('fr')">Français</button>
+  <button type="button" class="sec sm" data-lang="en" onclick="window.setLang('en')">English</button>
+  <button type="button" class="sec sm" data-lang="ar" onclick="window.setLang('ar')">العربية</button></div>`;
+
+// ---------- legal notice in the three languages ----------
+window.legalHtml = function() {
+  const s = window.S || {}, L = window.LANG;
+  const t = { fr: ['à compléter', 'LiliaTrust', 'en cours d’obtention', 'contactez l’administrateur de la plateforme'],
+              en: ['to be completed', 'LiliaTrust', 'being obtained', 'contact the platform administrator'],
+              ar: ['يجب استكماله', 'LiliaTrust', 'قيد الحصول', 'تواصلوا مع مسؤول المنصة'] }[L];
+  const v = (x, d) => esc(x && String(x).trim() ? x : (d || t[0]));
+  const months = s.retention_months || 60;
+  const addr = s.address ? esc(s.address) + (s.city ? ', ' + esc(s.city) : '') + (L === 'ar' ? '، المغرب' : (L === 'en' ? ', Morocco' : ', Maroc')) + '<br>' : '';
+  const ids = [s.ice && 'ICE : ' + esc(s.ice), s.rc && 'RC : ' + esc(s.rc), s.if_fiscal && 'IF : ' + esc(s.if_fiscal), s.patente && (L === 'fr' ? 'Patente : ' : L === 'en' ? 'Business tax: ' : 'الباتيندا: ') + esc(s.patente)].filter(Boolean).join(' · ');
+  const contact = [s.email && (L === 'fr' ? 'Email : ' : L === 'en' ? 'Email: ' : 'البريد: ') + esc(s.email), s.phone && (L === 'fr' ? 'Tél : ' : L === 'en' ? 'Tel: ' : 'الهاتف: ') + esc(s.phone)].filter(Boolean).join(' · ');
+  const head = `<p><b>${v(s.legal_name, t[1])}</b> ${s.legal_form ? '(' + esc(s.legal_form) + ')' : ''}<br>${addr}${ids ? ids + '<br>' : ''}${contact}</p>`;
+  const dpo = v(s.dpo_email || s.email, t[3]), cndp = v(s.cndp_receipt, t[2]);
+  if (L === 'en') return `
+    <h4>1. Publisher of the platform</h4>${head}
+    <h4>2. Purpose of the processing</h4>
+    <p>LiliaTrust is an inter-professional "Trust as a Service" platform for wholesalers and their partners. It makes it possible to verify cheques and clients (KYC), to declare and follow payment incidents, to manage legal and collection cases, and to invoice the service. Data is processed only for these purposes and for the security of the platform.</p>
+    <h4>3. Data processed</h4>
+    <p>Identity and contact details of users (name, email, phone, address); information about companies and third-party individuals declared by partners (company name, RC/CNE, ICE, IF, ID card, phone, address, bank account); payment incidents, amounts, supporting documents; audit log of the actions performed on the platform.</p>
+    <h4>4. Legal framework: Law No. 09-08 and the CNDP</h4>
+    <p>Processing complies with Law No. 09-08 on the protection of individuals with regard to the processing of personal data. CNDP declaration receipt: <b>${cndp}</b>. Recipients of the data are limited to authorized users of the platform (administrators, agents, partners concerned) and to the law firms or collection companies mandated on a case.</p>
+    <h4>5. Retention period</h4>
+    <p>The data of a client with no activity and whose incidents are all closed is anonymized after <b>${esc(months)} months</b>. The audit log is kept for ${esc(months)} months. Invoices are kept for the applicable legal period.</p>
+    <h4>6. Your rights</h4>
+    <p>Any person concerned has the right of access, rectification, objection (on legitimate grounds) and deletion, under the conditions of Law 09-08. To exercise them: <b>${dpo}</b>. A complaint may be addressed to the CNDP (www.cndp.ma).</p>
+    <h4>7. Security and hosting</h4>
+    <p>Named, role-based access, logging of actions, documents stored in a private space and encrypted in transit. The platform is hosted on a cloud infrastructure (Supabase).</p>
+    <h4>8. User obligations</h4>
+    <p>Users enter only accurate information that is useful for the purpose of the service and legitimately obtained; they respect the confidentiality of the data they consult and make no use of it outside the platform.</p>`;
+  if (L === 'ar') return `
+    <h4>1. ناشر المنصة</h4>${head}
+    <h4>2. موضوع المعالجة وغاياتها</h4>
+    <p>LiliaTrust منصة مهنية مشتركة لخدمة «الثقة كخدمة» موجهة لتجار الجملة وشركائهم. تتيح التحقق من الشيكات والعملاء (KYC)، والتصريح بحوادث الأداء ومتابعتها، وتدبير الملفات القانونية وملفات التحصيل، وفوترة الخدمة. لا تُعالج المعطيات إلا لهذه الغايات ولضمان أمن المنصة.</p>
+    <h4>3. المعطيات المعالجة</h4>
+    <p>هوية المستخدمين ومعطيات الاتصال بهم (الاسم، البريد الإلكتروني، الهاتف، العنوان)؛ معلومات عن شركات وأشخاص آخرين صرّح بها الشركاء (الاسم التجاري، RC/CNE، ICE، IF، بطاقة التعريف، الهاتف، العنوان، الحساب البنكي)؛ حوادث الأداء والمبالغ والمستندات الداعمة؛ سجل تدقيق للإجراءات المنجزة على المنصة.</p>
+    <h4>4. الإطار القانوني: القانون رقم 09-08 واللجنة الوطنية CNDP</h4>
+    <p>تتم المعالجة وفق القانون رقم 09-08 المتعلق بحماية الأشخاص الذاتيين تجاه معالجة المعطيات ذات الطابع الشخصي. وصل التصريح لدى اللجنة الوطنية CNDP: <b>${cndp}</b>. يقتصر المرسل إليهم على المستخدمين المرخص لهم بالمنصة (المسؤولون والوكلاء والشركاء المعنيون) وعلى المكاتب القانونية أو شركات التحصيل المكلفة بملف ما.</p>
+    <h4>5. مدة الحفظ</h4>
+    <p>تُخفى هوية العميل الذي لا نشاط له وأُغلقت جميع حوادثه بعد <b>${esc(months)} شهرًا</b>. يُحفظ سجل التدقيق لمدة ${esc(months)} شهرًا. تُحفظ الفواتير طوال المدة القانونية المعمول بها.</p>
+    <h4>6. حقوقكم</h4>
+    <p>لكل شخص معني الحق في الولوج والتصحيح والتعرض (لأسباب مشروعة) والحذف، وفق شروط القانون 09-08. لممارستها: <b>${dpo}</b>. يمكن توجيه شكاية إلى اللجنة الوطنية CNDP (www.cndp.ma).</p>
+    <h4>7. الأمن والاستضافة</h4>
+    <p>ولوج اسمي مراقَب حسب الدور، وتسجيل للإجراءات، ومستندات مخزنة في فضاء خاص ومشفرة أثناء النقل. تُستضاف المنصة على بنية سحابية (Supabase).</p>
+    <h4>8. التزامات المستخدم</h4>
+    <p>لا يُدخل المستخدم إلا معلومات صحيحة ومفيدة لغاية الخدمة ومحصَّلة بشكل مشروع؛ ويحترم سرية المعطيات التي يطلع عليها ولا يستعملها خارج المنصة.</p>`;
+  return `
+    <h4>1. Éditeur de la plateforme</h4>${head}
+    <h4>2. Objet et finalités du traitement</h4>
+    <p>LiliaTrust est une plateforme interprofessionnelle de « Trust as a Service » destinée aux grossistes et à leurs partenaires. Elle permet de vérifier des chèques et des clients (KYC), de déclarer et suivre des incidents de paiement, de gérer des dossiers juridiques et de recouvrement, et de facturer le service. Les données ne sont traitées que pour ces finalités et pour la sécurité de la plateforme.</p>
+    <h4>3. Données traitées</h4>
+    <p>Identité et coordonnées des utilisateurs (nom, email, téléphone, adresse) ; informations sur des entreprises et des personnes tierces déclarées par les partenaires (raison sociale, RC/CNE, ICE, IF, CIN, téléphone, adresse, RIB) ; incidents de paiement, montants, pièces justificatives ; journal d’audit des actions réalisées sur la plateforme.</p>
+    <h4>4. Cadre légal : loi n° 09-08 et CNDP</h4>
+    <p>Les traitements sont réalisés conformément à la loi n° 09-08 relative à la protection des personnes physiques à l’égard du traitement des données à caractère personnel. Récépissé de déclaration à la CNDP : <b>${cndp}</b>. Les destinataires des données sont limités aux utilisateurs habilités de la plateforme (administrateurs, agents, partenaires concernés) et aux cabinets ou sociétés de recouvrement mandatés sur un dossier.</p>
+    <h4>5. Durée de conservation</h4>
+    <p>Les données d’un client sans activité et dont tous les incidents sont clôturés sont anonymisées après <b>${esc(months)} mois</b>. Le journal d’audit est conservé ${esc(months)} mois. Les factures sont conservées pendant la durée légale applicable.</p>
+    <h4>6. Vos droits</h4>
+    <p>Toute personne concernée dispose d’un droit d’accès, de rectification, d’opposition (pour motifs légitimes) et de suppression, dans les conditions de la loi 09-08. Pour les exercer : <b>${dpo}</b>. Une réclamation peut être adressée à la CNDP (www.cndp.ma).</p>
+    <h4>7. Sécurité et hébergement</h4>
+    <p>Accès nominatif et contrôlé par rôle, journalisation des actions, pièces stockées dans un espace privé et chiffrées en transit. La plateforme est hébergée sur une infrastructure cloud (Supabase).</p>
+    <h4>8. Obligations de l’utilisateur</h4>
+    <p>L’utilisateur ne saisit que des informations exactes, utiles à la finalité du service et obtenues légitimement ; il respecte la confidentialité des données consultées et n’en fait aucun usage étranger à la plateforme.</p>`;
+};
+window.legalTitle = () => ({ fr: 'Mentions légales et confidentialité', en: 'Legal notice and privacy', ar: 'الإشعارات القانونية والخصوصية' })[window.LANG];
+
+
 // ---------- start ----------
 document.addEventListener('DOMContentLoaded', () => {
+  if ($('um-lang')) $('um-lang').innerHTML = window.langSwitchHtml();
+  if ($('login-lang')) $('login-lang').innerHTML = window.langSwitchHtml();
+  window.setLang(window.getSavedLang(), true);
   const loginForm = $('login-form');
   if (loginForm) loginForm.addEventListener('submit', window.handleLogin);
   const rm = $('remember-me');
