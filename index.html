@@ -831,6 +831,19 @@ window.viewIncidentDetail = function(uid) {
     </div>`;
 };
 
+// Extracts a readable message from an Edge Function result (not deployed, blocked, or returned an error)
+window.fnError = async function(error, data, fname) {
+  if (data && data.error) return data.error;
+  const ctx = error && error.context;
+  if (ctx && ctx.status === 404) return `La fonction Edge « ${fname} » n’est pas déployée dans Supabase.`;
+  if (ctx && (ctx.status === 401 || ctx.status === 403)) return 'Accès refusé par Supabase (JWT). Reconnectez-vous ou désactivez « Verify JWT » sur la fonction.';
+  if (ctx && typeof ctx.json === 'function') {
+    try { const b = await ctx.json(); if (b && (b.error || b.message)) return b.error || b.message; } catch (e) {}
+  }
+  if (error && error.name === 'FunctionsFetchError') return `Fonction « ${fname} » injoignable (réseau ou CORS).`;
+  return (error && error.message) || 'Erreur inconnue.';
+};
+
 window.addUser = async function() {
   if (!window.currentUser || window.currentUser.role !== 'ADMIN') {
     window.toast('Action réservée aux administrateurs.'); return;
@@ -854,7 +867,7 @@ window.addUser = async function() {
     });
     if (error || !data?.success) {
       console.error('User creation failed:', error || data);
-      window.toast(data?.error || 'Création refusée. Vérifiez la fonction Edge admin-create-user.');
+      window.toast('Création refusée : ' + await window.fnError(error, data, 'admin-create-user'), 8000);
       return;
     }
     window.log('Création utilisateur ' + email + ' (' + role + ')');
@@ -863,7 +876,7 @@ window.addUser = async function() {
     window.go('admin');
   } catch (err) {
     console.error(err);
-    window.toast('Impossible de créer l’utilisateur. Vérifiez la fonction Edge Supabase.');
+    window.toast('Impossible de créer l’utilisateur : ' + (err.message || 'erreur réseau'), 8000);
   }
 };
 
@@ -881,7 +894,8 @@ window.delUser = async function(idx) {
       body: { userId: user.id }
     });
     if (error || !data?.success) {
-      window.toast(data?.error || 'Échec de désactivation du compte.');
+      console.error('User disable failed:', error || data);
+      window.toast('Échec de désactivation : ' + await window.fnError(error, data, 'admin-disable-user'), 8000);
       return;
     }
     window.toast('Compte désactivé.');
@@ -889,7 +903,7 @@ window.delUser = async function(idx) {
     window.go('admin');
   } catch (err) {
     console.error(err);
-    window.toast('Fonction Edge admin-disable-user indisponible.');
+    window.toast('Désactivation impossible : ' + (err.message || 'erreur réseau'), 8000);
   }
 };
 
