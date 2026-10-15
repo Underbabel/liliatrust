@@ -216,16 +216,18 @@ window.findInc = id => sum().find(i => i.uid === id);
 // Juridique / Recouvrement (tickets, firms) are for ADMIN and AGENT only (also enforced by RLS)
 window.isStaff = () => !!window.currentUser && (window.currentUser.role === 'ADMIN' || window.currentUser.role === 'AGENT');
 window.isAdmin = () => !!window.currentUser && window.currentUser.role === 'ADMIN';
-// ADMIN and the ticket's handler (the user who opened it) may change its status / assigned firm (also enforced by RLS)
-window.canEditCase = c => !!window.currentUser && (window.isAdmin() || c.initiatorId === window.currentUser.id);
-// A non-admin handler can change the ticket status only once the ticket is assigned to a firm
-window.canChangeStatus = c => window.isAdmin() || (window.canEditCase(c) && !!c.firmId);
+// Tickets are opened by ADMIN / PARTNER and handled by ADMIN / AGENT. First come, first served: an AGENT can take an
+// unassigned ticket by assigning it to a firm, and from then on he is its owner (also enforced by RLS)
+window.isOwner = c => !!window.currentUser && !!c.assignedById && c.assignedById === window.currentUser.id;
+window.canEditCase = c => window.isAdmin() || (!!window.currentUser && window.currentUser.role === 'AGENT' && (!c.firmId || window.isOwner(c)));
+// The owner can change the status at any time after the assignment
+window.canChangeStatus = c => window.isAdmin() || (window.isOwner(c) && !!c.firmId);
 // ADMIN, or the AGENT who has assigned HIS ticket (Juridique / Recouvrement) on the incident's client to a firm
 window.canEditWorkflow = inc => {
   const u = window.currentUser;
   if (!u || !inc) return false;
   if (window.isAdmin()) return true;
-  return u.role === 'AGENT' && D.cases.some(c => c.clientId === inc.clientId && c.initiatorId === u.id && !!c.firmId);
+  return u.role === 'AGENT' && D.cases.some(c => c.clientId === inc.clientId && c.assignedById === u.id && !!c.firmId);
 };
 
 window.INCIDENT_SUBS = {
@@ -433,7 +435,7 @@ window.mapCaseRow = r => ({
   id: r.id, n: r.n, k: r.kind, clientId: r.client_id, c: r.clients?.nom || '',
   m: Number(r.montant) || 0, s: r.status, initiatorId: r.initiator_id,
   initiator: (r.initiator_name || 'Système') + (r.initiator_role ? ' (' + r.initiator_role + ')' : ''),
-  firmId: r.firm_id || null, firm: r.firms || null, assignedByName: r.assigned_by_name || '', createdAt: r.created_at || ''
+  firmId: r.firm_id || null, firm: r.firms || null, assignedById: r.assigned_by || null, assignedByName: r.assigned_by_name || '', createdAt: r.created_at || ''
 });
 window.mapFirmRow = f => ({
   id: f.id, kind: f.kind, name: f.name, phone1: f.phone1 || '', phone2: f.phone2 || '',
@@ -1251,7 +1253,7 @@ window.casesView = function(kind) {
   const firmCell = c => {
     const f = c.firm;
     if (!f) return '<span class="mut"><em>Non assigné</em></span>';
-    return `<b>${esc(f.name)}</b><br><small class="mut">${esc([f.phone1, f.phone2].filter(Boolean).join(' / '))}</small><br><small class="mut">${esc(f.email || '')}</small>`;
+    return `<b>${esc(f.name)}</b><br><small class="mut">${esc([f.phone1, f.phone2].filter(Boolean).join(' / '))}</small><br><small class="mut">${esc(f.email || '')}</small>${c.assignedByName ? `<br><small class="mut">Pris en charge par : ${esc(c.assignedByName)}</small>` : ''}`;
   };
   return `<h2>⚡️ ${L.title}</h2>
     <div class="card tw">
@@ -1262,12 +1264,12 @@ window.casesView = function(kind) {
             <td><a href="javascript:void(0)" class="lnk" data-id="${esc(c.id)}" title="Consulter le dossier" onclick="window.viewCase(this.dataset.id)">${esc(c.n)}</a></td>
             <td>${esc(c.c)}</td>
             <td>${window.mad(c.m)}</td>
-            <td><select ${window.canChangeStatus(c) ? '' : 'disabled'} title="${window.canChangeStatus(c) ? '' : (window.canEditCase(c) ? 'Assignez d’abord le dossier à une société' : 'Réservé à l’administrateur et au responsable du dossier')}" onchange="window.setS('${esc(c.id)}',this.value)">${window.ST[kind].map(s => `<option${s === c.s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></td>
+            <td><select ${window.canChangeStatus(c) ? '' : 'disabled'} title="${window.canChangeStatus(c) ? '' : (window.canEditCase(c) ? 'Assignez d’abord le dossier à une société' : 'Réservé à l’administrateur et à l’agent qui a pris en charge le dossier')}" onchange="window.setS('${esc(c.id)}',this.value)">${window.ST[kind].map(s => `<option${s === c.s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></td>
             <td class="wrap">${firmCell(c)}</td>
             <td><small class="mut">${esc(c.initiator)}</small></td>
           </tr>`).join('') || `<tr><td colspan="6">Aucun dossier ${kind === 'Juridique' ? 'juridique' : 'de recouvrement'} ouvert.</td></tr>`}
       </table>
-      <p class="note">Cliquez sur un numéro de dossier pour consulter les données de l’incident et les exporter en PDF. L’administrateur peut tout modifier ; le responsable du dossier (celui qui l’a ouvert) peut modifier le statut <b>une fois le dossier assigné à une société</b>, ce qui lui donne aussi la main sur le workflow des incidents de ce client.</p>
+      <p class="note">Cliquez sur un numéro de dossier pour consulter les données de l’incident et les exporter en PDF. Les dossiers sont ouverts par les administrateurs et les partenaires, et traités par les administrateurs et les agents. Premier arrivé, premier servi : l’agent qui assigne un dossier à une société en devient le responsable ; il peut alors modifier son statut à tout moment, y compris après l’assignation, et garde la main sur le workflow des incidents de ce client.</p>
     </div>
 
     <div class="card">
@@ -1281,7 +1283,7 @@ window.casesView = function(kind) {
         </div>
         ${activeFirms.length ? '' : `<p class="note">Aucun(e) ${esc(L.firm)} enregistré(e) : ajoutez-en un(e) ci-dessous.</p>`}
         <br><button onclick="window.assignFirm('${kind}', this)">Assigner</button>`
-      : `<p class="mut">Vous n’avez aucun dossier ${kind === 'Juridique' ? 'juridique' : 'de recouvrement'} à gérer (seuls les dossiers que vous avez ouverts apparaissent ici ; l’administrateur voit tous les dossiers).</p>`}
+      : `<p class="mut">Vous n’avez aucun dossier ${kind === 'Juridique' ? 'juridique' : 'de recouvrement'} à gérer (les dossiers non assignés ou déjà pris en charge par vous apparaissent ici ; l’administrateur voit tous les dossiers).</p>`}
     </div>
 
     <div class="card tw">
@@ -1376,11 +1378,12 @@ window.assignFirm = async function(kind, btn) {
   if (!c) { window.toast('Choisissez un dossier.'); return; }
   if ((c.firmId || null) === firmId) { window.toast('Aucun changement.'); return; }
   if (btn) btn.disabled = true;
-  // RLS lets only ADMIN or the ticket's handler update; a blocked update returns 0 rows without an error
+  // RLS: ADMIN, or an AGENT on an unassigned ticket (first come, first served) or on his own; a blocked update returns 0 rows
   const { data, error } = await window.supabaseClient.from('cases').update({ firm_id: firmId }).eq('id', caseId).select('id');
   if (btn) btn.disabled = false;
   if (error || !data || !data.length) {
-    window.toast('Assignation refusée' + (error ? ' : ' + error.message : ' (droits insuffisants).'), 7000);
+    await window.loadData();
+    window.toast('Assignation refusée' + (error ? ' : ' + error.message : ' : ce dossier est déjà pris en charge par un autre agent.'), 7000);
     return;
   }
   await window.loadData();
@@ -1390,6 +1393,8 @@ window.assignFirm = async function(kind, btn) {
 
 window.mk = async function(k, clientId){
   const cl = D.clients.find(x => x.id === clientId);
+  const existing0 = D.cases.find(x => x.k === k && x.clientId === clientId);
+  if (existing0 && window.isStaff()) { window.go(k); return; }
   if (!cl || !window.canOpenTicketsOn(cl)) { window.toast('Vous ne pouvez ouvrir un ticket que pour un client sur lequel vous avez déclaré un incident.', 6000); return; }
   const existing = D.cases.find(x => x.k === k && x.clientId === clientId);
   if (existing) {
@@ -2021,7 +2026,7 @@ window.isPartnerDeclarant = inc => {
   return !!u && u.role === 'PARTNER';
 };
 // ADMIN / AGENT: every client. PARTNER: only the clients where he declared at least one incident (also enforced by RLS)
-window.canOpenTicketsOn = c => window.isStaff() || (!!window.currentUser && c.inc.some(i => i.declarantId === window.currentUser.id));
+window.canOpenTicketsOn = c => window.isAdmin() || (!!window.currentUser && window.currentUser.role === 'PARTNER' && c.inc.some(i => i.declarantId === window.currentUser.id));
 window.setPartnerOnly = function(on) {
   window._partnerOnly = !!on;
   const fid = ($('fi') && $('fi').innerHTML.trim()) ? window._ficheId : null;
@@ -2096,6 +2101,7 @@ window.fiche = function(id, noScroll){
     <div class="card">
       ${window.canOpenTicketsOn(c) ? `<button onclick="window.mk('Juridique','${esc(c.id)}')">Ouvrir / Gérer Juridique</button>
       <button onclick="window.mk('Recouvrement','${esc(c.id)}')">Ouvrir / Gérer Recouvrement</button>`
+        : window.isStaff() ? ((jurCase ? `<button onclick="window.mk('Juridique','${esc(c.id)}')">Gérer Juridique</button> ` : '') + (recCase ? `<button onclick="window.mk('Recouvrement','${esc(c.id)}')">Gérer Recouvrement</button>` : '') || '<p class="mut" style="margin:0"><em>Aucun ticket ouvert. Les tickets sont ouverts par les partenaires et les administrateurs ; les agents les traitent.</em></p>')
         : '<p class="mut" style="margin:0"><em>Vous pouvez ouvrir un ticket Juridique ou Recouvrement uniquement pour un client sur lequel vous avez déclaré un incident.</em></p>'}
     </div>`;
   if (!noScroll) fi.scrollIntoView();
