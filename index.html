@@ -254,7 +254,7 @@ nav a .ni{font-style:normal;display:inline-block;width:1.4em;text-align:center;m
 
 /* v11: actions row (notifications, refresh, account) above a full-width search */
 .top{flex-wrap:wrap;gap:12px}
-.top-actions{flex:1 1 100%;display:flex;align-items:center;justify-content:flex-end;gap:10px;order:0}
+.top-actions{min-width:0;max-width:100%;flex:1 1 100%;display:flex;align-items:center;justify-content:flex-end;gap:10px;order:0}
 .top input#gs{flex:1 1 0;min-width:0;order:1;border:1px solid var(--line);background:var(--bg);box-shadow:none;padding:12px 14px}
 .top>button{order:2}
 @media(max-width:760px){
@@ -263,6 +263,28 @@ nav a .ni{font-style:normal;display:inline-block;width:1.4em;text-align:center;m
   .top input#gs{flex:1 1 100%;order:1}
   .top>button{order:2;flex:1 1 100%}
   .usermenu{margin-left:0}
+}
+
+/* v12: greeting */
+.greet{margin-right:auto;min-width:0;max-width:100%;overflow:hidden;display:flex;flex-direction:column;gap:3px;padding-left:6px}
+.g-hello{font-size:1.1rem;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-hello b{background:linear-gradient(90deg,var(--ac),#2a9aa1);-webkit-background-clip:text;background-clip:text;color:transparent}
+.g-ic{display:inline-block;animation:gfloat 4s ease-in-out infinite}
+.g-wave{display:inline-block;transform-origin:70% 70%;animation:gwave 2.4s ease-in-out 1 .4s}
+@keyframes gfloat{50%{transform:translateY(-2px) rotate(6deg)}}
+@keyframes gwave{0%,60%,100%{transform:rotate(0)}10%,30%,50%{transform:rotate(16deg)}20%,40%{transform:rotate(-8deg)}}
+.g-sub{display:flex;gap:6px;flex-wrap:wrap;font-size:.8rem;color:var(--mut)}
+.g-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:rgba(14,110,117,.1);color:var(--ac);font-weight:600;cursor:pointer;text-decoration:none;transition:background .15s,transform .15s;animation:rise .4s var(--ease) both}
+.g-chip i{font-style:normal}
+.g-chip:hover{background:rgba(14,110,117,.18);transform:translateY(-1px)}
+.g-ok{color:var(--mut)}
+@media(max-width:760px){
+  .greet{flex:1 1 100%;order:-1;padding:2px 4px 4px}
+  .g-hello{font-size:1.05rem}
+  .g-sub{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .g-sub::-webkit-scrollbar{display:none}
+  .g-chip{white-space:nowrap;flex:0 0 auto}
+  .top-actions{flex-wrap:wrap}
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -299,6 +321,7 @@ nav a .ni{font-style:normal;display:inline-block;width:1.4em;text-align:center;m
   <main>
     <div class="top">
       <div class="top-actions">
+        <div class="greet" id="greet" aria-live="polite"></div>
       <button class="sec bell" id="bell-btn" onclick="window.toggleNotif()" aria-label="Notifications" title="Notifications">🔔<span id="bell-count" class="bell-count" style="display:none">0</span></button>
       <button class="sec refresh" onclick="window.refreshData()" aria-label="Actualiser" title="Actualiser">↻<span class="lbl"> Actualiser</span></button>
       <div class="usermenu" id="usermenu">
@@ -496,6 +519,7 @@ window.enterApp = async function(user, fresh) {
   window.currentUser = user;
   D.users = [user];
   window.fillUserMenu();
+  window.renderGreeting();
   $('auth-screen').style.display = 'none';
   $('app').classList.add('on');
   $('nav').innerHTML = `<div class="brand-container"><b>LiliaTrust</b><div class="role-badge">${esc(user.role)}</div></div>` +
@@ -918,6 +942,49 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && wi
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { window.closeModal(); const p = $('notif-panel'); if (p) p.style.display = 'none'; } });
 
 // ---------- navigation, modal ----------
+
+// ---------- greeting (top left): time of day + what needs attention for this role ----------
+window.FINAL_TICKET = ['Résolu', 'Clôturé', 'Payé', 'Échec / clôturé'];
+window.greetingParts = function() {
+  const u = window.currentUser; if (!u) return null;
+  const me = u.id, allInc = D.clients.flatMap(c => c.inc);
+  const pend = allInc.flatMap(i => i.decls.filter(d => d.status === 'En attente').map(d => ({ d, i })));
+  const chips = [];
+  const n = (k, one, many) => k + ' ' + (k > 1 ? many : one);
+  if (u.role === 'ADMIN' || u.role === 'AGENT') {
+    const free = D.cases.filter(c => !c.firmId && !window.FINAL_TICKET.includes(c.s));
+    if (pend.length) chips.push({ ic: '💬', t: n(pend.length, 'paiement déclaré à vérifier', 'paiements déclarés à vérifier'), go: 'inc' });
+    if (free.length) chips.push({ ic: '📂', t: n(free.length, 'dossier à prendre en charge', 'dossiers à prendre en charge'), go: free.filter(c => c.k === 'Juridique').length >= free.length / 2 ? 'Juridique' : 'Recouvrement' });
+    if (u.role === 'ADMIN' && window.B && window.B.overview) {
+      const due = window.B.overview.reduce((a, x) => a + Number(x.payable || 0), 0);
+      if (due > 0) chips.push({ ic: '🧾', t: 'Facturation en cours : ' + window.mad(due), go: 'dash' });
+    }
+  } else {
+    const mine = allInc.filter(i => i.declarantId === me && !['Régularisé', 'Rejeté'].includes(i.workflow));
+    const myClients = new Set(allInc.filter(i => i.declarantId === me).map(i => i.clientId));
+    const tk = D.ticketStatus.filter(t => myClients.has(t.client_id) && !window.FINAL_TICKET.includes(t.status));
+    if (mine.length) chips.push({ ic: '⚑', t: n(mine.length, 'incident suivi', 'incidents suivis'), go: 'inc' });
+    if (tk.length) chips.push({ ic: '⚖', t: n(tk.length, 'ticket en cours', 'tickets en cours'), go: 'clients' });
+    const mp = pend.filter(x => x.d.by === me).length;
+    if (mp) chips.push({ ic: '⏳', t: n(mp, 'paiement en attente de vérification', 'paiements en attente de vérification'), go: 'inc' });
+    if (window.B && window.B.preview && Number(window.B.preview.payable) > 0) chips.push({ ic: '🧾', t: 'À régler : ' + window.mad(window.B.preview.payable), go: 'dash' });
+  }
+  return chips;
+};
+window.renderGreeting = function() {
+  const box = $('greet'); const u = window.currentUser;
+  if (!box || !u) return;
+  const hr = new Date().getHours();
+  const [ic, hello] = hr < 12 ? ['☀️', 'Bonjour'] : hr < 18 ? ['🌤️', 'Bon après-midi'] : ['🌙', 'Bonsoir'];
+  const first = String(u.name || u.email || '').trim().split(/\s+/)[0];
+  const chips = window.greetingParts() || [];
+  box.innerHTML = `<div class="g-hello"><span class="g-ic">${ic}</span> ${hello}, <b>${esc(first)}</b> <span class="g-wave">👋</span></div>
+    <div class="g-sub">${chips.length
+      ? chips.map(c => `<a class="g-chip" tabindex="0" data-go="${esc(c.go)}" onclick="window.go(this.dataset.go)"><i>${c.ic}</i>${esc(c.t)}</a>`).join('')
+      : '<span class="g-ok">✨ Tout est à jour, aucune action en attente.</span>'}</div>`;
+};
+setInterval(() => { if (window.currentUser) window.renderGreeting(); }, 60000);
+
 window.go = function(p, q) {
   if (!window.currentUser) { window.toast('Veuillez vous connecter.'); return; }
   if (p === 'admin' && !window.isAdmin()) { window.toast('Accès réservé aux administrateurs.'); return; }
@@ -931,6 +998,7 @@ window.go = function(p, q) {
     if (p == 'inc') window.renderIncList();
     if (p == 'admin') window.loadAudit();
   }
+  window.renderGreeting();
 };
 window.openModal = function(title, html, wide) {
   $('modal-title').textContent = title;
@@ -1877,6 +1945,7 @@ window.loadBilling = async function() {
     B.err = 'Facturation indisponible : exécutez la dernière version du script SQL.';
   }
   window.renderBillingCard();
+  window.renderGreeting();
 };
 
 window.billingLines = d => {
