@@ -69,8 +69,13 @@ ul.files{list-style:none;margin:6px 0 10px;padding:0}ul.files li{display:flex;ga
 .tint-1{background:linear-gradient(180deg,rgba(14,110,117,.14),rgba(14,110,117,0) 80%)}
 .tint-2{background:linear-gradient(180deg,rgba(31,138,76,.14),rgba(31,138,76,0) 80%)}
 .tint-3{background:linear-gradient(180deg,rgba(199,125,10,.16),rgba(179,55,47,0) 80%)}
-.tick{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;font-size:.8rem;font-weight:700;margin-right:6px;vertical-align:middle}
-tr.partner-row{background:linear-gradient(90deg,rgba(31,138,76,.14),rgba(31,138,76,0) 60%)}
+.switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;user-select:none}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.switch .track{position:relative;width:44px;height:24px;border-radius:99px;background:#9aa7b2;transition:background .2s;flex-shrink:0}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch input:checked+.track{background:var(--ok)}
+.switch input:checked+.track::after{transform:translateX(20px)}
+.switch input:focus-visible+.track{outline:3px solid var(--sf);outline-offset:2px}
 .inc-box{border:1px solid var(--line);border-left:4px solid var(--wa);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--card)}
 .inc-ref{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:.82rem;color:#fff;background:linear-gradient(135deg,#c77d0a,#b3372f)}
 @media print{body>*:not(#modal-overlay){display:none!important}#modal-overlay{position:static!important;display:block!important;background:none!important;padding:0!important}#modal-content{box-shadow:none!important;max-height:none!important;max-width:none!important;overflow:visible!important}#modal-content button{display:none!important}}
@@ -935,9 +940,16 @@ window.V = {
     <div id="inc-container"></div>`;
   },
   clients(q){
+    window._clientQ = q;
     const s = String(q || '').toLowerCase();
-    const l = D.clients.filter(c => !s || [c.nom,c.rcCne,c.ice,c.phone1,c.email].some(v => v && String(v).toLowerCase().includes(s)));
+    const po = !!window._partnerOnly;
+    const incOf = c => po ? c.inc.filter(window.isPartnerDeclarant) : c.inc;
+    const l = D.clients.filter(c => (!s || [c.nom,c.rcCne,c.ice,c.phone1,c.email].some(v => v && String(v).toLowerCase().includes(s))) && (!po || incOf(c).length));
     return `<h2>⚡️ Clients Professionnels & Entités (Vue Réseau Transparente)</h2>
+    <div class="card">
+      <label class="switch"><input type="checkbox" id="partner-only" ${po ? 'checked' : ''} onchange="window.setPartnerOnly(this.checked)"><span class="track"></span>Afficher uniquement les incidents déclarés par les partenaires</label>
+      <div class="note">${po ? 'Filtre actif : seuls les clients et incidents déclarés par un utilisateur Partenaire sont affichés.' : 'Filtre inactif : tous les incidents du réseau sont affichés.'}</div>
+    </div>
     <div class="card tw">
       <table>
         <tr><th>Nom / Raison Sociale</th><th>Type</th><th>RC/CNE</th><th>ICE</th><th>Téléphone</th><th>Incidents Globaux</th><th>Actions</th></tr>
@@ -948,7 +960,7 @@ window.V = {
             <td>${esc(c.rcCne)}</td>
             <td>${esc(c.ice || 'N/A')}</td>
             <td>${esc(c.phone1 || 'N/A')}</td>
-            <td>${c.inc.some(window.isPartnerDeclarant) ? window.tickHtml() : ''}<span class="badge ${c.inc.length > 0 ? 'r' : 'g'}">${c.inc.length} incident(s)</span></td>
+            <td><span class="badge ${incOf(c).length > 0 ? 'r' : 'g'}">${incOf(c).length} incident(s)${po ? ' partenaire' : ''}</span></td>
             <td><button class="sec" onclick="window.fiche('${esc(c.id)}')">Fiche Holistique</button></td>
           </tr>
         `).join('') || '<tr><td colspan="7">Aucun résultat</td></tr>'}
@@ -1373,7 +1385,7 @@ window.mk = async function(k, clientId){
   const existing = D.cases.find(x => x.k === k && x.clientId === clientId);
   if (existing) {
     window.toast(`Un ticket ${k} existe déjà pour ce client.`);
-    window.go(k);
+    if (window.isStaff()) window.go(k);
     return;
   }
   // number, amount, status and initiator are set by the database (trigger), not by the browser
@@ -1382,7 +1394,7 @@ window.mk = async function(k, clientId){
     if (error.code === '23505') {   // unique (client, kind): someone created it meanwhile
       await window.loadData();
       window.toast(`Un ticket ${k} existe déjà pour ce client.`);
-      window.go(k);
+      if (window.isStaff()) window.go(k);
       return;
     }
     console.error('Case insert failed:', error);
@@ -1390,8 +1402,8 @@ window.mk = async function(k, clientId){
     return;
   }
   await window.loadData();
-  window.toast('Ticket unique créé : ' + data.n);
-  window.go(k);
+  if (window.isStaff()) { window.toast('Ticket unique créé : ' + data.n); window.go(k); }
+  else window.toast('Ticket ' + data.n + ' ouvert : il sera pris en charge par l’équipe LiliaTrust (administrateurs et agents).', 6000);
 };
 
 window.setS = async function(id, s){
@@ -1978,11 +1990,18 @@ window.isPartnerDeclarant = inc => {
   const u = D.users.find(x => (inc.declarantId && x.id === inc.declarantId) || (inc.declarantEmail && x.email === inc.declarantEmail));
   return !!u && u.role === 'PARTNER';
 };
-window.tickHtml = () => '<span class="tick" title="Déclaré par un utilisateur Partenaire" aria-label="Partenaire">✓</span>';
-window.fiche = function(id){
+window.setPartnerOnly = function(on) {
+  window._partnerOnly = !!on;
+  const fid = ($('fi') && $('fi').innerHTML.trim()) ? window._ficheId : null;
+  window.go('clients', window._clientQ);
+  if (fid && D.clients.some(x => x.id === fid)) window.fiche(fid, true);
+};
+window.fiche = function(id, noScroll){
+  window._ficheId = id;
   const c = D.clients.find(x => x.id == id);
   const fi = $('fi');
   if (!fi || !c) return;
+  const shownInc = window._partnerOnly ? c.inc.filter(window.isPartnerDeclarant) : c.inc;
   const jurCase = D.cases.find(x => x.k === 'Juridique' && x.clientId === c.id);
   const recCase = D.cases.find(x => x.k === 'Recouvrement' && x.clientId === c.id);
   const caseBlock = (label, cs) => `<div>
@@ -2014,32 +2033,32 @@ window.fiche = function(id){
     </div>` : ''}
 
     <div class="sec">
-      <div class="sec-head sh-3">Incidents Déclarés par le Réseau (${c.inc.length})</div>
+      <div class="sec-head sh-3">Incidents Déclarés par le Réseau (${shownInc.length}${shownInc.length !== c.inc.length ? ' / ' + c.inc.length : ''})</div>
       <div class="sec-body tint-3">
-        ${c.inc.length > 0 ? `
-          <p class="note" style="margin:0 0 8px">${window.tickHtml()} = incident déclaré par un utilisateur Partenaire (${c.inc.filter(window.isPartnerDeclarant).length} sur ${c.inc.length}).</p>
+        ${shownInc.length > 0 ? `
+          <p class="note" style="margin:0 0 8px">${window._partnerOnly ? 'Filtre « partenaires » actif : ' + shownInc.length + ' incident(s) sur ' + c.inc.length + '.' : c.inc.filter(window.isPartnerDeclarant).length + ' incident(s) sur ' + c.inc.length + ' déclaré(s) par un partenaire (interrupteur en haut de la page).'}</p>
           <div class="tw"><table>
             <tr><th>N° Incident</th><th>Type</th><th>Montant Restant</th><th>Date</th><th>Déclarant (Partenaire)</th><th>Workflow</th></tr>
-            ${c.inc.map(inc => `
-              <tr class="${window.isPartnerDeclarant(inc) ? 'partner-row' : ''}">
-                <td>${window.isPartnerDeclarant(inc) ? window.tickHtml() : ''}<a href="javascript:void(0)" class="inc-ref" style="text-decoration:none" data-id="${esc(inc.uid)}" title="Ouvrir l’incident" onclick="window.openIncident(this.dataset.id)">${esc(inc.id)}</a></td>
+            ${shownInc.map(inc => `
+              <tr>
+                <td><a href="javascript:void(0)" class="inc-ref" style="text-decoration:none" data-id="${esc(inc.uid)}" title="Ouvrir l’incident" onclick="window.openIncident(this.dataset.id)">${esc(inc.id)}</a></td>
                 <td><b>${esc(inc.type)}</b></td>
                 <td>${window.mad(inc.mRest)}</td>
                 <td>${esc(inc.d)}</td>
-                <td>${window.isPartnerDeclarant(inc) ? window.tickHtml() : ''}${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
+                <td>${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
                 <td>${window.wfBadge(inc.workflow)}</td>
               </tr>
             `).join('')}
           </table></div>
-        ` : '<p class="mut">Aucun incident enregistré sur cette entité.</p>'}
+        ` : `<p class="mut">${window._partnerOnly && c.inc.length ? 'Aucun incident déclaré par un partenaire sur cette entité.' : 'Aucun incident enregistré sur cette entité.'}</p>`}
       </div>
     </div>
 
-    ${window.isStaff() ? `<div class="card">
+    <div class="card">
       <button onclick="window.mk('Juridique','${esc(c.id)}')">Ouvrir / Gérer Juridique</button>
       <button onclick="window.mk('Recouvrement','${esc(c.id)}')">Ouvrir / Gérer Recouvrement</button>
-    </div>` : ''}`;
-  fi.scrollIntoView();
+    </div>`;
+  if (!noScroll) fi.scrollIntoView();
 };
 
 // ---------- start ----------
