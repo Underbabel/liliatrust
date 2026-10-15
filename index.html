@@ -12,9 +12,11 @@
 h2{font-size:1.4rem;margin:0 0 .5rem}h3{font-size:1rem;margin:0 0 .5rem}
 button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:11px 20px;background:var(--ac);color:#fff;font-weight:600;transition:opacity 0.2s ease;}
 button:hover{opacity:0.9; transform:translateY(-1px);}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button.ko{background:var(--ko);color:#fff}
 button.wa{background:var(--wa);color:#fff}
+button.sm{padding:6px 12px;font-size:.85rem}
 #auth-screen{position:fixed;inset:0;background:linear-gradient(160deg,#10243a 55%,#0e6e75);display:grid;place-items:center;z-index:9999;padding:24px}
 #auth-screen .box{background:var(--card);padding:32px;border-radius:16px;width:100%;max-width:400px;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,0.3)}
 #app{display:none;min-height:100%;width:100%}#app.on{display:flex}
@@ -25,8 +27,9 @@ nav .role-badge{display:inline-block; font-size:0.75rem; font-weight:600; text-t
 nav a{display:block;padding:9px 12px;border-radius:8px;color:inherit;text-decoration:none;cursor:pointer;margin-bottom:4px}
 nav a.on,nav a:hover{background:#1c3b57;color:#fff}
 main{flex:1;padding:22px;min-width:0;overflow-y:auto}
-.top{display:flex;gap:10px;margin-bottom:18px}.top input{flex:1}
+.top{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center}.top input{flex:1;min-width:200px}
 input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+input[type=checkbox]{width:auto}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
 .kpi{font-size:1.8rem;font-weight:700}.mut{color:var(--mut);font-size:.85rem}
@@ -36,8 +39,14 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 .g{background:#dff3e6;color:#14603a}.o{background:#fbecd0;color:#7d4c00}.r{background:#f8dcd9;color:#8a2119}.n{background:#e6eaed;color:#3d4a56}.b{background:#dbeaf8;color:#15477a}
 .wf-select{width:auto;min-width:200px;font-weight:600}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:.8rem;color:var(--mut)}
+td.wrap,.wrap{white-space:normal}
+.inactive{opacity:.55}
+.lnk{color:var(--ac);font-weight:600;text-decoration:underline;cursor:pointer}
 .bar{display:flex;align-items:center;gap:8px;margin:6px 0}.bar i{display:block;height:14px;background:var(--ac);border-radius:4px}
 .note{font-size:.85rem;color:var(--mut);margin-top:8px}
+details.card summary{cursor:pointer;font-weight:600}
+details.card[open] summary{margin-bottom:12px}
+ul.files{list-style:none;margin:6px 0 10px;padding:0}ul.files li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}
 
 .grad-1{background:linear-gradient(135deg,#0e6e75 0%,#1f8a4c 100%);color:#fff;border:0}
 .grad-2{background:linear-gradient(135deg,#10243a 0%,#0e6e75 100%);color:#fff;border:0}
@@ -45,11 +54,23 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
 .grad-4{background:linear-gradient(135deg,#b3372f 0%,#c77d0a 100%);color:#fff;border:0}
 .card.grad-1 .mut, .card.grad-2 .mut, .card.grad-3 .mut, .card.grad-4 .mut{color:#e6edf2}
 
+.bell{position:relative;padding:11px 14px}
+.bell-count{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--ko);color:#fff;font-size:.72rem;line-height:20px;text-align:center;font-weight:700}
+#notif-panel{position:fixed;top:70px;right:22px;width:min(430px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:none;z-index:9000}
+.np-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+.np-item{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.np-item:hover{background:rgba(14,110,117,.08)}
+.np-item.unread{background:rgba(14,110,117,.12)}
+.np-ico{font-size:1.2rem}
+.np-title{font-weight:600}
+.np-msg{font-size:.85rem;color:var(--mut);white-space:normal;overflow-wrap:anywhere}
+.np-time{font-size:.75rem;color:var(--mut)}
+
 #modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; place-items: center; z-index: 10000; padding: 20px; }
-#modal-content { background: var(--card); padding: 24px; border-radius: 12px; width: 100%; max-width: 450px; color: var(--ink); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+#modal-content { background: var(--card); padding: 24px; border-radius: 12px; width: 100%; max-width: 520px; max-height: 90vh; overflow: auto; color: var(--ink); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
 
 #toast{position:fixed;right:16px;bottom:16px;background:#10243a;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:99999;max-width:min(92vw,460px)}
-@media(max-width:760px){#app{flex-direction:column}nav{width:100%;display:flex;overflow-x:auto;padding:8px}nav .brand-container{display:none}nav a{white-space:nowrap}}
+@media(max-width:760px){#app{flex-direction:column}nav{width:100%;display:flex;overflow-x:auto;padding:8px}nav .brand-container{display:none}nav a{white-space:nowrap}#notif-panel{right:16px;top:120px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -65,8 +86,8 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
       <label>Mot de passe</label>
       <input id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••" required>
       <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
-        <input type="checkbox" id="remember-me" style="width:auto;">
-        <label for="remember-me" style="font-size:0.85rem; cursor:pointer;">Rester connecté</label>
+        <input type="checkbox" id="remember-me">
+        <label for="remember-me" style="font-size:0.85rem; cursor:pointer;">Rester connecté sur cet appareil</label>
       </div>
       <br>
       <button type="submit" id="login-btn">Se connecter</button>
@@ -79,170 +100,96 @@ input,select,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line)
   <nav id="nav">
     <div class="brand-container">
       <b>LiliaTrust</b>
-      <div id="sidebar-role-badge" class="role-badge">ADMIN</div>
+      <div class="role-badge">ADMIN</div>
     </div>
   </nav>
   <main>
     <div class="top">
-      <input id="gs" placeholder="Rechercher un client, RC/CNE, ICE, CIN, téléphone..." aria-label="Recherche globale">
+      <input id="gs" placeholder="Rechercher un client, RC/CNE, ICE, CIN, téléphone..." aria-label="Recherche globale" onkeydown="if(event.key==='Enter')window.go('clients',this.value)">
       <button onclick="window.go('clients',document.getElementById('gs').value)">Rechercher</button>
+      <button class="sec bell" id="bell-btn" onclick="window.toggleNotif()" aria-label="Notifications" title="Notifications">🔔<span id="bell-count" class="bell-count" style="display:none">0</span></button>
       <button class="sec" onclick="window.refreshData()">↻ Actualiser</button>
+      <button class="sec" onclick="window.openAccount()">Mon compte</button>
       <button class="sec" onclick="window.logout()">Déconnexion</button>
     </div>
     <div id="v"></div>
   </main>
 </div>
 
-<!-- Modal for Partner Contact Info -->
-<div id="modal-overlay">
-  <div id="modal-content">
-    <h3>Informations du Partenaire (Déclarant)</h3>
+<div id="notif-panel" role="dialog" aria-label="Notifications">
+  <div class="np-head"><b>🔔 Notifications</b><button class="sec sm" onclick="window.markAllRead()">Tout marquer comme lu</button></div>
+  <div id="notif-list"></div>
+</div>
+
+<div id="modal-overlay" onclick="if(event.target===this)window.closeModal()">
+  <div id="modal-content" role="dialog" aria-modal="true">
+    <h3 id="modal-title"></h3>
     <div id="modal-body" style="margin: 15px 0;"></div>
-    <button class="sec" onclick="window.closeModal()">Fermer</button>
+    <div style="text-align:right"><button class="sec" onclick="window.closeModal()">Fermer</button></div>
   </div>
 </div>
 
 <div id="toast" role="status"></div>
 
 <script>
-// --- AUTHENTICATION: Supabase Auth + allowlisted profiles table ---
-// Expected public.profiles columns: id (uuid = auth.users.id), email, name,
-// phone, adresse, role, industry, active. Enforce RLS in Supabase; UI checks are not security.
-//
-// NOTE: the profile is read with select('*') so the login keeps working even if
-// optional columns (phone, adresse) are missing from the table.
-window.handleLogin = async function(e) {
-  if (e) e.preventDefault();
-  const email = (document.getElementById('login-email')?.value || '').toLowerCase().trim();
-  const password = document.getElementById('login-pass')?.value || '';
-  const button = document.getElementById('login-btn');
+// =====================================================================
+// LiliaTrust front end. Security is enforced by Supabase (RLS, triggers, Edge Functions);
+// every check in this file is only for the user experience.
+// Required in Supabase: liliatrust_database.sql (v3) and the Edge Functions
+// admin-create-user and admin-update-user.
+// =====================================================================
 
-  if (!email || !password) {
-    window.toast('Veuillez remplir l’email et le mot de passe.');
-    return;
-  }
-  if (!window.supabaseClient) {
-    window.toast('Service d’authentification indisponible. Réessayez plus tard.');
-    return;
-  }
+// ---------- helpers ----------
+// Escape every piece of user-provided text before it is placed in the page (prevents script injection)
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.esc = esc;
+const $ = id => document.getElementById(id);
+const val = id => { const e = $(id); return e ? String(e.value).trim() : ''; };
+const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+window.uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+window.fmtDt = v => { try { return new Date(v).toLocaleString('fr-FR'); } catch (e) { return String(v || ''); } };
+window.fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round((n || 0) / 1024)) + ' Ko';
+window.mad = n => Number(n || 0).toLocaleString('fr-FR') + ' MAD';
+window.toast = (t, ms) => { const e = $('toast'); if (e) { e.textContent = t; e.style.display = 'block'; clearTimeout(window._toastT); window._toastT = setTimeout(() => e.style.display = 'none', ms || 2600); } };
+const BASE_TITLE = document.title;
 
-  if (button) { button.disabled = true; button.textContent = 'Connexion…'; }
-  try {
-    const { data: authData, error: authError } =
-      await window.supabaseClient.auth.signInWithPassword({ email, password });
-    if (authError || !authData?.user) {
-      console.error('Auth error:', authError);
-      window.toast('Identifiants incorrects ou compte non activé.');
-      return;
-    }
+window.SECTORS = ['Agroalimentaire','Commerce de gros / Distribution','Import / Export','Industrie / Fabrication','Matériaux de construction','Textile / Habillement','Pharmaceutique / Médical','Électronique / Informatique','Transport / Logistique','Services','Autre'];
+window.sectorOptions = sel => `<option value="">Sélectionner un secteur</option>` + window.SECTORS.map(s => `<option${s === sel ? ' selected' : ''}>${esc(s)}</option>`).join('');
 
-    // 1) Read the profile (select * => no failure on missing optional columns)
-    const { data: profile, error: profileError } = await window.supabaseClient
-      .from('profiles')
-      .select('*')
-      .eq('id', authData.user.id)
-      .maybeSingle();
-
-    if (profileError) {
-      console.error('Profile read error:', profileError, 'uid:', authData.user.id);
-      await window.supabaseClient.auth.signOut();
-      window.toast('Erreur de lecture du profil : ' + (profileError.message || 'accès refusé (RLS ?)'), 7000);
-      return;
-    }
-    if (!profile) {
-      console.error('No profile row for uid:', authData.user.id);
-      await window.supabaseClient.auth.signOut();
-      window.toast('Aucun profil trouvé pour ce compte (profiles.id doit être égal à auth.users.id) ou lecture bloquée par RLS.', 7000);
-      return;
-    }
-    if (profile.active !== true) {
-      await window.supabaseClient.auth.signOut();
-      window.toast('Accès refusé : compte désactivé.');
-      return;
-    }
-
-    const allowedRoles = ['ADMIN', 'PARTNER', 'AGENT'];
-    const role = String(profile.role || '').toUpperCase();
-    if (!allowedRoles.includes(role)) {
-      await window.supabaseClient.auth.signOut();
-      window.toast('Accès refusé : rôle utilisateur invalide.');
-      return;
-    }
-
-    window.currentUser = {
-      id: profile.id, name: profile.name || email, email: profile.email || email,
-      phone: profile.phone || '', adresse: profile.adresse || '',
-      role, industry: profile.industry || ''
-    };
-    D.users = [window.currentUser];
-    window.toast('Connexion réussie : ' + role);
-    document.getElementById('auth-screen').style.display = 'none';
-    document.getElementById('app').classList.add('on');
-    document.getElementById('sidebar-role-badge').textContent = role;
-    window.log('Connexion réussie (' + role + ')');
-
-    const nav = document.getElementById('nav');
-    nav.innerHTML = `<div class="brand-container"><b>LiliaTrust</b><div class="role-badge">${role}</div></div>` +
-      window.getNavItems().map(n => `<a tabindex="0" data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
-    await window.loadData();
-    window.go('dash');
-    await window.loadDirectoryUsers();
-  } catch (err) {
-    console.error('Login error:', err);
-    window.toast('Erreur de connexion. Vérifiez la configuration Supabase.');
-  } finally {
-    if (button) { button.disabled = false; button.textContent = 'Se connecter'; }
-  }
-};
-
+// ---------- Supabase client ("Rester connecté" decides where the session is stored) ----------
+const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koejcp-AeA_hN1XWun6';
+window.REMEMBER_KEY = 'liliatrust_remember';
+window.getRemember = () => { try { return localStorage.getItem(window.REMEMBER_KEY) === '1'; } catch (e) { return false; } };
+window.setRemember = v => { try { localStorage.setItem(window.REMEMBER_KEY, v ? '1' : '0'); } catch (e) {} };
+window.purgeSessions = storage => { try { Object.keys(storage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => storage.removeItem(k)); } catch (e) {} };
 window.supabaseClient = null;
-try {
-  const SUPABASE_URL = 'https://rxdyxjqayfjrazoywecd.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_Fr4u9B108FM5koejcp-AeA_hN1XWun6';
-  window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-} catch(e) {
-  console.warn('Supabase offline mode active');
-}
-
-window.currentUser = null;
-window.stats = { cheq: 0, kyc: 0 };
-
-window.D = {
-  users: [],
-  clients: [],
-  ompic:[
-    {ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible'}
-  ],
-  cases: [],
-  audit: []
-};
-
-
-
-// Load user directory from Supabase. The browser never stores passwords.
-window.loadDirectoryUsers = async function() {
-  if (!window.supabaseClient || !window.currentUser) return;
+window.makeClient = function(remember) {
   try {
-    const { data, error } = await window.supabaseClient
-      .from('profiles')
-      .select('*')
-      .eq('active', true)
-      .order('name', { ascending: true });
-    if (error) throw error;
-    D.users = (data || []).map(u => ({
-      id: u.id, email: u.email, name: u.name, phone: u.phone || '',
-      adresse: u.adresse || '', role: String(u.role || 'AGENT').toUpperCase(),
-      industry: u.industry || '', active: u.active === true
-    }));
-    if (document.getElementById('v') && document.getElementById('v').innerHTML) {
-      const activeLink = document.querySelector('nav a.on');
-      if (activeLink?.dataset.p === 'dash' || activeLink?.dataset.p === 'admin') window.go(activeLink.dataset.p);
+    if (window.supabaseClient && window.supabaseClient.auth && window.supabaseClient.auth.stopAutoRefresh) {
+      try { window.supabaseClient.auth.stopAutoRefresh(); } catch (e) {}
     }
-  } catch (err) {
-    console.error('Directory load failed:', err);
-    window.toast('Annuaire indisponible : vérifiez la table profiles et ses règles RLS.');
-  }
+    window.supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { storage: remember ? window.localStorage : window.sessionStorage, persistSession: true, autoRefreshToken: true }
+    });
+    window._clientRemember = !!remember;
+  } catch (e) { console.warn('Supabase offline mode active', e); window.supabaseClient = null; }
+  return window.supabaseClient;
 };
+window.makeClient(window.getRemember());
+
+// ---------- state ----------
+window.currentUser = null;
+window.stats = { cheq: 0, kyc: 0 };   // verification counters (verification section will be connected to APIs later)
+window.D = {
+  users: [], clients: [], cases: [], firms: [], audit: [],
+  ompic: [{ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible'}]
+};
+const sum = () => D.clients.flatMap(c => c.inc);
+window.findInc = id => sum().find(i => i.uid === id);
+window.isAdmin = () => !!window.currentUser && window.currentUser.role === 'ADMIN';
+// ADMIN and the ticket's handler (the user who opened it) may change its status / assigned firm (also enforced by RLS)
+window.canEditCase = c => !!window.currentUser && (window.isAdmin() || c.initiatorId === window.currentUser.id);
 
 window.INCIDENT_SUBS = {
   "Retards et défauts de paiement": ["Retard de 1 à 30 jours", "Retard de 31 à 90 jours", "Retard supérieur à 90 jours", "Facture échue et impayée", "Paiement partiel", "Promesse de paiement non respectée", "Refus explicite de payer"],
@@ -254,115 +201,10 @@ window.INCIDENT_SUBS = {
   "Risques liés à la situation du client": ["Retards répétés", "Cessation d'activité signalée", "Insolvabilité ou liquidation"],
   "Recouvrement et procédures": ["Première relance sans réponse", "Mise en demeure envoyée", "Dossier transmis au recouvrement"]
 };
-
-window.api = {
-  async infocheck(c) {
-    await new Promise(r => setTimeout(r, 450));
-    const d = +String(c.numero || '').slice(-1) || 0;
-    const known = D.clients.find(x => x.rib && x.rib === c.rib && x.inc.length);
-    if (known || d >= 8) return { s: 'r', t: 'Anomalie détectée', d: known ? 'Le compte apparaît dans des incidents déclarés.' : 'Compte signalé inactif.' };
-    if (d >= 6) return { s: 'o', t: 'Attention requise', d: 'Cohérence partielle.' };
-    return { s: 'g', t: 'Vérification favorable', d: 'Chèque cohérent, aucun incident.' };
-  },
-  async ompic(q) {
-    await new Promise(r => setTimeout(r, 450));
-    return D.ompic.find(x => x.ice === q.ice || x.rc === q.rc) || null;
-  }
-};
-
 window.ST = {
   Juridique: ['Nouveau','En analyse','Documents demandés','En cours','Résolu','Clôturé'],
   Recouvrement: ['Nouveau','Relance amiable','Négociation','Promesse de paiement','Paiement partiel','Payé','Escalade juridique','Échec / clôturé']
 };
-
-window.mad = n => n.toLocaleString('fr-FR') + ' MAD';
-// Audit journal: stored in Supabase (table audit_log). Incident and ticket events are written by database
-// triggers; this function only reports browser-side events (login, logout, search, user creation).
-window.log = function(a) {
-  if (!window.supabaseClient || !window.currentUser) return Promise.resolve();
-  return window.supabaseClient.from('audit_log').insert({ action: a })
-    .then(({ error }) => { if (error) console.warn('Audit insert failed:', error.message); })
-    .catch(e => console.warn('Audit insert failed:', e));
-};
-window.renderAudit = function() {
-  const box = document.getElementById('audit-box');
-  if (!box) return;
-  box.innerHTML = `<table><tr><th>Date</th><th>Utilisateur</th><th>Action</th></tr>${D.audit.map(a => `<tr><td>${a.h}</td><td>${a.u}</td><td>${a.a}</td></tr>`).join('') || '<tr><td colspan="3">Aucune entrée.</td></tr>'}</table>`;
-};
-window.loadAudit = async function() {
-  if (!window.supabaseClient || !window.currentUser || window.currentUser.role !== 'ADMIN') return;
-  const { data, error } = await window.supabaseClient.from('audit_log').select('*').order('created_at', { ascending: false }).limit(200);
-  if (error) { console.error('Audit load failed:', error); window.toast('Journal d’audit indisponible : ' + error.message, 7000); return; }
-  D.audit = (data || []).map(r => ({ h: window.fmtDt(r.created_at), u: r.user_name || 'Système', a: r.action }));
-  window.renderAudit();
-};
-window.toast = (t, ms) => { const e=document.getElementById('toast'); if(e){e.textContent=t;e.style.display='block';clearTimeout(window._toastT);window._toastT=setTimeout(()=>e.style.display='none',ms||2600);} };
-window.risk = c => c.inc.length==0?['g','Aucun incident connu']:c.inc.length<2?['o','Attention']:['r','Incidents déclarés'];
-
-window.getNavItems = function() {
-  if (currentUser.role === 'ADMIN') {
-    return [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients'],['Juridique','⚡️ Juridique'],['Recouvrement','⚡️ Recouvrement'],['admin','⚡️ Administration']];
-  } else if (currentUser.role === 'PARTNER') {
-    return [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients'],['Juridique','⚡️ Juridique'],['Recouvrement','⚡️ Recouvrement']];
-  } else {
-    return [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients'],['Juridique','⚖️ Juridique'],['Recouvrement','💰 Recouvrement']];
-  }
-};
-
-// Bind form submit safely on DOM load
-document.addEventListener('DOMContentLoaded', () => {
-  const loginForm = document.getElementById('login-form');
-  if (loginForm) {
-    loginForm.addEventListener('submit', window.handleLogin);
-  }
-});
-
-window.logout = async function() {
-  try { await window.log('Déconnexion'); } catch (e) {}
-  if (window.supabaseClient) { try { await window.supabaseClient.auth.signOut(); } catch (e) { console.warn(e); } }
-  window.currentUser = null;
-  D.clients = []; D.cases = []; D.audit = [];
-  document.getElementById('app').classList.remove('on');
-  document.getElementById('auth-screen').style.display = 'grid';
-  document.getElementById('login-email').value = '';
-  document.getElementById('login-pass').value = '';
-};
-
-window.go = function(p, q) {
-  if (!window.currentUser) { window.toast('Veuillez vous connecter.'); return; }
-  if (p === 'admin' && window.currentUser.role !== 'ADMIN') { window.toast('Accès réservé aux administrateurs.'); return; }
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
-  const container = document.getElementById('v');
-  if (container && window.V[p]) {
-    container.innerHTML = window.V[p](q);
-    if (p == 'verif') window.tab('c');
-    if (p == 'clients') window.log('Recherche client : ' + (q || 'tous'));
-    if (p == 'inc') window.renderIncList();
-    if (p == 'admin') window.loadAudit();
-  }
-};
-
-window.showPartnerInfo = function(email) {
-  const partner = D.users.find(u => u.email === email) || { name: 'Partenaire Réseau', email: email, phone: '0600000000', adresse: 'Maroc' };
-  const overlay = document.getElementById('modal-overlay');
-  const body = document.getElementById('modal-body');
-  body.innerHTML = `
-    <p><b>Nom :</b> ${partner.name}</p>
-    <p><b>Email :</b> <a href="mailto:${partner.email}">${partner.email}</a></p>
-    <p><b>Téléphone :</b> <a href="tel:${partner.phone || ''}">${partner.phone || 'Non renseigné'}</a></p>
-    <p><b>Adresse :</b> ${partner.adresse || 'Non renseignée'}</p>
-  `;
-  overlay.style.display = 'grid';
-};
-
-window.closeModal = function() {
-  document.getElementById('modal-overlay').style.display = 'none';
-};
-
-const sum = () => D.clients.flatMap(c => c.inc);
-
-// --- INCIDENT WORKFLOW (status) ---
-// Only ADMIN can change it (UI check; enforce server-side once incidents live in Supabase).
 window.WF = [
   { v: 'Soumis',          cls: 'n' },
   { v: 'En vérification', cls: 'b' },
@@ -371,12 +213,161 @@ window.WF = [
   { v: 'Rejeté',          cls: 'o' }
 ];
 window.wfBadge = w => { const x = window.WF.find(s => s.v === w) || window.WF[0]; return `<span class="badge ${x.cls}">${x.v}</span>`; };
-window.nowStr = () => new Date().toLocaleString('fr-FR');
-window.fmtDt = v => { try { return new Date(v).toLocaleString('fr-FR'); } catch (e) { return String(v || ''); } };
-window.findInc = uid => sum().find(i => i.uid === uid);
+window.CASE_LABEL = {
+  Juridique:    { title: 'Assistance Juridique', firm: 'cabinet juridique', firms: 'Cabinets juridiques', Firm: 'Cabinet juridique' },
+  Recouvrement: { title: 'Recouvrement',         firm: 'société de recouvrement', firms: 'Sociétés de recouvrement', Firm: 'Société de recouvrement' }
+};
 
-// --- DATA LAYER (Supabase tables: clients, incidents, incident_history) ---
-// Security is enforced by RLS + triggers in the database; the checks here are only for UX.
+// ---------- authentication ----------
+window.loadProfile = uid => window.supabaseClient.from('profiles').select('*').eq('id', uid).maybeSingle();
+window.checkProfile = function(profile, profileError, email) {
+  if (profileError) return { error: 'Erreur de lecture du profil : ' + (profileError.message || 'accès refusé (RLS ?)') };
+  if (!profile) return { error: 'Aucun profil trouvé pour ce compte (profiles.id doit être égal à auth.users.id) ou lecture bloquée par RLS.' };
+  if (profile.active !== true) return { error: 'Accès refusé : compte désactivé.' };
+  const role = String(profile.role || '').toUpperCase();
+  if (!['ADMIN', 'PARTNER', 'AGENT'].includes(role)) return { error: 'Accès refusé : rôle utilisateur invalide.' };
+  return { user: {
+    id: profile.id, name: profile.name || email || profile.email, email: profile.email || email,
+    phone: profile.phone || '', adresse: profile.adresse || '', role, industry: profile.industry || '', active: true
+  } };
+};
+
+window.handleLogin = async function(e) {
+  if (e) e.preventDefault();
+  const email = (val('login-email')).toLowerCase();
+  const password = $('login-pass') ? $('login-pass').value : '';
+  const button = $('login-btn');
+  const remember = !!($('remember-me') && $('remember-me').checked);
+
+  if (!email || !password) { window.toast('Veuillez remplir l’email et le mot de passe.'); return; }
+  if (remember !== window._clientRemember) window.makeClient(remember);
+  window.setRemember(remember);
+  if (!window.supabaseClient) { window.toast('Service d’authentification indisponible. Réessayez plus tard.'); return; }
+
+  if (button) { button.disabled = true; button.textContent = 'Connexion…'; }
+  try {
+    const { data: authData, error: authError } = await window.supabaseClient.auth.signInWithPassword({ email, password });
+    if (authError || !authData?.user) {
+      console.error('Auth error:', authError);
+      window.toast('Identifiants incorrects ou compte non activé.');
+      return;
+    }
+    window.purgeSessions(remember ? window.sessionStorage : window.localStorage);
+    const { data: profile, error: profileError } = await window.loadProfile(authData.user.id);
+    const chk = window.checkProfile(profile, profileError, email);
+    if (chk.error) {
+      console.error('Profile check failed:', chk.error, 'uid:', authData.user.id);
+      await window.supabaseClient.auth.signOut();
+      window.toast(chk.error, 7000);
+      return;
+    }
+    await window.enterApp(chk.user, true);
+  } catch (err) {
+    console.error('Login error:', err);
+    window.toast('Erreur de connexion. Vérifiez la configuration Supabase.');
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'Se connecter'; }
+  }
+};
+
+window.getNavItems = function() {
+  const items = [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients'],['Juridique','⚡️ Juridique'],['Recouvrement','⚡️ Recouvrement']];
+  if (window.isAdmin()) items.push(['admin','⚡️ Administration']);
+  return items;
+};
+
+window.enterApp = async function(user, fresh) {
+  window.currentUser = user;
+  D.users = [user];
+  $('auth-screen').style.display = 'none';
+  $('app').classList.add('on');
+  $('nav').innerHTML = `<div class="brand-container"><b>LiliaTrust</b><div class="role-badge">${esc(user.role)}</div></div>` +
+    window.getNavItems().map(n => `<a tabindex="0" data-p="${n[0]}" onclick="window.go('${n[0]}')">${n[1]}</a>`).join('');
+  if (fresh) {
+    window.toast('Connexion réussie : ' + user.role);
+    window.log('Connexion réussie (' + user.role + ')');
+  }
+  await window.loadData();
+  window.go('dash');
+  await window.loadDirectoryUsers();
+  window.startNotifications();
+  window.startIdleTimer();
+};
+
+// Resume an existing session after a page refresh
+window.tryResume = async function() {
+  const c = window.supabaseClient;
+  if (!c) return;
+  try {
+    const { data } = await c.auth.getSession();
+    const s = data && data.session;
+    if (!s) return;
+    const { data: profile, error } = await window.loadProfile(s.user.id);
+    const chk = window.checkProfile(profile, error, s.user.email);
+    if (chk.error) { await c.auth.signOut(); return; }
+    await window.enterApp(chk.user, false);
+  } catch (e) { console.warn('Session resume failed:', e); }
+};
+
+// Without "Rester connecté": sign out after 30 minutes of inactivity
+window.IDLE_MS = 30 * 60 * 1000;
+window.stopIdleTimer = function() {
+  clearTimeout(window._idleT);
+  if (window._idleReset) {
+    ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => document.removeEventListener(ev, window._idleReset));
+    window._idleReset = null;
+  }
+};
+window.startIdleTimer = function() {
+  window.stopIdleTimer();
+  if (window.getRemember()) return;
+  const reset = () => {
+    clearTimeout(window._idleT);
+    window._idleT = setTimeout(() => { window.toast('Session expirée après 30 minutes d’inactivité.', 7000); window.logout(); }, window.IDLE_MS);
+  };
+  window._idleReset = reset;
+  ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => document.addEventListener(ev, reset, { passive: true }));
+  reset();
+};
+
+window.logout = async function() {
+  try { await window.log('Déconnexion'); } catch (e) {}
+  window.stopIdleTimer();
+  window.stopNotifications();
+  if (window.supabaseClient) { try { await window.supabaseClient.auth.signOut(); } catch (e) { console.warn(e); } }
+  window.currentUser = null;
+  D.clients = []; D.cases = []; D.firms = []; D.audit = []; D.users = [];
+  $('notif-panel').style.display = 'none';
+  window.closeModal();
+  $('app').classList.remove('on');
+  $('auth-screen').style.display = 'grid';
+  $('login-email').value = '';
+  $('login-pass').value = '';
+};
+
+// ---------- audit journal (Supabase table audit_log) ----------
+// Incident, ticket, firm, payment and file events are written by database triggers; this function only
+// reports browser-side events (login, logout, search, password change).
+window.log = function(a) {
+  if (!window.supabaseClient || !window.currentUser) return Promise.resolve();
+  return window.supabaseClient.from('audit_log').insert({ action: a })
+    .then(({ error }) => { if (error) console.warn('Audit insert failed:', error.message); })
+    .catch(e => console.warn('Audit insert failed:', e));
+};
+window.renderAudit = function() {
+  const box = $('audit-box');
+  if (!box) return;
+  box.innerHTML = `<table><tr><th>Date</th><th>Utilisateur</th><th>Action</th></tr>${D.audit.map(a => `<tr><td>${esc(a.h)}</td><td>${esc(a.u)}</td><td class="wrap">${esc(a.a)}</td></tr>`).join('') || '<tr><td colspan="3">Aucune entrée.</td></tr>'}</table>`;
+};
+window.loadAudit = async function() {
+  if (!window.supabaseClient || !window.isAdmin()) return;
+  const { data, error } = await window.supabaseClient.from('audit_log').select('*').order('created_at', { ascending: false }).limit(200);
+  if (error) { console.error('Audit load failed:', error); window.toast('Journal d’audit indisponible : ' + error.message, 7000); return; }
+  D.audit = (data || []).map(r => ({ h: window.fmtDt(r.created_at), u: r.user_name || 'Système', a: r.action }));
+  window.renderAudit();
+};
+
+// ---------- data layer ----------
 window.mapClientRow = function(c) {
   const byDate = (a, b) => new Date(a) - new Date(b);
   const incs = (c.incidents || []).slice().sort((a, b) => byDate(a.created_at, b.created_at));
@@ -390,30 +381,40 @@ window.mapClientRow = function(c) {
       d: i.incident_date || '', workflow: i.workflow,
       hist: (i.incident_history || []).slice().sort((a, b) => byDate(a.changed_at, b.changed_at))
         .map(h => ({ h: window.fmtDt(h.changed_at), u: h.user_name || 'Système', from: h.from_wf || undefined, to: h.to_wf })),
-      declarantName: i.declarant_name || '', declarantEmail: i.declarant_email || ''
+      payments: (i.incident_payments || []).slice().sort((a, b) => byDate(a.created_at, b.created_at))
+        .map(p => ({ amount: Number(p.amount) || 0, note: p.note || '', u: p.user_name || 'Système', h: window.fmtDt(p.created_at) })),
+      files: (i.incident_files || []).slice().sort((a, b) => byDate(a.created_at, b.created_at))
+        .map(f => ({ id: f.id, path: f.path, name: f.name, size: Number(f.size) || 0, u: f.uploaded_by_name || '', h: window.fmtDt(f.created_at) })),
+      declarantId: i.declarant_id || null, declarantName: i.declarant_name || '', declarantEmail: i.declarant_email || ''
     }))
   };
 };
-
 window.mapCaseRow = r => ({
   id: r.id, n: r.n, k: r.kind, clientId: r.client_id, c: r.clients?.nom || '',
   m: Number(r.montant) || 0, s: r.status, initiatorId: r.initiator_id,
-  initiator: (r.initiator_name || 'Système') + (r.initiator_role ? ' (' + r.initiator_role + ')' : '')
+  initiator: (r.initiator_name || 'Système') + (r.initiator_role ? ' (' + r.initiator_role + ')' : ''),
+  firmId: r.firm_id || null, firm: r.firms || null, assignedByName: r.assigned_by_name || ''
 });
-// Only ADMIN and the ticket's initiator may change its status (also enforced by RLS)
-window.canEditCase = c => !!window.currentUser && (window.currentUser.role === 'ADMIN' || c.initiatorId === window.currentUser.id);
+window.mapFirmRow = f => ({
+  id: f.id, kind: f.kind, name: f.name, phone1: f.phone1 || '', phone2: f.phone2 || '',
+  email: f.email || '', adresse: f.adresse || '', active: f.active === true, createdByName: f.created_by_name || ''
+});
 
 window.loadData = async function() {
   if (!window.supabaseClient || !window.currentUser) return false;
   try {
-    const [cl, cs] = await Promise.all([
-      window.supabaseClient.from('clients').select('*, incidents(*, incident_history(*))').order('created_at', { ascending: true }),
-      window.supabaseClient.from('cases').select('*, clients(nom)').order('created_at', { ascending: true })
+    const c = window.supabaseClient;
+    const [cl, cs, fr] = await Promise.all([
+      c.from('clients').select('*, incidents(*, incident_history(*), incident_payments(*), incident_files(*))').order('created_at', { ascending: true }),
+      c.from('cases').select('*, clients(nom), firms(id,name,phone1,phone2,email,adresse)').order('created_at', { ascending: true }),
+      c.from('firms').select('*').order('name', { ascending: true })
     ]);
     if (cl.error) throw cl.error;
     if (cs.error) throw cs.error;
+    if (fr.error) throw fr.error;
     D.clients = (cl.data || []).map(window.mapClientRow);
     D.cases = (cs.data || []).map(window.mapCaseRow);
+    D.firms = (fr.data || []).map(window.mapFirmRow);
     return true;
   } catch (err) {
     console.error('Data load failed:', err);
@@ -425,9 +426,31 @@ window.loadData = async function() {
 window.refreshData = async function() {
   if (!window.currentUser) return;
   const ok = await window.loadData();
+  window.loadNotifications();
   const a = document.querySelector('nav a.on');
   if (ok && a) window.go(a.dataset.p);
   if (ok) window.toast('Données actualisées.');
+};
+
+// User directory. ADMIN sees disabled users too (to reactivate them).
+window.loadDirectoryUsers = async function() {
+  if (!window.supabaseClient || !window.currentUser) return;
+  try {
+    let q = window.supabaseClient.from('profiles').select('*').order('name', { ascending: true });
+    if (!window.isAdmin()) q = q.eq('active', true);
+    const { data, error } = await q;
+    if (error) throw error;
+    D.users = (data || []).map(u => ({
+      id: u.id, email: u.email, name: u.name || u.email, phone: u.phone || '',
+      adresse: u.adresse || '', role: String(u.role || 'AGENT').toUpperCase(),
+      industry: u.industry || '', active: u.active === true
+    }));
+    const activeLink = document.querySelector('nav a.on');
+    if (activeLink && (activeLink.dataset.p === 'dash' || activeLink.dataset.p === 'admin')) window.go(activeLink.dataset.p);
+  } catch (err) {
+    console.error('Directory load failed:', err);
+    window.toast('Annuaire indisponible : vérifiez la table profiles et ses règles RLS.');
+  }
 };
 
 // Returns the (local) client object, creating the row in Supabase if needed.
@@ -451,7 +474,7 @@ window.ensureClient = async function(c) {
   return find() || null;
 };
 
-// Returns the new incident reference (e.g. INC-2026-0007) or null on failure.
+// Returns { id, ref } of the new incident, or null on failure.
 window.insertIncident = async function(client, inc) {
   const { data, error } = await window.supabaseClient.from('incidents').insert({
     client_id: client.id, cat: inc.cat, type: inc.type,
@@ -459,51 +482,246 @@ window.insertIncident = async function(client, inc) {
     ref_piece: inc.ref || null, description: inc.desc || null,
     incident_date: inc.d || null, echeance: inc.ech || null,
     workflow: inc.workflow || 'Soumis'
-  }).select('ref').single();
+  }).select('id, ref').single();
   if (error || !data) {
     console.error('Incident insert failed:', error);
     window.toast('Déclaration refusée : ' + (error?.message || 'erreur inconnue'), 7000);
     return null;
   }
   await window.loadData();
-  return data.ref;
+  return { id: data.id, ref: data.ref };
 };
-window._wfFilter = '';
-window.setWfFilter = function(v) { window._wfFilter = v; window.renderIncList(); };
 
-window.setWorkflow = async function(uid, value) {
-  if (!window.currentUser || window.currentUser.role !== 'ADMIN') { window.toast('Seul un administrateur peut modifier le workflow.'); return; }
-  const inc = window.findInc(uid);
-  if (!inc || !window.WF.some(s => s.v === value)) return;
-  const from = inc.workflow;
-  if (from === value) return;
-  // RLS only lets ADMIN update; a blocked update returns 0 rows without an error
-  const { data, error } = await window.supabaseClient.from('incidents').update({ workflow: value }).eq('id', uid).select('id');
-  if (error || !data || !data.length) {
-    console.error('Workflow update refused:', error);
-    window.toast('Modification refusée par le serveur' + (error ? ' : ' + error.message : ' (droits insuffisants).'), 7000);
-    window.viewIncidentDetail(uid);
-    return;
+// ---------- attachments (private storage bucket "incident-files") ----------
+window.FILE_TYPES = {
+  pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+};
+window.FILE_ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx';
+window.FILE_MAX = 10 * 1024 * 1024;
+window.FILE_MAX_COUNT = 5;
+window.fileMime = f => window.FILE_TYPES[(String(f.name).split('.').pop() || '').toLowerCase()] || '';
+window.checkFiles = function(files) {
+  if (files.length > window.FILE_MAX_COUNT) return `Maximum ${window.FILE_MAX_COUNT} fichiers à la fois.`;
+  for (const f of files) {
+    if (!window.fileMime(f)) return `Type non autorisé : ${f.name} (PDF, JPG, PNG, WEBP, DOCX, XLSX).`;
+    if (f.size > window.FILE_MAX) return `${f.name} dépasse 10 Mo.`;
+    if (f.size === 0) return `${f.name} est vide.`;
   }
-  await window.loadData();
-  window.toast('Workflow mis à jour : ' + value);
-  window.viewIncidentDetail(uid);
+  return '';
 };
-function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${k}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
+window.uploadFiles = async function(incidentId, files) {
+  const c = window.supabaseClient;
+  let ok = 0; const failed = [];
+  for (const f of files) {
+    const safe = f.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.\-]+/g, '_').slice(-80);
+    const path = `${incidentId}/${window.uid()}-${safe}`;
+    const mime = window.fileMime(f);
+    const up = await c.storage.from('incident-files').upload(path, f, { contentType: mime, upsert: false });
+    if (up.error) { failed.push(`${f.name} (${up.error.message})`); continue; }
+    const ins = await c.from('incident_files').insert({ incident_id: incidentId, path, name: f.name, size: f.size, mime });
+    if (ins.error) {
+      failed.push(`${f.name} (${ins.error.message})`);
+      try { await c.storage.from('incident-files').remove([path]); } catch (e) {}
+      continue;
+    }
+    ok++;
+  }
+  return { ok, failed };
+};
+window.openFile = async function(path) {
+  const { data, error } = await window.supabaseClient.storage.from('incident-files').createSignedUrl(path, 60);
+  if (error || !data?.signedUrl) { window.toast('Ouverture impossible : ' + (error?.message || 'lien indisponible'), 6000); return; }
+  window.open(data.signedUrl, '_blank', 'noopener');
+};
+window.addFilesToIncident = async function(incUid, btn) {
+  const input = $('det-file');
+  const files = input ? Array.from(input.files) : [];
+  if (!files.length) { window.toast('Choisissez au moins un fichier.'); return; }
+  const bad = window.checkFiles(files);
+  if (bad) { window.toast(bad, 6000); return; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Envoi…'; }
+  try {
+    const r = await window.uploadFiles(incUid, files);
+    await window.loadData();
+    window.toast(r.failed.length ? `${r.ok} fichier(s) ajouté(s). Échec : ${r.failed.join(' ; ')}` : `${r.ok} fichier(s) ajouté(s).`, r.failed.length ? 9000 : 2600);
+    window.viewIncidentDetail(incUid);
+  } finally { if (btn) { btn.disabled = false; btn.textContent = 'Ajouter'; } }
+};
 
+// ---------- notifications ----------
+window.N = { list: [], unread: 0, known: null };
+window.NOTIF_ICON = { incident_new: '🆕', workflow: '🔄', payment: '💰', ticket_new: '📂', ticket_status: '📌', ticket_firm: '🏢' };
+window.renderBell = function() {
+  const b = $('bell-count');
+  if (b) { b.style.display = N.unread ? 'inline-block' : 'none'; b.textContent = N.unread > 99 ? '99+' : String(N.unread); }
+  document.title = (N.unread ? '(' + N.unread + ') ' : '') + BASE_TITLE;
+};
+window.renderNotifList = function() {
+  const box = $('notif-list');
+  if (!box) return;
+  box.innerHTML = N.list.length ? N.list.map(n => `
+    <div class="np-item ${n.read_at ? '' : 'unread'}" data-id="${esc(n.id)}" onclick="window.openNotif(this.dataset.id)">
+      <div class="np-ico">${window.NOTIF_ICON[n.kind] || '🔔'}</div>
+      <div><div class="np-title">${esc(n.title)}</div><div class="np-msg">${esc(n.message)}</div><div class="np-time">${esc(window.fmtDt(n.created_at))}</div></div>
+    </div>`).join('') : '<p class="mut" style="padding:16px">Aucune notification.</p>';
+};
+window.toggleNotif = function() {
+  const p = $('notif-panel');
+  const open = p.style.display === 'block';
+  p.style.display = open ? 'none' : 'block';
+  if (!open) { window.renderNotifList(); window.loadNotifications(); }
+};
+window.loadNotifications = async function() {
+  const c = window.supabaseClient;
+  if (!c || !window.currentUser) return;
+  try {
+    const [l, cnt] = await Promise.all([
+      c.from('notifications').select('*').order('created_at', { ascending: false }).limit(40),
+      c.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null)
+    ]);
+    if (l.error) { console.warn('Notifications unavailable:', l.error.message); return; }
+    const list = l.data || [];
+    // toast for notifications that arrived since the last poll (realtime already adds its own)
+    if (N.known) {
+      const fresh = list.filter(n => !N.known.has(n.id) && !n.read_at);
+      if (fresh.length) window.toast('🔔 ' + fresh[0].title + ' : ' + fresh[0].message, 6000);
+    }
+    N.known = new Set(list.map(n => n.id));
+    N.list = list;
+    N.unread = cnt.error ? list.filter(n => !n.read_at).length : (cnt.count || 0);
+    window.renderBell();
+    if ($('notif-panel').style.display === 'block') window.renderNotifList();
+  } catch (e) { console.warn('Notifications load failed:', e); }
+};
+// A notification arrived in real time
+window.onNotif = async function(rec) {
+  if (!rec || !window.currentUser || (N.known && N.known.has(rec.id))) return;
+  if (!N.known) N.known = new Set();
+  N.known.add(rec.id);
+  N.list.unshift(rec);
+  if (!rec.read_at) N.unread++;
+  window.renderBell();
+  if ($('notif-panel').style.display === 'block') window.renderNotifList();
+  window.toast('🔔 ' + rec.title + ' : ' + rec.message, 6000);
+  await window.loadData();   // keep incident / ticket data fresh without disturbing the current form
+  const a = document.querySelector('nav a.on');
+  if (a && a.dataset.p === 'dash') window.go('dash');
+};
+window.startNotifications = function() {
+  window.stopNotifications();
+  window.loadNotifications();
+  const c = window.supabaseClient;
+  if (c && c.channel) {
+    try {
+      window._notifCh = c.channel('notif-' + window.currentUser.id)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + window.currentUser.id },
+            p => window.onNotif(p.new))
+        .subscribe();
+    } catch (e) { console.warn('Realtime unavailable, polling only:', e); }
+  }
+  window._notifPoll = setInterval(window.loadNotifications, 60000);
+};
+window.stopNotifications = function() {
+  clearInterval(window._notifPoll);
+  if (window._notifCh && window.supabaseClient) { try { window.supabaseClient.removeChannel(window._notifCh); } catch (e) {} }
+  window._notifCh = null;
+  N.list = []; N.unread = 0; N.known = null;
+  window.renderBell();
+};
+window.openNotif = async function(id) {
+  const n = N.list.find(x => x.id === id);
+  if (!n) return;
+  $('notif-panel').style.display = 'none';
+  if (!n.read_at) {
+    n.read_at = new Date().toISOString();
+    N.unread = Math.max(0, N.unread - 1);
+    window.renderBell();
+    window.supabaseClient.from('notifications').update({ read_at: n.read_at }).eq('id', id).then(() => {}, () => {});
+  }
+  if (n.incident_id) {
+    if (!window.findInc(n.incident_id)) await window.loadData();
+    window.go('inc');
+    window.viewIncidentDetail(n.incident_id);
+  } else if (n.case_kind) {
+    window.go(n.case_kind);
+  }
+};
+window.markAllRead = async function() {
+  const now = new Date().toISOString();
+  const { error } = await window.supabaseClient.from('notifications').update({ read_at: now }).is('read_at', null);
+  if (error) { window.toast('Action impossible : ' + error.message, 5000); return; }
+  N.list.forEach(n => { if (!n.read_at) n.read_at = now; });
+  N.unread = 0;
+  window.renderBell(); window.renderNotifList();
+};
+document.addEventListener('click', e => {
+  const p = $('notif-panel');
+  if (p && p.style.display === 'block' && !p.contains(e.target) && !e.target.closest('#bell-btn')) p.style.display = 'none';
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && window.currentUser) window.loadNotifications(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { window.closeModal(); const p = $('notif-panel'); if (p) p.style.display = 'none'; } });
+
+// ---------- navigation, modal ----------
+window.go = function(p, q) {
+  if (!window.currentUser) { window.toast('Veuillez vous connecter.'); return; }
+  if (p === 'admin' && !window.isAdmin()) { window.toast('Accès réservé aux administrateurs.'); return; }
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
+  const container = $('v');
+  if (container && window.V[p]) {
+    container.innerHTML = window.V[p](q);
+    if (p == 'verif') window.tab('c');
+    if (p == 'clients' && q) window.log('Recherche client : ' + q);
+    if (p == 'inc') window.renderIncList();
+    if (p == 'admin') window.loadAudit();
+  }
+};
+window.openModal = function(title, html) {
+  $('modal-title').textContent = title;
+  $('modal-body').innerHTML = html;
+  $('modal-overlay').style.display = 'grid';
+};
+window.closeModal = function() {
+  const o = $('modal-overlay');
+  if (o) { o.style.display = 'none'; $('modal-body').innerHTML = ''; }
+};
+window.partnerLink = (name, email) =>
+  `<a href="javascript:void(0)" class="lnk" data-email="${esc(email)}" onclick="window.showPartnerInfo(this.dataset.email)">${esc(name || 'Réseau LiliaTrust')}</a>`;
+window.showPartnerInfo = function(email) {
+  const p = D.users.find(u => u.email === email) || { name: 'Partenaire Réseau', email: email || '', phone: '', adresse: '' };
+  window.openModal('Informations du Partenaire (Déclarant)', `
+    <p><b>Nom :</b> ${esc(p.name)}</p>
+    <p><b>Email :</b> <a href="mailto:${esc(p.email)}">${esc(p.email)}</a></p>
+    <p><b>Téléphone :</b> ${p.phone ? `<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a>` : 'Non renseigné'}</p>
+    <p><b>Adresse :</b> ${esc(p.adresse || 'Non renseignée')}</p>`);
+};
+
+window.fnError = async function(error, data, fname) {
+  if (data && data.error) return data.error;
+  const ctx = error && error.context;
+  if (ctx && ctx.status === 404) return `La fonction Edge « ${fname} » n’est pas déployée dans Supabase.`;
+  if (ctx && (ctx.status === 401 || ctx.status === 403)) return 'Accès refusé par Supabase (JWT). Reconnectez-vous ou désactivez « Verify JWT » sur la fonction.';
+  if (ctx && typeof ctx.json === 'function') {
+    try { const b = await ctx.json(); if (b && (b.error || b.message)) return b.error || b.message; } catch (e) {}
+  }
+  if (error && error.name === 'FunctionsFetchError') return `Fonction « ${fname} » injoignable (réseau ou CORS).`;
+  return (error && error.message) || 'Erreur inconnue.';
+};
+
+function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${esc(k)}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
+
+// ---------- views ----------
 window.V = {
   dash(){
-    let totalVerif = stats.cheq + stats.kyc;
-    let allIncidents = sum();
-    let totalInc = allIncidents.length;
-    let totalIncAmt = mad(allIncidents.reduce((a,x)=>a+(x.mRest||x.mTot||0),0));
-    let totalCases = D.cases.length;
-
-    return `<h2>⚡️ Tableau de bord (${currentUser.role})</h2>
+    const totalVerif = stats.cheq + stats.kyc;
+    const allIncidents = sum();
+    const totalIncAmt = window.mad(allIncidents.reduce((a,x)=>a+(x.mRest||0),0));
+    return `<h2>⚡️ Tableau de bord (${esc(currentUser.role)})</h2>
     <div class="grid">
-      <div class="card grad-1"><div class="mut">Total Incidents Réseau</div><div class="kpi">${totalInc}</div></div>
+      <div class="card grad-1"><div class="mut">Total Incidents Réseau</div><div class="kpi">${allIncidents.length}</div></div>
       <div class="card grad-2"><div class="mut">Créances Impayées</div><div class="kpi" style="font-size:1.3rem">${totalIncAmt}</div></div>
-      <div class="card grad-3"><div class="mut">Dossiers Juridiques & Recov.</div><div class="kpi">${totalCases}</div></div>
+      <div class="card grad-3"><div class="mut">Dossiers Juridiques & Recov.</div><div class="kpi">${D.cases.length}</div></div>
       <div class="card grad-4"><div class="mut">Vérifications Réalisées</div><div class="kpi">${totalVerif}</div></div>
     </div><br>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
@@ -517,13 +735,13 @@ window.V = {
       <div class="tw">
         <table>
           <tr><th>Nom du Partenaire</th><th>Secteur d’activité</th><th>Email</th><th>Téléphone</th><th>Adresse</th></tr>
-          ${D.users.filter(u => String(u.role).toUpperCase() === 'PARTNER' && u.active !== false).map(u => `
+          ${D.users.filter(u => u.role === 'PARTNER' && u.active !== false).map(u => `
             <tr>
-              <td><b>${u.name}</b> <span class="badge o">PARTNER</span></td>
-              <td>${u.industry || 'Non renseigné'}</td>
-              <td><a href="mailto:${u.email}">${u.email}</a></td>
-              <td>${u.phone || 'N/A'}</td>
-              <td>${u.adresse || 'N/A'}</td>
+              <td><b>${esc(u.name)}</b> <span class="badge o">PARTNER</span></td>
+              <td>${esc(u.industry || 'Non renseigné')}</td>
+              <td><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></td>
+              <td>${esc(u.phone || 'N/A')}</td>
+              <td>${esc(u.adresse || 'N/A')}</td>
             </tr>
           `).join('') || '<tr><td colspan="5">Aucun partenaire actif enregistré.</td></tr>'}
         </table>
@@ -542,113 +760,81 @@ window.V = {
     return `<h2>⚡️ Gestion des Incidents de Paiement</h2>
     <div class="tabs">
       <button onclick="window.renderIncList()">📋 Déclarations Réseau & Suivi</button>
-      <button class="sf" onclick="window.renderIncForm()">➕ Déclarer un Incident</button>
+      <button onclick="window.renderIncForm()">➕ Déclarer un Incident</button>
     </div>
     <div id="inc-container"></div>`;
   },
   clients(q){
-    const l = D.clients.filter(c=>!q||[c.nom,c.rcCne,c.ice,c.phone1,c.email].some(v=>v&&v.toLowerCase().includes(String(q).toLowerCase())));
+    const s = String(q || '').toLowerCase();
+    const l = D.clients.filter(c => !s || [c.nom,c.rcCne,c.ice,c.phone1,c.email].some(v => v && String(v).toLowerCase().includes(s)));
     return `<h2>⚡️ Clients Professionnels & Entités (Vue Réseau Transparente)</h2>
     <div class="card tw">
       <table>
-        <tr>
-          <th>Nom / Raison Sociale</th>
-          <th>Type</th>
-          <th>RC/CNE</th>
-          <th>ICE</th>
-          <th>Téléphone</th>
-          <th>Incidents Globaux</th>
-          <th>Actions</th>
-        </tr>
+        <tr><th>Nom / Raison Sociale</th><th>Type</th><th>RC/CNE</th><th>ICE</th><th>Téléphone</th><th>Incidents Globaux</th><th>Actions</th></tr>
         ${l.map(c => `
           <tr>
-            <td><b>${c.nom}</b></td>
-            <td><span class="badge ${c.typeEnt === 'entreprise' ? 'o' : 'g'}">${c.typeEnt}</span></td>
-            <td>${c.rcCne}</td>
-            <td>${c.ice || 'N/A'}</td>
-            <td>${c.phone1 || 'N/A'}</td>
+            <td><b>${esc(c.nom)}</b></td>
+            <td><span class="badge ${c.typeEnt === 'entreprise' ? 'o' : 'g'}">${esc(c.typeEnt)}</span></td>
+            <td>${esc(c.rcCne)}</td>
+            <td>${esc(c.ice || 'N/A')}</td>
+            <td>${esc(c.phone1 || 'N/A')}</td>
             <td><span class="badge ${c.inc.length > 0 ? 'r' : 'g'}">${c.inc.length} incident(s)</span></td>
-            <td><button class="sec" onclick="window.fiche('${c.id}')">Fiche Holistique</button></td>
+            <td><button class="sec" onclick="window.fiche('${esc(c.id)}')">Fiche Holistique</button></td>
           </tr>
         `).join('') || '<tr><td colspan="7">Aucun résultat</td></tr>'}
       </table>
     </div>
     <div id="fi"></div>`;
   },
-  Juridique(){
-    return `<h2>⚡️ Assistance Juridique</h2>
-    <div class="card tw">
-      <table>
-        <tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th><th>Initié par</th></tr>
-        ${D.cases.filter(c=>c.k=='Juridique').map(c=>`
-          <tr>
-            <td><b>${c.n}</b></td>
-            <td>${c.c}</td>
-            <td>${window.mad(c.m)}</td>
-            <td><select ${window.canEditCase(c)?'':'disabled'} onchange="window.setS('${c.id}',this.value)">${window.ST.Juridique.map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td>
-            <td><small class="mut">${c.initiator || 'Système'}</small></td>
-          </tr>`).join('') || '<tr><td colspan="5">Aucun dossier juridique ouvert.</td></tr>'}
-      </table>
-      <p class="note">Seuls l’administrateur et l’initiateur du dossier peuvent modifier le statut.</p>
-    </div>`;
-  },
-  Recouvrement(){
-    return `<h2>⚡️ Recouvrement</h2>
-    <div class="card tw">
-      <table>
-        <tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th><th>Initié par</th></tr>
-        ${D.cases.filter(c=>c.k=='Recouvrement').map(c=>`
-          <tr>
-            <td><b>${c.n}</b></td>
-            <td>${c.c}</td>
-            <td>${window.mad(c.m)}</td>
-            <td><select ${window.canEditCase(c)?'':'disabled'} onchange="window.setS('${c.id}',this.value)">${window.ST.Recouvrement.map(s=>`<option${s==c.s?' selected':''}>${s}</option>`).join('')}</select></td>
-            <td><small class="mut">${c.initiator || 'Système'}</small></td>
-          </tr>`).join('') || '<tr><td colspan="5">Aucun dossier de recouvrement ouvert.</td></tr>'}
-      </table>
-      <p class="note">Seuls l’administrateur et l’initiateur du dossier peuvent modifier le statut.</p>
-    </div>`;
-  },
+  Juridique(){ return window.casesView('Juridique'); },
+  Recouvrement(){ return window.casesView('Recouvrement'); },
   admin(){
-    if(currentUser.role !== 'ADMIN') return `<h2>⚡️ Accès refusé</h2><p>Cette section est réservée aux administrateurs.</p>`;
+    if (!window.isAdmin()) return `<h2>⚡️ Accès refusé</h2><p>Cette section est réservée aux administrateurs.</p>`;
     return `<h2>⚡️ Administration des Utilisateurs</h2>
     <div class="card">
       <h3>Ajouter un utilisateur autorisé</h3>
       <div class="f">
         <div><label>Nom complet</label><input id="new-uname" placeholder="Nom de l'utilisateur"></div>
         <div><label>Email professionnel</label><input id="new-uemail" type="email" placeholder="utilisateur@liliatrust.com"></div>
-        <div><label>Mot de passe initial</label><input id="new-upass" type="password" placeholder="••••••••"></div>
+        <div><label>Mot de passe initial (10 caractères minimum)</label><input id="new-upass" type="password" placeholder="••••••••" autocomplete="new-password"></div>
         <div><label>Téléphone</label><input id="new-uphone" placeholder="0600000000"></div>
         <div><label>Adresse</label><input id="new-uadresse" placeholder="Ville, Pays"></div>
-        <div><label>Secteur d’activité (obligatoire pour PARTNER)</label><select id="new-uindustry"><option value="">Sélectionner un secteur</option><option>Agroalimentaire</option><option>Commerce de gros / Distribution</option><option>Import / Export</option><option>Industrie / Fabrication</option><option>Matériaux de construction</option><option>Textile / Habillement</option><option>Pharmaceutique / Médical</option><option>Électronique / Informatique</option><option>Transport / Logistique</option><option>Services</option><option>Autre</option></select></div>
+        <div><label>Secteur d’activité (obligatoire pour PARTNER)</label><select id="new-uindustry">${window.sectorOptions('')}</select></div>
         <div><label>Rôle</label><select id="new-urole"><option>ADMIN</option><option>PARTNER</option><option>AGENT</option></select></div>
       </div><br>
       <button onclick="window.addUser()">Créer l'utilisateur</button>
     </div>
     <div class="card tw">
-      <h3>Utilisateurs enregistrés</h3>
-      <table><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Rôle</th><th>Secteur</th><th>Actions</th></tr>
-      ${D.users.map((u, idx) => `<tr>
-        <td>${u.name}</td>
-        <td>${u.email}</td>
-        <td>${u.phone || 'N/A'}</td>
-        <td><span class="badge o">${u.role}</span></td>
-        <td>${u.industry || 'N/A'}</td>
+      <h3>Utilisateurs enregistrés (${D.users.length})</h3>
+      <table><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Rôle</th><th>Secteur</th><th>Statut</th><th>Actions</th></tr>
+      ${D.users.map(u => `<tr class="${u.active ? '' : 'inactive'}">
+        <td>${esc(u.name)}</td>
+        <td>${esc(u.email)}</td>
+        <td>${esc(u.phone || 'N/A')}</td>
+        <td><span class="badge o">${esc(u.role)}</span></td>
+        <td>${esc(u.industry || 'N/A')}</td>
+        <td><span class="badge ${u.active ? 'g' : 'n'}">${u.active ? 'Actif' : 'Désactivé'}</span></td>
         <td>
           ${u.id !== currentUser.id ? `
-            <button class="ko" onclick="window.delUser(${idx})">Désactiver</button>
+            <button class="sec sm" data-id="${esc(u.id)}" onclick="window.openUserEdit(this.dataset.id)">Modifier</button>
+            <button class="sec sm" data-id="${esc(u.id)}" onclick="window.openUserPwd(this.dataset.id)">Mot de passe</button>
+            <button class="${u.active ? 'ko' : ''} sm" data-id="${esc(u.id)}" onclick="window.toggleUserActive(this.dataset.id)">${u.active ? 'Désactiver' : 'Réactiver'}</button>
           ` : '<span class="mut">Compte actuel</span>'}
         </td>
       </tr>`).join('')}
       </table>
     </div>
-    <div class="card tw"><h3>Journal d’audit</h3><p class="note">200 dernières actions. Les événements incidents et dossiers sont enregistrés par la base de données.</p><div id="audit-box"><p class="mut">Chargement…</p></div></div>`;
+    <div class="card tw"><h3>Journal d’audit</h3><p class="note">200 dernières actions. Les événements incidents, dossiers, sociétés et paiements sont enregistrés par la base de données.</p><div id="audit-box"><p class="mut">Chargement…</p></div></div>`;
   }
 };
 
+// ---------- incidents ----------
+window._wfFilter = '';
+window.setWfFilter = function(v) { window._wfFilter = v; window.renderIncList(); };
+
 window.renderIncList = function() {
-  const container = document.getElementById('inc-container');
-  if(!container) return;
+  const container = $('inc-container');
+  if (!container) return;
   const allInc = sum();
   const shown = allInc.filter(inc => !window._wfFilter || inc.workflow === window._wfFilter);
   container.innerHTML = `
@@ -662,29 +848,16 @@ window.renderIncList = function() {
         </select>
       </div>
       <table>
-        <tr>
-          <th>Réf Incident</th>
-          <th>Client</th>
-          <th>Catégorie / Type</th>
-          <th>Montant Restant</th>
-          <th>Déclarant (Partenaire)</th>
-          <th>Workflow</th>
-          <th>Actions</th>
-        </tr>
+        <tr><th>Réf Incident</th><th>Client</th><th>Catégorie / Type</th><th>Montant Restant</th><th>Déclarant (Partenaire)</th><th>Workflow</th><th>Actions</th></tr>
         ${shown.map(inc => `
           <tr>
-            <td><b>${inc.id}</b></td>
-            <td>${inc.clientNom || 'Client'}</td>
-            <td><small>${inc.cat}</small><br><b>${inc.type}</b></td>
-            <td>${window.mad(inc.mRest || inc.mTot || 0)}</td>
-            <td>
-              <a href="javascript:void(0)"
-                 onclick="window.showPartnerInfo('${inc.declarantEmail || currentUser.email}')">
-                <b>${inc.declarantName || currentUser.name}</b>
-              </a>
-            </td> 
-          <td>${window.wfBadge(inc.workflow)}</td>
-            <td><button class="sec" onclick="window.viewIncidentDetail('${inc.uid}')">Consulter</button></td>
+            <td><b>${esc(inc.id)}</b></td>
+            <td>${esc(inc.clientNom || 'Client')}</td>
+            <td><small>${esc(inc.cat)}</small><br><b>${esc(inc.type)}</b></td>
+            <td>${window.mad(inc.mRest)}</td>
+            <td>${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
+            <td>${window.wfBadge(inc.workflow)}</td>
+            <td><button class="sec" onclick="window.viewIncidentDetail('${esc(inc.uid)}')">Consulter</button></td>
           </tr>
         `).join('') || '<tr><td colspan="7">Aucun incident déclaré.</td></tr>'}
       </table>
@@ -692,8 +865,8 @@ window.renderIncList = function() {
 };
 
 window.renderIncForm = function() {
-  const container = document.getElementById('inc-container');
-  if(!container) return;
+  const container = $('inc-container');
+  if (!container) return;
   container.innerHTML = `
     <div class="card" style="border-top:4px solid var(--ac)">
       <h3>Déclarer un Nouvel Incident de Paiement</h3>
@@ -705,20 +878,20 @@ window.renderIncForm = function() {
         <div><label>Identifiant Fiscal (IF)</label><input id="inc-if" placeholder="IF si applicable"></div>
         <div><label>Ville & Adresse professionnelle *</label><input id="inc-adresse" placeholder="Ville, Adresse" required></div>
         <div><label>Téléphone</label><input id="inc-phone" placeholder="0600000000"></div>
-        
-        <div><label>Catégorie principale *</label><select id="inc-cat" onchange="window.updateSubCategories()">${Object.keys(window.INCIDENT_SUBS).map(k=>`<option value="${k}">${k}</option>`).join('')}</select></div>
+
+        <div><label>Catégorie principale *</label><select id="inc-cat" onchange="window.updateSubCategories()">${Object.keys(window.INCIDENT_SUBS).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('')}</select></div>
         <div><label>Type précis d'incident *</label><select id="inc-subcat"></select></div>
-        
+
         <div><label>Date de l'incident *</label><input id="inc-date" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
         <div><label>Date d'échéance initiale *</label><input id="inc-echeance" type="date" onchange="window.calcRetard()"></div>
         <div><label>Nombre de jours de retard</label><input id="inc-retard" type="number" readonly value="0"></div>
-        
-        <div><label>Montant total (MAD) *</label><input id="inc-mtot" type="number" oninput="window.calcRest()"></div>
-        <div><label>Montant déjà payé (MAD)</label><input id="inc-mpaye" type="number" value="0" oninput="window.calcRest()"></div>
+
+        <div><label>Montant total (MAD) *</label><input id="inc-mtot" type="number" min="0" oninput="window.calcRest()"></div>
+        <div><label>Montant déjà payé (MAD)</label><input id="inc-mpaye" type="number" min="0" value="0" oninput="window.calcRest()"></div>
         <div><label>Montant restant (MAD)</label><input id="inc-mrest" type="number" readonly style="font-weight:bold; color:var(--ko)"></div>
-        
+
         <div><label>N° facture / chèque / LCN</label><input id="inc-num-ref" placeholder="N° de pièce"></div>
-        <div><label>Pièces justificatives</label><input id="inc-file" type="file" multiple></div>
+        <div><label>Pièces justificatives (PDF, JPG, PNG, WEBP, DOCX, XLSX · 10 Mo max · 5 fichiers)</label><input id="inc-file" type="file" multiple accept="${window.FILE_ACCEPT}"></div>
       </div>
       <br>
       <label class="mut">Description détaillée *</label>
@@ -729,101 +902,145 @@ window.renderIncForm = function() {
 };
 
 window.updateSubCategories = function() {
-  const catSel = document.getElementById('inc-cat');
-  const subSel = document.getElementById('inc-subcat');
-  if(!catSel || !subSel) return;
+  const catSel = $('inc-cat'), subSel = $('inc-subcat');
+  if (!catSel || !subSel) return;
   const subs = window.INCIDENT_SUBS[catSel.value] || [];
-  subSel.innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join('');
+  subSel.innerHTML = subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
 };
-
 window.calcRetard = function() {
-  const ech = document.getElementById('inc-echeance').value;
-  const retField = document.getElementById('inc-retard');
-  if(!ech || !retField) return;
-  const diffTime = new Date() - new Date(ech);
-  const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-  retField.value = diffDays;
+  const ech = $('inc-echeance').value, retField = $('inc-retard');
+  if (!ech || !retField) return;
+  retField.value = Math.max(0, Math.floor((new Date() - new Date(ech)) / 86400000));
 };
-
 window.calcRest = function() {
-  const mTot = +document.getElementById('inc-mtot').value || 0;
-  const mPaye = +document.getElementById('inc-mpaye').value || 0;
-  const mRestField = document.getElementById('inc-mrest');
-  if(mRestField) mRestField.value = Math.max(0, mTot - mPaye);
+  const mTot = +$('inc-mtot').value || 0, mPaye = +$('inc-mpaye').value || 0, f = $('inc-mrest');
+  if (f) f.value = Math.max(0, mTot - mPaye);
 };
 
 window.submitIncidentDeclaration = async function(btn) {
-  const nom = document.getElementById('inc-nom').value.trim();
-  const rcCne = document.getElementById('inc-rccne').value.trim();
-  const adresse = document.getElementById('inc-adresse').value.trim();
-  const mTot = +document.getElementById('inc-mtot').value || 0;
-  const mPaye = +document.getElementById('inc-mpaye').value || 0;
+  const nom = val('inc-nom'), rcCne = val('inc-rccne'), adresse = val('inc-adresse');
+  const mTot = +$('inc-mtot').value || 0, mPaye = +$('inc-mpaye').value || 0;
+  const files = $('inc-file') ? Array.from($('inc-file').files) : [];
 
-  if(!nom || !rcCne || !adresse || mTot <= 0) {
-    window.toast('Veuillez remplir les champs obligatoires.');
-    return;
-  }
-  if(mPaye < 0 || mPaye > mTot) {
-    window.toast('Le montant payé doit être compris entre 0 et le montant total.');
-    return;
-  }
+  if (!nom || !rcCne || !adresse || mTot <= 0) { window.toast('Veuillez remplir les champs obligatoires.'); return; }
+  if (mPaye < 0 || mPaye > mTot) { window.toast('Le montant payé doit être compris entre 0 et le montant total.'); return; }
+  const bad = window.checkFiles(files);
+  if (bad) { window.toast(bad, 6000); return; }
 
   if (btn) { btn.disabled = true; btn.textContent = 'Envoi…'; }
   try {
     const client = await window.ensureClient({
-      nom, typeEnt: document.getElementById('inc-type-client').value, rcCne,
-      ice: document.getElementById('inc-ice').value.trim(), ifFiscal: document.getElementById('inc-if').value.trim(),
-      phone1: document.getElementById('inc-phone').value.trim(), adresse
+      nom, typeEnt: $('inc-type-client').value, rcCne, ice: val('inc-ice'), ifFiscal: val('inc-if'), phone1: val('inc-phone'), adresse
     });
     if (!client) return;
-    const ref = await window.insertIncident(client, {
-      cat: document.getElementById('inc-cat').value,
-      type: document.getElementById('inc-subcat').value,
-      mTot, mPaye,
-      retard: +document.getElementById('inc-retard').value || 0,
-      ref: document.getElementById('inc-num-ref').value.trim(),
-      desc: document.getElementById('inc-desc').value.trim(),
-      d: document.getElementById('inc-date').value,
-      ech: document.getElementById('inc-echeance').value,
-      workflow: 'Soumis'
+    const created = await window.insertIncident(client, {
+      cat: $('inc-cat').value, type: $('inc-subcat').value, mTot, mPaye,
+      retard: +$('inc-retard').value || 0, ref: val('inc-num-ref'), desc: val('inc-desc'),
+      d: $('inc-date').value, ech: $('inc-echeance').value, workflow: 'Soumis'
     });
-    if (!ref) return;
-    window.toast('Incident déclaré ! Réf : ' + ref);
+    if (!created) return;
+    let msg = 'Incident déclaré ! Réf : ' + created.ref;
+    if (files.length) {
+      const r = await window.uploadFiles(created.id, files);
+      await window.loadData();
+      msg += r.failed.length ? ` · ${r.ok} fichier(s) joint(s), échec : ${r.failed.join(' ; ')}` : ` · ${r.ok} fichier(s) joint(s)`;
+      window.toast(msg, r.failed.length ? 9000 : 4000);
+    } else window.toast(msg);
     window.renderIncList();
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Soumettre la déclaration réseau'; }
   }
 };
 
-window.viewIncidentDetail = function(uid) {
-  const inc = window.findInc(uid);
-  if(!inc) return;
-  const container = document.getElementById('inc-container');
+window.setWorkflow = async function(id, value) {
+  if (!window.isAdmin()) { window.toast('Seul un administrateur peut modifier le workflow.'); return; }
+  const inc = window.findInc(id);
+  if (!inc || !window.WF.some(s => s.v === value) || inc.workflow === value) return;
+  // RLS only lets ADMIN update; a blocked update returns 0 rows without an error
+  const { data, error } = await window.supabaseClient.from('incidents').update({ workflow: value }).eq('id', id).select('id');
+  if (error || !data || !data.length) {
+    console.error('Workflow update refused:', error);
+    window.toast('Modification refusée par le serveur' + (error ? ' : ' + error.message : ' (droits insuffisants).'), 7000);
+    window.viewIncidentDetail(id);
+    return;
+  }
+  await window.loadData();
+  window.toast('Workflow mis à jour : ' + value);
+  window.viewIncidentDetail(id);
+};
+
+window.recordPayment = async function(id, btn) {
+  const inc = window.findInc(id);
+  if (!inc || !window.isAdmin()) return;
+  const amount = Math.round(parseFloat(String($('pay-amt').value).replace(',', '.')) * 100) / 100;
+  if (!(amount > 0)) { window.toast('Saisissez un montant supérieur à zéro.'); return; }
+  if (amount > inc.mRest) { window.toast('Le paiement dépasse le montant restant (' + window.mad(inc.mRest) + ').', 5000); return; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Enregistrement…'; }
+  try {
+    const { error } = await window.supabaseClient.rpc('record_payment', {
+      p_incident: id, p_amount: amount, p_note: val('pay-note') || null, p_mark_regularise: $('pay-reg') ? $('pay-reg').checked : true
+    });
+    if (error) { window.toast('Paiement refusé : ' + error.message, 7000); return; }
+    await window.loadData();
+    window.toast('Paiement de ' + window.mad(amount) + ' enregistré.');
+    window.viewIncidentDetail(id);
+  } finally { if (btn) { btn.disabled = false; btn.textContent = 'Enregistrer le paiement'; } }
+};
+
+window.viewIncidentDetail = function(id) {
+  const inc = window.findInc(id);
+  const container = $('inc-container');
+  if (!inc || !container) return;
+  const admin = window.isAdmin();
+  const canFiles = admin || inc.declarantId === currentUser.id;
   container.innerHTML = `
     <div class="card" style="border-top:4px solid var(--ac)">
-      <h3>Détails de l'Incident Réseau : ${inc.id}</h3>
+      <h3>Détails de l'Incident Réseau : ${esc(inc.id)}</h3>
       <div class="f" style="margin-top:10px;">
-        <div><span class="mut">Client :</span><br><b>${inc.clientNom}</b></div>
-        <div><span class="mut">Déclaré par (Partenaire) :</span><br><a href="javascript:void(0)" onclick="window.showPartnerInfo('${inc.declarantEmail || currentUser.email}')"><b>${inc.declarantName || currentUser.name}</b></a></div>
-        <div><span class="mut">Catégorie :</span><br><b>${inc.cat}</b></div>
-        <div><span class="mut">Type précis :</span><br><b>${inc.type}</b></div>
+        <div><span class="mut">Client :</span><br><b>${esc(inc.clientNom)}</b></div>
+        <div><span class="mut">Déclaré par (Partenaire) :</span><br><b>${window.partnerLink(inc.declarantName, inc.declarantEmail)}</b></div>
+        <div><span class="mut">Catégorie :</span><br><b>${esc(inc.cat)}</b></div>
+        <div><span class="mut">Type précis :</span><br><b>${esc(inc.type)}</b></div>
         <div><span class="mut">Montant total :</span><br><b>${window.mad(inc.mTot)}</b></div>
-        <div><span class="mut">Montant réglé :</span><br><b>${window.mad(inc.mPaye || 0)}</b></div>
+        <div><span class="mut">Montant réglé :</span><br><b>${window.mad(inc.mPaye)}</b></div>
         <div><span class="mut">Montant restant :</span><br><b style="color:var(--ko)">${window.mad(inc.mRest)}</b></div>
-        <div><span class="mut">Retard :</span><br><b style="color:var(--wa)">${inc.retard} jours</b></div>
-        <div style="grid-column: 1 / -1;"><span class="mut">Description :</span><br><b>${inc.desc || 'Aucune description'}</b></div>
+        <div><span class="mut">Retard :</span><br><b style="color:var(--wa)">${esc(inc.retard)} jours</b></div>
+        <div style="grid-column: 1 / -1;"><span class="mut">Description :</span><br><b class="wrap">${esc(inc.desc || 'Aucune description')}</b></div>
         <div style="grid-column: 1 / -1;">
           <span class="mut">Workflow :</span><br>
-          ${currentUser.role === 'ADMIN'
-            ? `<select class="wf-select" onchange="window.setWorkflow('${inc.uid}', this.value)">${window.WF.map(s => `<option${s.v === inc.workflow ? ' selected' : ''}>${s.v}</option>`).join('')}</select>`
+          ${admin
+            ? `<select class="wf-select" onchange="window.setWorkflow('${esc(inc.uid)}', this.value)">${window.WF.map(s => `<option${s.v === inc.workflow ? ' selected' : ''}>${s.v}</option>`).join('')}</select>`
             : window.wfBadge(inc.workflow)}
-          ${currentUser.role !== 'ADMIN' ? '<div class="note">Seul un administrateur peut modifier le workflow.</div>' : ''}
+          ${admin ? '' : '<div class="note">Seul un administrateur peut modifier le workflow.</div>'}
         </div>
       </div>
+
+      <h4 style="margin:16px 0 6px">Paiements enregistrés</h4>
+      ${inc.payments.length ? `<div class="tw"><table><tr><th>Date</th><th>Montant</th><th>Enregistré par</th><th>Note</th></tr>
+        ${inc.payments.map(p => `<tr><td>${esc(p.h)}</td><td><b>${window.mad(p.amount)}</b></td><td>${esc(p.u)}</td><td class="wrap">${esc(p.note)}</td></tr>`).join('')}</table></div>`
+        : '<p class="mut">Aucun paiement enregistré.</p>'}
+      ${admin && inc.mRest > 0 ? `
+        <div class="f" style="margin-top:10px;align-items:end">
+          <div><label>Montant reçu (MAD, max ${window.mad(inc.mRest)})</label><input id="pay-amt" type="number" min="0" step="0.01"></div>
+          <div><label>Note (facultatif)</label><input id="pay-note" placeholder="Virement du 12/10, chèque n° …"></div>
+          <div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pay-reg" checked> Marquer « Régularisé » si soldé</label>
+            <button onclick="window.recordPayment('${esc(inc.uid)}', this)">Enregistrer le paiement</button></div>
+        </div>` : ''}
+
+      <h4 style="margin:16px 0 6px">Pièces justificatives</h4>
+      ${inc.files.length ? `<ul class="files">${inc.files.map(f => `<li>📎 <b>${esc(f.name)}</b>
+        <span class="mut">${esc(window.fmtSize(f.size))} · ${esc(f.u)} · ${esc(f.h)}</span>
+        <button class="sec sm" data-path="${esc(f.path)}" onclick="window.openFile(this.dataset.path)">Ouvrir</button></li>`).join('')}</ul>`
+        : '<p class="mut">Aucune pièce jointe.</p>'}
+      ${canFiles ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input id="det-file" type="file" multiple accept="${window.FILE_ACCEPT}" style="max-width:360px">
+          <button class="sec sm" onclick="window.addFilesToIncident('${esc(inc.uid)}', this)">Ajouter</button></div>`
+        : '<p class="note">Seuls le déclarant et un administrateur peuvent ajouter des pièces.</p>'}
+
       <h4 style="margin:16px 0 6px">Historique du workflow</h4>
       <div class="tw"><table>
         <tr><th>Date</th><th>Utilisateur</th><th>Changement</th></tr>
-        ${(inc.hist || []).slice().reverse().map(x => `<tr><td>${x.h}</td><td>${x.u}</td><td>${x.from ? window.wfBadge(x.from) + ' → ' : ''}${window.wfBadge(x.to)}</td></tr>`).join('')}
+        ${inc.hist.slice().reverse().map(x => `<tr><td>${esc(x.h)}</td><td>${esc(x.u)}</td><td>${x.from ? window.wfBadge(x.from) + ' → ' : ''}${window.wfBadge(x.to)}</td></tr>`).join('')}
       </table></div>
       <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
       <button class="sec" onclick="window.renderIncList()">← Retour</button>
@@ -831,32 +1048,203 @@ window.viewIncidentDetail = function(uid) {
     </div>`;
 };
 
-// Extracts a readable message from an Edge Function result (not deployed, blocked, or returned an error)
-window.fnError = async function(error, data, fname) {
-  if (data && data.error) return data.error;
-  const ctx = error && error.context;
-  if (ctx && ctx.status === 404) return `La fonction Edge « ${fname} » n’est pas déployée dans Supabase.`;
-  if (ctx && (ctx.status === 401 || ctx.status === 403)) return 'Accès refusé par Supabase (JWT). Reconnectez-vous ou désactivez « Verify JWT » sur la fonction.';
-  if (ctx && typeof ctx.json === 'function') {
-    try { const b = await ctx.json(); if (b && (b.error || b.message)) return b.error || b.message; } catch (e) {}
-  }
-  if (error && error.name === 'FunctionsFetchError') return `Fonction « ${fname} » injoignable (réseau ou CORS).`;
-  return (error && error.message) || 'Erreur inconnue.';
+// ---------- Juridique / Recouvrement: tickets, firms, assignment ----------
+window.casesView = function(kind) {
+  const L = window.CASE_LABEL[kind];
+  const admin = window.isAdmin();
+  const cases = D.cases.filter(c => c.k === kind);
+  const firms = D.firms.filter(f => f.kind === kind && (f.active || admin));
+  const activeFirms = D.firms.filter(f => f.kind === kind && f.active);
+  const editable = cases.filter(window.canEditCase);
+  const firmCell = c => {
+    const f = c.firm;
+    if (!f) return '<span class="mut"><em>Non assigné</em></span>';
+    return `<b>${esc(f.name)}</b><br><small class="mut">${esc([f.phone1, f.phone2].filter(Boolean).join(' / '))}</small><br><small class="mut">${esc(f.email || '')}</small>`;
+  };
+  return `<h2>⚡️ ${L.title}</h2>
+    <div class="card tw">
+      <table>
+        <tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th><th>${esc(L.Firm)} assigné(e)</th><th>Initié par</th></tr>
+        ${cases.map(c => `
+          <tr>
+            <td><b>${esc(c.n)}</b></td>
+            <td>${esc(c.c)}</td>
+            <td>${window.mad(c.m)}</td>
+            <td><select ${window.canEditCase(c) ? '' : 'disabled'} onchange="window.setS('${esc(c.id)}',this.value)">${window.ST[kind].map(s => `<option${s === c.s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></td>
+            <td class="wrap">${firmCell(c)}</td>
+            <td><small class="mut">${esc(c.initiator)}</small></td>
+          </tr>`).join('') || `<tr><td colspan="6">Aucun dossier ${kind === 'Juridique' ? 'juridique' : 'de recouvrement'} ouvert.</td></tr>`}
+      </table>
+      <p class="note">Seuls l’administrateur et le responsable du dossier (celui qui l’a ouvert) peuvent modifier le statut ou l’assignation.</p>
+    </div>
+
+    <div class="card">
+      <h3>🏢 Assigner un dossier à un(e) ${esc(L.firm)}</h3>
+      ${editable.length ? `
+        <div class="f">
+          <div><label>Dossier</label><select id="as-case-${kind}" onchange="window.syncAssign('${kind}')">${editable.map(c => `<option value="${esc(c.id)}">${esc(c.n)} · ${esc(c.c)}</option>`).join('')}</select></div>
+          <div><label>${esc(L.Firm)}</label><select id="as-firm-${kind}">
+            <option value="">— Aucun(e) (retirer l’assignation) —</option>
+            ${activeFirms.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></div>
+        </div>
+        ${activeFirms.length ? '' : `<p class="note">Aucun(e) ${esc(L.firm)} enregistré(e) : ajoutez-en un(e) ci-dessous.</p>`}
+        <br><button onclick="window.assignFirm('${kind}', this)">Assigner</button>`
+      : `<p class="mut">Vous n’avez aucun dossier ${kind === 'Juridique' ? 'juridique' : 'de recouvrement'} à gérer (seuls les dossiers que vous avez ouverts apparaissent ici ; l’administrateur voit tous les dossiers).</p>`}
+    </div>
+
+    <div class="card tw">
+      <h3>📖 ${esc(L.firms)}</h3>
+      <table>
+        <tr><th>Nom</th><th>Téléphone(s)</th><th>Email</th><th>Adresse</th><th>Dossiers</th>${admin ? '<th>Actions</th>' : ''}</tr>
+        ${firms.map(f => `<tr class="${f.active ? '' : 'inactive'}">
+          <td><b>${esc(f.name)}</b>${f.active ? '' : ' <span class="badge n">Inactif</span>'}</td>
+          <td>${esc([f.phone1, f.phone2].filter(Boolean).join(' / ') || 'N/A')}</td>
+          <td>${f.email ? `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>` : 'N/A'}</td>
+          <td class="wrap">${esc(f.adresse || 'N/A')}</td>
+          <td>${D.cases.filter(c => c.firmId === f.id).length}</td>
+          ${admin ? `<td>
+            <button class="sec sm" data-id="${esc(f.id)}" onclick="window.openFirmEdit(this.dataset.id)">Modifier</button>
+            <button class="${f.active ? 'ko' : ''} sm" data-id="${esc(f.id)}" onclick="window.toggleFirm(this.dataset.id)">${f.active ? 'Désactiver' : 'Réactiver'}</button>
+          </td>` : ''}
+        </tr>`).join('') || `<tr><td colspan="${admin ? 6 : 5}">Aucun(e) ${esc(L.firm)} enregistré(e).</td></tr>`}
+      </table>
+    </div>
+
+    <details class="card">
+      <summary>➕ Ajouter un(e) ${esc(L.firm)}</summary>
+      <div class="f">${window.firmFields('fa-' + kind, null)}</div>
+      <p class="note">Tous les champs marqués * sont obligatoires. Seul un administrateur peut modifier ou désactiver une fiche ensuite.</p>
+      <br><button onclick="window.addFirm('${kind}', this)">Enregistrer</button>
+    </details>`;
 };
 
-window.addUser = async function() {
-  if (!window.currentUser || window.currentUser.role !== 'ADMIN') {
-    window.toast('Action réservée aux administrateurs.'); return;
+window.firmFields = (p, f) => `
+  <div><label>Nom *</label><input id="${p}-name" value="${esc(f ? f.name : '')}" placeholder="Nom de la société / du cabinet"></div>
+  <div><label>Téléphone *</label><input id="${p}-phone1" value="${esc(f ? f.phone1 : '')}" placeholder="0522000000"></div>
+  <div><label>Téléphone 2</label><input id="${p}-phone2" value="${esc(f ? f.phone2 : '')}" placeholder="0600000000"></div>
+  <div><label>Email *</label><input id="${p}-email" type="email" value="${esc(f ? f.email : '')}" placeholder="contact@societe.ma"></div>
+  <div style="grid-column:1 / -1"><label>Adresse *</label><input id="${p}-adresse" value="${esc(f ? f.adresse : '')}" placeholder="Rue, Ville"></div>`;
+window.readFirm = function(p) {
+  const f = { name: val(p + '-name'), phone1: val(p + '-phone1'), phone2: val(p + '-phone2'), email: val(p + '-email').toLowerCase(), adresse: val(p + '-adresse') };
+  if (!f.name || !f.phone1 || !f.email || !f.adresse) return { error: 'Veuillez remplir le nom, le téléphone, l’email et l’adresse.' };
+  if (!isEmail(f.email)) return { error: 'Email invalide.' };
+  return { firm: f };
+};
+window.addFirm = async function(kind, btn) {
+  const r = window.readFirm('fa-' + kind);
+  if (r.error) { window.toast(r.error, 5000); return; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Enregistrement…'; }
+  try {
+    const { error } = await window.supabaseClient.from('firms').insert({ kind, ...r.firm, phone2: r.firm.phone2 || null });
+    if (error) {
+      window.toast(error.code === '23505' ? 'Cette société existe déjà.' : 'Ajout refusé : ' + error.message, 7000);
+      return;
+    }
+    await window.loadData();
+    window.toast('Enregistré : ' + r.firm.name);
+    window.go(kind);
+  } finally { if (btn) { btn.disabled = false; btn.textContent = 'Enregistrer'; } }
+};
+window.openFirmEdit = function(id) {
+  const f = D.firms.find(x => x.id === id);
+  if (!f || !window.isAdmin()) return;
+  window.openModal('Modifier : ' + f.name, `<div class="f">${window.firmFields('fe', f)}</div><br><button data-id="${esc(f.id)}" onclick="window.saveFirm(this.dataset.id, this)">Enregistrer</button>`);
+};
+window.saveFirm = async function(id, btn) {
+  const r = window.readFirm('fe');
+  if (r.error) { window.toast(r.error, 5000); return; }
+  if (btn) btn.disabled = true;
+  const { data, error } = await window.supabaseClient.from('firms').update({ ...r.firm, phone2: r.firm.phone2 || null }).eq('id', id).select('id');
+  if (btn) btn.disabled = false;
+  if (error || !data || !data.length) { window.toast(error?.code === '23505' ? 'Ce nom existe déjà.' : 'Modification refusée' + (error ? ' : ' + error.message : ' (droits insuffisants).'), 7000); return; }
+  window.closeModal();
+  await window.loadData();
+  window.toast('Fiche mise à jour.');
+  const a = document.querySelector('nav a.on'); if (a) window.go(a.dataset.p);
+};
+window.toggleFirm = async function(id) {
+  const f = D.firms.find(x => x.id === id);
+  if (!f || !window.isAdmin()) return;
+  if (f.active && !confirm(`Désactiver « ${f.name} » ? Elle ne pourra plus être choisie pour de nouveaux dossiers (les dossiers existants gardent leur assignation).`)) return;
+  const { data, error } = await window.supabaseClient.from('firms').update({ active: !f.active }).eq('id', id).select('id');
+  if (error || !data || !data.length) { window.toast('Modification refusée' + (error ? ' : ' + error.message : '.'), 7000); return; }
+  await window.loadData();
+  window.toast(f.active ? 'Société désactivée.' : 'Société réactivée.');
+  window.go(f.kind);
+};
+window.syncAssign = function(kind) {
+  const c = D.cases.find(x => x.id === ($('as-case-' + kind) || {}).value);
+  const s = $('as-firm-' + kind);
+  if (c && s) s.value = c.firmId && D.firms.some(f => f.id === c.firmId && f.active) ? c.firmId : '';
+};
+window.assignFirm = async function(kind, btn) {
+  const caseId = ($('as-case-' + kind) || {}).value;
+  const firmId = ($('as-firm-' + kind) || {}).value || null;
+  const c = D.cases.find(x => x.id === caseId);
+  if (!c) { window.toast('Choisissez un dossier.'); return; }
+  if ((c.firmId || null) === firmId) { window.toast('Aucun changement.'); return; }
+  if (btn) btn.disabled = true;
+  // RLS lets only ADMIN or the ticket's handler update; a blocked update returns 0 rows without an error
+  const { data, error } = await window.supabaseClient.from('cases').update({ firm_id: firmId }).eq('id', caseId).select('id');
+  if (btn) btn.disabled = false;
+  if (error || !data || !data.length) {
+    window.toast('Assignation refusée' + (error ? ' : ' + error.message : ' (droits insuffisants).'), 7000);
+    return;
   }
-  const name = document.getElementById('new-uname').value.trim();
-  const email = document.getElementById('new-uemail').value.trim().toLowerCase();
-  const password = document.getElementById('new-upass').value;
-  const phone = document.getElementById('new-uphone').value.trim();
-  const adresse = document.getElementById('new-uadresse').value.trim();
-  const role = document.getElementById('new-urole').value;
-  const industry = document.getElementById('new-uindustry').value;
+  await window.loadData();
+  window.toast(firmId ? 'Dossier assigné.' : 'Assignation retirée.');
+  window.go(kind);
+};
+
+window.mk = async function(k, clientId){
+  const existing = D.cases.find(x => x.k === k && x.clientId === clientId);
+  if (existing) {
+    window.toast(`Un ticket ${k} existe déjà pour ce client.`);
+    window.go(k);
+    return;
+  }
+  // number, amount, status and initiator are set by the database (trigger), not by the browser
+  const { data, error } = await window.supabaseClient.from('cases').insert({ kind: k, client_id: clientId }).select('n').single();
+  if (error) {
+    if (error.code === '23505') {   // unique (client, kind): someone created it meanwhile
+      await window.loadData();
+      window.toast(`Un ticket ${k} existe déjà pour ce client.`);
+      window.go(k);
+      return;
+    }
+    console.error('Case insert failed:', error);
+    window.toast('Création du ticket refusée : ' + error.message, 7000);
+    return;
+  }
+  await window.loadData();
+  window.toast('Ticket unique créé : ' + data.n);
+  window.go(k);
+};
+
+window.setS = async function(id, s){
+  const item = D.cases.find(c => c.id === id);
+  if (!item) return;
+  // RLS lets only ADMIN or the ticket's handler update; a blocked update returns 0 rows without an error
+  const { data, error } = await window.supabaseClient.from('cases').update({ status: s }).eq('id', id).select('id');
+  if (error || !data || !data.length) {
+    console.error('Case status update refused:', error);
+    window.toast('Modification refusée par le serveur' + (error ? ' : ' + error.message : ' (droits insuffisants).'), 7000);
+    await window.loadData();
+    window.go(item.k);
+    return;
+  }
+  await window.loadData();
+  window.toast('Statut mis à jour et synchronisé');
+};
+
+// ---------- user administration (Edge Functions, ADMIN only) ----------
+window.addUser = async function() {
+  if (!window.isAdmin()) { window.toast('Action réservée aux administrateurs.'); return; }
+  const name = val('new-uname'), email = val('new-uemail').toLowerCase(), password = $('new-upass').value;
+  const phone = val('new-uphone'), adresse = val('new-uadresse'), role = $('new-urole').value, industry = $('new-uindustry').value;
 
   if (!name || !email || !password) { window.toast('Veuillez remplir le nom, l’email et le mot de passe initial.'); return; }
+  if (!isEmail(email)) { window.toast('Email invalide.'); return; }
   if (password.length < 10) { window.toast('Le mot de passe doit contenir au moins 10 caractères.'); return; }
   if (role === 'PARTNER' && !industry) { window.toast('Le secteur d’activité est obligatoire pour un partenaire.'); return; }
   if (!window.supabaseClient) { window.toast('Supabase est indisponible.'); return; }
@@ -880,41 +1268,112 @@ window.addUser = async function() {
   }
 };
 
-window.delUser = async function(idx) {
-  if (!window.currentUser || window.currentUser.role !== 'ADMIN') {
-    window.toast('Action réservée aux administrateurs.'); return;
-  }
-  const user = D.users[idx];
-  if (!user || user.id === window.currentUser.id) {
-    window.toast('Impossible de supprimer cet utilisateur.'); return;
-  }
-  if (!confirm(`Désactiver le compte de ${user.name} (${user.email}) ?`)) return;
+// One Edge Function for every change: profile, role, activation, password
+window.adminUpdateUser = async function(userId, payload, okMsg) {
+  if (!window.isAdmin()) { window.toast('Action réservée aux administrateurs.'); return false; }
   try {
-    const { data, error } = await window.supabaseClient.functions.invoke('admin-disable-user', {
-      body: { userId: user.id }
-    });
+    const { data, error } = await window.supabaseClient.functions.invoke('admin-update-user', { body: { userId, ...payload } });
     if (error || !data?.success) {
-      console.error('User disable failed:', error || data);
-      window.toast('Échec de désactivation : ' + await window.fnError(error, data, 'admin-disable-user'), 8000);
-      return;
+      console.error('User update failed:', error || data);
+      window.toast('Modification refusée : ' + await window.fnError(error, data, 'admin-update-user'), 8000);
+      return false;
     }
-    window.toast('Compte désactivé.');
+    window.closeModal();
+    window.toast(okMsg || 'Utilisateur mis à jour.');
     await window.loadDirectoryUsers();
-    window.go('admin');
+    return true;
   } catch (err) {
     console.error(err);
-    window.toast('Désactivation impossible : ' + (err.message || 'erreur réseau'), 8000);
+    window.toast('Modification impossible : ' + (err.message || 'erreur réseau'), 8000);
+    return false;
   }
 };
+window.openUserEdit = function(id) {
+  const u = D.users.find(x => x.id === id);
+  if (!u) return;
+  window.openModal('Modifier : ' + (u.name || u.email), `
+    <div class="f">
+      <div><label>Nom complet</label><input id="ue-name" value="${esc(u.name)}"></div>
+      <div><label>Email (non modifiable)</label><input value="${esc(u.email)}" disabled></div>
+      <div><label>Téléphone</label><input id="ue-phone" value="${esc(u.phone)}"></div>
+      <div><label>Adresse</label><input id="ue-adresse" value="${esc(u.adresse)}"></div>
+      <div><label>Rôle</label><select id="ue-role">${['ADMIN','PARTNER','AGENT'].map(r => `<option${r === u.role ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
+      <div><label>Secteur d’activité (obligatoire pour PARTNER)</label><select id="ue-industry">${window.sectorOptions(u.industry)}</select></div>
+    </div><br>
+    <button data-id="${esc(u.id)}" onclick="window.saveUserEdit(this.dataset.id)">Enregistrer</button>`);
+};
+window.saveUserEdit = function(id) {
+  const role = $('ue-role').value, industry = $('ue-industry').value;
+  if (!val('ue-name')) { window.toast('Le nom est obligatoire.'); return; }
+  if (role === 'PARTNER' && !industry) { window.toast('Le secteur d’activité est obligatoire pour un partenaire.'); return; }
+  window.adminUpdateUser(id, { name: val('ue-name'), phone: val('ue-phone'), adresse: val('ue-adresse'), role, industry }, 'Utilisateur mis à jour.');
+};
+window.openUserPwd = function(id) {
+  const u = D.users.find(x => x.id === id);
+  if (!u) return;
+  window.openModal('Nouveau mot de passe : ' + (u.name || u.email), `
+    <div class="f"><div><label>Nouveau mot de passe (10 caractères minimum)</label><input id="up-pass" type="password" autocomplete="new-password"></div></div>
+    <p class="note">Communiquez-le à l’utilisateur par un canal sûr ; il pourra le changer dans « Mon compte ».</p><br>
+    <button data-id="${esc(u.id)}" onclick="window.saveUserPwd(this.dataset.id)">Réinitialiser</button>`);
+};
+window.saveUserPwd = function(id) {
+  const p = $('up-pass').value;
+  if (p.length < 10) { window.toast('Le mot de passe doit contenir au moins 10 caractères.'); return; }
+  window.adminUpdateUser(id, { password: p }, 'Mot de passe réinitialisé.');
+};
+window.toggleUserActive = function(id) {
+  const u = D.users.find(x => x.id === id);
+  if (!u || u.id === currentUser.id) return;
+  if (u.active && !confirm(`Désactiver le compte de ${u.name} (${u.email}) ? Il ne pourra plus se connecter.`)) return;
+  window.adminUpdateUser(id, { active: !u.active }, u.active ? 'Compte désactivé.' : 'Compte réactivé.');
+};
 
-window.resetPass = function() {
-  window.toast('Réinitialisez le mot de passe via Supabase Auth ou une fonction Edge sécurisée.');
+// ---------- my account ----------
+window.openAccount = function() {
+  const u = window.currentUser;
+  if (!u) return;
+  window.openModal('Mon compte', `
+    <p><b>Nom :</b> ${esc(u.name)}<br><b>Email :</b> ${esc(u.email)}<br><b>Rôle :</b> ${esc(u.role)}</p>
+    <h4 style="margin:14px 0 6px">Changer mon mot de passe</h4>
+    <div class="f">
+      <div><label>Nouveau mot de passe (10 caractères minimum)</label><input id="acc-p1" type="password" autocomplete="new-password"></div>
+      <div><label>Confirmer</label><input id="acc-p2" type="password" autocomplete="new-password"></div>
+    </div><br>
+    <button onclick="window.changeMyPassword(this)">Changer le mot de passe</button>`);
+};
+window.changeMyPassword = async function(btn) {
+  const p1 = $('acc-p1').value, p2 = $('acc-p2').value;
+  if (p1.length < 10) { window.toast('Le mot de passe doit contenir au moins 10 caractères.'); return; }
+  if (p1 !== p2) { window.toast('Les deux mots de passe ne correspondent pas.'); return; }
+  if (btn) btn.disabled = true;
+  const { error } = await window.supabaseClient.auth.updateUser({ password: p1 });
+  if (btn) btn.disabled = false;
+  if (error) { window.toast('Changement refusé : ' + error.message, 7000); return; }
+  window.log('Changement de mot de passe');
+  window.closeModal();
+  window.toast('Mot de passe modifié.');
+};
+
+// ---------- verification (simulated until the real APIs are connected) ----------
+window.api = {
+  async infocheck(c) {
+    await new Promise(r => setTimeout(r, 450));
+    const d = +String(c.numero || '').slice(-1) || 0;
+    const known = D.clients.find(x => x.rib && x.rib === c.rib && x.inc.length);
+    if (known || d >= 8) return { s: 'r', t: 'Anomalie détectée', d: known ? 'Le compte apparaît dans des incidents déclarés.' : 'Compte signalé inactif.' };
+    if (d >= 6) return { s: 'o', t: 'Attention requise', d: 'Cohérence partielle.' };
+    return { s: 'g', t: 'Vérification favorable', d: 'Chèque cohérent, aucun incident.' };
+  },
+  async ompic(q) {
+    await new Promise(r => setTimeout(r, 450));
+    return D.ompic.find(x => x.ice === q.ice || x.rc === q.rc) || null;
+  }
 };
 
 window.tab = function(t){
-  const tb = document.getElementById('tb');
-  if(!tb) return;
-  if(t == 'c') {
+  const tb = $('tb');
+  if (!tb) return;
+  if (t == 'c') {
     tb.innerHTML = `<div class="card cheque-panel">
       <h3>Vérification Chèque</h3>
       <div class="f">
@@ -947,93 +1406,73 @@ window.tab = function(t){
 };
 
 window.chk = async function(){
-  const entity = document.getElementById('chk-entity').value;
-  const rcCne = document.getElementById('chk-rc').value;
-  const phone1 = document.getElementById('chk-phone1').value;
-  const adresse = document.getElementById('chk-adresse').value;
+  const entity = val('chk-entity'), rcCne = val('chk-rc'), phone1 = val('chk-phone1'), adresse = val('chk-adresse');
+  if (!entity || !rcCne || !phone1 || !adresse) { window.toast('Remplir les champs obligatoires (*)'); return; }
 
-  if(!entity || !rcCne || !phone1 || !adresse) { window.toast('Remplir les champs obligatoires (*)'); return; }
-
-  const rs = document.getElementById('rs');
-  if(rs) rs.innerHTML='<p>Vérification…</p>';
-  
-  const r = await window.api.infocheck({numero: document.getElementById('cn').value, rib: (document.getElementById('cr').value||'').replace(/\s/g,'')});
+  const rs = $('rs');
+  if (rs) rs.innerHTML = '<p>Vérification…</p>';
+  const r = await window.api.infocheck({ numero: val('cn'), rib: (val('cr') || '').replace(/\s/g, '') });
   stats.cheq++;
-  
-  const client = await window.ensureClient({
-    nom: entity, typeEnt: document.getElementById('chk-type').value, rcCne,
-    ice: document.getElementById('chk-ice').value.trim(), phone1, adresse
-  });
-  if(client && (r.s === 'r' || r.s === 'o')) {
-    const amt = +document.getElementById('ca').value || 10000;
-    const ref = await window.insertIncident(client, {
-      cat: 'Chèques', type: r.t, mTot: amt, mPaye: 0, retard: 5,
-      ref: document.getElementById('cn').value.trim(),
-      d: new Date().toISOString().slice(0,10), workflow: 'En vérification'
-    });
-    if(ref) window.toast('⚠️ Incident réseau déclaré suite au rejet de chèque ! Réf : ' + ref);
-  }
 
-  if(rs) rs.innerHTML=`<div class="res ${r.s}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${r.t}</b><br>${r.d}</div>`;
+  const client = await window.ensureClient({ nom: entity, typeEnt: $('chk-type').value, rcCne, ice: val('chk-ice'), phone1, adresse });
+  if (client && (r.s === 'r' || r.s === 'o')) {
+    const amt = +$('ca').value || 10000;
+    const created = await window.insertIncident(client, {
+      cat: 'Chèques', type: r.t, mTot: amt, mPaye: 0, retard: 5, ref: val('cn'),
+      d: new Date().toISOString().slice(0, 10), workflow: 'En vérification'
+    });
+    if (created) window.toast('⚠️ Incident réseau déclaré suite au rejet de chèque ! Réf : ' + created.ref);
+  }
+  if (rs) rs.innerHTML = `<div class="res ${esc(r.s)}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${esc(r.t)}</b><br>${esc(r.d)}</div>`;
 };
 
 window.kyc = async function(){
-  const name = document.getElementById('kyc-name').value;
-  const rcCne = document.getElementById('kyc-rc').value;
-  const ice = document.getElementById('ki').value;
-  const phone1 = document.getElementById('kyc-phone1').value;
-  const adresse = document.getElementById('kyc-adresse').value;
+  const name = val('kyc-name'), rcCne = val('kyc-rc'), ice = val('ki'), phone1 = val('kyc-phone1'), adresse = val('kyc-adresse');
+  if (!name || !rcCne || !ice || !phone1 || !adresse) { window.toast('Remplir les champs obligatoires (*)'); return; }
 
-  if(!name || !rcCne || !ice || !phone1 || !adresse) { window.toast('Remplir les champs obligatoires (*)'); return; }
-
-  const rs = document.getElementById('rs');
-  if(rs) rs.innerHTML='<p>Interrogation OMPIC…</p>';
+  const rs = $('rs');
+  if (rs) rs.innerHTML = '<p>Interrogation OMPIC…</p>';
   const r = await window.api.ompic({ ice, rc: rcCne });
   stats.kyc++;
 
   const client = await window.ensureClient({ nom: name, typeEnt: 'entreprise', rcCne, ice, phone1, adresse });
-
-  if(!r) {
-    if(client) await window.insertIncident(client, {
+  if (!r) {
+    if (client) await window.insertIncident(client, {
       cat: 'Risques liés à la situation du client', type: "Cessation d'activité",
-      mTot: 0, mPaye: 0, retard: 0, d: new Date().toISOString().slice(0,10), workflow: 'En vérification'
+      mTot: 0, mPaye: 0, retard: 0, d: new Date().toISOString().slice(0, 10), workflow: 'En vérification'
     });
-    if(rs) rs.innerHTML=`<div class="res r"><b>🔴 Entreprise introuvable / non active</b><br>Converti en incident réseau de vigilance.</div>`;
+    if (rs) rs.innerHTML = `<div class="res r"><b>🔴 Entreprise introuvable / non active</b><br>Converti en incident réseau de vigilance.</div>`;
   } else {
-    if(rs) rs.innerHTML=`<div class="res g"><b>🟢 Entreprise trouvée et validée</b><br>${r.nom} (${r.forme}) · RC ${r.rc} · ICE ${r.ice}</div>`;
+    if (rs) rs.innerHTML = `<div class="res g"><b>🟢 Entreprise trouvée et validée</b><br>${esc(r.nom)} (${esc(r.forme)}) · RC ${esc(r.rc)} · ICE ${esc(r.ice)}</div>`;
   }
 };
 
+// ---------- client record ----------
 window.fiche = function(id){
   const c = D.clients.find(x => x.id == id);
-  const fi = document.getElementById('fi');
-  if(fi && c) {
-    const jurCase = D.cases.find(x => x.k === 'Juridique' && x.clientId === c.id);
-    const recCase = D.cases.find(x => x.k === 'Recouvrement' && x.clientId === c.id);
+  const fi = $('fi');
+  if (!fi || !c) return;
+  const jurCase = D.cases.find(x => x.k === 'Juridique' && x.clientId === c.id);
+  const recCase = D.cases.find(x => x.k === 'Recouvrement' && x.clientId === c.id);
+  const caseBlock = (label, cs) => `<div>
+      <span class="mut">${label} :</span><br>
+      <b>${cs ? esc(cs.n) : 'Aucun'}</b><br>
+      ${cs ? `<span class="badge o">Statut : ${esc(cs.s)}</span><br><small class="mut">Initié par : ${esc(cs.initiator)}</small>
+        <br><small class="mut">${cs.firm ? esc(window.CASE_LABEL[cs.k].Firm) + ' : <b>' + esc(cs.firm.name) + '</b>' : '<em>Non assigné(e) à une société</em>'}</small>` : ''}
+    </div>`;
 
-    fi.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
-      <h3>Fiche Holistique Réseau : ${c.nom}</h3>
+  fi.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
+      <h3>Fiche Holistique Réseau : ${esc(c.nom)}</h3>
       <div class="f" style="margin-top:10px;">
-        <div><span class="mut">Type :</span><br><b>${c.typeEnt}</b></div>
-        <div><span class="mut">RC/CNE :</span><br><b>${c.rcCne}</b></div>
-        <div><span class="mut">ICE :</span><br><b>${c.ice || 'N/A'}</b></div>
-        <div><span class="mut">Téléphone :</span><br><b>${c.phone1 || 'N/A'}</b></div>
-        <div style="grid-column: 1 / -1;"><span class="mut">Adresse :</span><br><b>${c.adresse || 'N/A'}</b></div>
+        <div><span class="mut">Type :</span><br><b>${esc(c.typeEnt)}</b></div>
+        <div><span class="mut">RC/CNE :</span><br><b>${esc(c.rcCne)}</b></div>
+        <div><span class="mut">ICE :</span><br><b>${esc(c.ice || 'N/A')}</b></div>
+        <div><span class="mut">Téléphone :</span><br><b>${esc(c.phone1 || 'N/A')}</b></div>
+        <div style="grid-column: 1 / -1;"><span class="mut">Adresse :</span><br><b>${esc(c.adresse || 'N/A')}</b></div>
       </div>
       <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
       <h4>Workflows Actifs & Suivi des Tickets</h4>
-      <div class="f">
-        <div>
-          <span class="mut">Ticket Juridique :</span><br>
-          <b>${jurCase ? jurCase.n : 'Aucun'}</b><br>
-          ${jurCase ? `<span class="badge o">Statut : ${jurCase.s}</span><br><small class="mut">Initié par: ${jurCase.initiator}</small>` : ''}
-        </div>
-        <div>
-          <span class="mut">Ticket Recouvrement :</span><br>
-          <b>${recCase ? recCase.n : 'Aucun'}</b><br>
-          ${recCase ? `<span class="badge o">Statut : ${recCase.s}</span><br><small class="mut">Initié par: ${recCase.initiator}</small>` : ''}
-        </div>
-      </div>
+      <div class="f">${caseBlock('Ticket Juridique', jurCase)}${caseBlock('Ticket Recouvrement', recCase)}</div>
       <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
       <h4>Incidents Déclarés par le Réseau (${c.inc.length})</h4>
       ${c.inc.length > 0 ? `
@@ -1041,63 +1480,30 @@ window.fiche = function(id){
           <tr><th>Type</th><th>Montant Restant</th><th>Date</th><th>Déclarant (Partenaire)</th><th>Workflow</th></tr>
           ${c.inc.map(inc => `
             <tr>
-              <td><b>${inc.type}</b></td>
-              <td>${window.mad(inc.mRest || inc.mTot || 0)}</td>
-              <td>${inc.d}</td>
-              <td><a href="javascript:void(0)" onclick="window.showPartnerInfo('${inc.declarantEmail || currentUser.email}')"><b>${inc.declarantName || 'Réseau LiliaTrust'}</b></a></td>
+              <td><b>${esc(inc.type)}</b></td>
+              <td>${window.mad(inc.mRest)}</td>
+              <td>${esc(inc.d)}</td>
+              <td>${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
               <td>${window.wfBadge(inc.workflow)}</td>
             </tr>
           `).join('')}
         </table></div>
       ` : '<p class="mut">Aucun incident enregistré sur cette entité.</p>'}
       <br>
-      <button onclick="window.mk('Juridique','${c.id}')">Ouvrir / Gérer Juridique</button> 
-      <button class="sf" onclick="window.mk('Recouvrement','${c.id}')">Ouvrir / Gérer Recouvrement</button>
+      <button onclick="window.mk('Juridique','${esc(c.id)}')">Ouvrir / Gérer Juridique</button>
+      <button onclick="window.mk('Recouvrement','${esc(c.id)}')">Ouvrir / Gérer Recouvrement</button>
     </div>`;
-    fi.scrollIntoView();
-  }
+  fi.scrollIntoView();
 };
 
-window.mk = async function(k, clientId){
-  const existing = D.cases.find(x => x.k === k && x.clientId === clientId);
-  if (existing) {
-    window.toast(`Un ticket ${k} existe déjà pour ce client.`);
-    window.go(k);
-    return;
-  }
-  // number, amount, status and initiator are set by the database (trigger), not by the browser
-  const { data, error } = await window.supabaseClient.from('cases').insert({ kind: k, client_id: clientId }).select('n').single();
-  if (error) {
-    if (error.code === '23505') {   // unique (client, kind): someone created it meanwhile
-      await window.loadData();
-      window.toast(`Un ticket ${k} existe déjà pour ce client.`);
-      window.go(k);
-      return;
-    }
-    console.error('Case insert failed:', error);
-    window.toast('Création du ticket refusée : ' + error.message, 7000);
-    return;
-  }
-  await window.loadData();
-  window.toast('Ticket unique créé : ' + data.n);
-  window.go(k);
-};
-
-window.setS = async function(id, s){
-  const item = D.cases.find(c => c.id === id);
-  if (!item) return;
-  // RLS lets only ADMIN or the initiator update; a blocked update returns 0 rows without an error
-  const { data, error } = await window.supabaseClient.from('cases').update({ status: s }).eq('id', id).select('id');
-  if (error || !data || !data.length) {
-    console.error('Case status update refused:', error);
-    window.toast('Modification refusée par le serveur' + (error ? ' : ' + error.message : ' (droits insuffisants).'), 7000);
-    await window.loadData();
-    window.go(item.k);
-    return;
-  }
-  await window.loadData();
-  window.toast('Statut mis à jour et synchronisé');
-};
+// ---------- start ----------
+document.addEventListener('DOMContentLoaded', () => {
+  const loginForm = $('login-form');
+  if (loginForm) loginForm.addEventListener('submit', window.handleLogin);
+  const rm = $('remember-me');
+  if (rm) rm.checked = window.getRemember();
+  window.tryResume();
+});
 </script>
 </body>
 </html>
