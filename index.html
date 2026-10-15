@@ -69,6 +69,8 @@ ul.files{list-style:none;margin:6px 0 10px;padding:0}ul.files li{display:flex;ga
 .tint-1{background:linear-gradient(180deg,rgba(14,110,117,.14),rgba(14,110,117,0) 80%)}
 .tint-2{background:linear-gradient(180deg,rgba(31,138,76,.14),rgba(31,138,76,0) 80%)}
 .tint-3{background:linear-gradient(180deg,rgba(199,125,10,.16),rgba(179,55,47,0) 80%)}
+.tick{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;font-size:.8rem;font-weight:700;margin-right:6px;vertical-align:middle}
+tr.partner-row{background:linear-gradient(90deg,rgba(31,138,76,.14),rgba(31,138,76,0) 60%)}
 .inc-box{border:1px solid var(--line);border-left:4px solid var(--wa);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--card)}
 .inc-ref{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:.82rem;color:#fff;background:linear-gradient(135deg,#c77d0a,#b3372f)}
 @media print{body>*:not(#modal-overlay){display:none!important}#modal-overlay{position:static!important;display:block!important;background:none!important;padding:0!important}#modal-content{box-shadow:none!important;max-height:none!important;max-width:none!important;overflow:visible!important}#modal-content button{display:none!important}}
@@ -154,7 +156,7 @@ ul.files{list-style:none;margin:6px 0 10px;padding:0}ul.files li{display:flex;ga
 // =====================================================================
 // LiliaTrust front end. Security is enforced by Supabase (RLS, triggers, Edge Functions);
 // every check in this file is only for the user experience.
-// Required in Supabase: liliatrust_database.sql (v4) and the Edge Functions
+// Required in Supabase: liliatrust_database.sql (v5) and the Edge Functions
 // admin-create-user and admin-update-user.
 // =====================================================================
 
@@ -206,6 +208,8 @@ window.D = {
 };
 const sum = () => D.clients.flatMap(c => c.inc);
 window.findInc = id => sum().find(i => i.uid === id);
+// Juridique / Recouvrement (tickets, firms) are for ADMIN and AGENT only (also enforced by RLS)
+window.isStaff = () => !!window.currentUser && (window.currentUser.role === 'ADMIN' || window.currentUser.role === 'AGENT');
 window.isAdmin = () => !!window.currentUser && window.currentUser.role === 'ADMIN';
 // ADMIN and the ticket's handler (the user who opened it) may change its status / assigned firm (also enforced by RLS)
 window.canEditCase = c => !!window.currentUser && (window.isAdmin() || c.initiatorId === window.currentUser.id);
@@ -299,7 +303,8 @@ window.handleLogin = async function(e) {
 };
 
 window.getNavItems = function() {
-  const items = [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients'],['Juridique','⚡️ Juridique'],['Recouvrement','⚡️ Recouvrement']];
+  const items = [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients']];
+  if (window.isStaff()) items.push(['Juridique','⚡️ Juridique'],['Recouvrement','⚡️ Recouvrement']);
   if (window.isAdmin()) items.push(['admin','⚡️ Administration']);
   return items;
 };
@@ -680,7 +685,7 @@ window.openNotif = async function(id) {
     window.go('inc');
     window.viewIncidentDetail(n.incident_id);
   } else if (n.case_kind) {
-    window.go(n.case_kind);
+    window.go(window.isStaff() ? n.case_kind : 'dash');
   }
 };
 window.markAllRead = async function() {
@@ -702,6 +707,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { window.clo
 window.go = function(p, q) {
   if (!window.currentUser) { window.toast('Veuillez vous connecter.'); return; }
   if (p === 'admin' && !window.isAdmin()) { window.toast('Accès réservé aux administrateurs.'); return; }
+  if ((p === 'Juridique' || p === 'Recouvrement') && !window.isStaff()) { window.toast('Section réservée aux administrateurs et agents.'); return; }
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.p == p));
   const container = $('v');
   if (container && window.V[p]) {
@@ -884,7 +890,7 @@ window.V = {
     <div class="grid">
       <div class="card grad-1"><div class="mut">Total Incidents Réseau</div><div class="kpi">${allIncidents.length}</div></div>
       <div class="card grad-2"><div class="mut">Créances Impayées</div><div class="kpi" style="font-size:1.3rem">${totalIncAmt}</div></div>
-      <div class="card grad-3"><div class="mut">Dossiers Juridiques & Recov.</div><div class="kpi">${D.cases.length}</div></div>
+      ${window.isStaff() ? `<div class="card grad-3"><div class="mut">Dossiers Juridiques & Recov.</div><div class="kpi">${D.cases.length}</div></div>` : ''}
       <div class="card grad-4"><div class="mut">Vérifications Réalisées</div><div class="kpi">${totalVerif}</div></div>
       <div id="bill-slot" style="display:contents">${window.billingCardHtml()}</div>
     </div><br>
@@ -942,7 +948,7 @@ window.V = {
             <td>${esc(c.rcCne)}</td>
             <td>${esc(c.ice || 'N/A')}</td>
             <td>${esc(c.phone1 || 'N/A')}</td>
-            <td><span class="badge ${c.inc.length > 0 ? 'r' : 'g'}">${c.inc.length} incident(s)</span></td>
+            <td>${c.inc.some(window.isPartnerDeclarant) ? window.tickHtml() : ''}<span class="badge ${c.inc.length > 0 ? 'r' : 'g'}">${c.inc.length} incident(s)</span></td>
             <td><button class="sec" onclick="window.fiche('${esc(c.id)}')">Fiche Holistique</button></td>
           </tr>
         `).join('') || '<tr><td colspan="7">Aucun résultat</td></tr>'}
@@ -1211,7 +1217,7 @@ window.viewIncidentDetail = function(id) {
       </table></div>
       <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
       <button class="sec" onclick="window.renderIncList()">← Retour</button>
-      <p class="note" style="margin-top:12px"><em>Pour prendre une action (dossier juridique ou recouvrement), veuillez vous rendre dans la section « Clients ».</em></p>
+      ${window.isStaff() ? '<p class="note" style="margin-top:12px"><em>Pour prendre une action (dossier juridique ou recouvrement), veuillez vous rendre dans la section « Clients ».</em></p>' : ''}
     </div>`;
 };
 
@@ -1967,6 +1973,12 @@ window.kyc = async function(){
 };
 
 // ---------- client record ----------
+// A declarant whose account has the PARTNER role gets a green tick (distinguishes network partners from internal users)
+window.isPartnerDeclarant = inc => {
+  const u = D.users.find(x => (inc.declarantId && x.id === inc.declarantId) || (inc.declarantEmail && x.email === inc.declarantEmail));
+  return !!u && u.role === 'PARTNER';
+};
+window.tickHtml = () => '<span class="tick" title="Déclaré par un utilisateur Partenaire" aria-label="Partenaire">✓</span>';
 window.fiche = function(id){
   const c = D.clients.find(x => x.id == id);
   const fi = $('fi');
@@ -1994,26 +2006,27 @@ window.fiche = function(id){
       </div>
     </div>
 
-    <div class="sec">
+    ${window.isStaff() ? `<div class="sec">
       <div class="sec-head sh-2">Workflows Actifs & Suivi des Tickets</div>
       <div class="sec-body tint-2">
         <div class="f">${caseBlock('Ticket Juridique', jurCase)}${caseBlock('Ticket Recouvrement', recCase)}</div>
       </div>
-    </div>
+    </div>` : ''}
 
     <div class="sec">
       <div class="sec-head sh-3">Incidents Déclarés par le Réseau (${c.inc.length})</div>
       <div class="sec-body tint-3">
         ${c.inc.length > 0 ? `
+          <p class="note" style="margin:0 0 8px">${window.tickHtml()} = incident déclaré par un utilisateur Partenaire (${c.inc.filter(window.isPartnerDeclarant).length} sur ${c.inc.length}).</p>
           <div class="tw"><table>
             <tr><th>N° Incident</th><th>Type</th><th>Montant Restant</th><th>Date</th><th>Déclarant (Partenaire)</th><th>Workflow</th></tr>
             ${c.inc.map(inc => `
-              <tr>
-                <td><a href="javascript:void(0)" class="inc-ref" style="text-decoration:none" data-id="${esc(inc.uid)}" title="Ouvrir l’incident" onclick="window.openIncident(this.dataset.id)">${esc(inc.id)}</a></td>
+              <tr class="${window.isPartnerDeclarant(inc) ? 'partner-row' : ''}">
+                <td>${window.isPartnerDeclarant(inc) ? window.tickHtml() : ''}<a href="javascript:void(0)" class="inc-ref" style="text-decoration:none" data-id="${esc(inc.uid)}" title="Ouvrir l’incident" onclick="window.openIncident(this.dataset.id)">${esc(inc.id)}</a></td>
                 <td><b>${esc(inc.type)}</b></td>
                 <td>${window.mad(inc.mRest)}</td>
                 <td>${esc(inc.d)}</td>
-                <td>${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
+                <td>${window.isPartnerDeclarant(inc) ? window.tickHtml() : ''}${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
                 <td>${window.wfBadge(inc.workflow)}</td>
               </tr>
             `).join('')}
@@ -2022,10 +2035,10 @@ window.fiche = function(id){
       </div>
     </div>
 
-    <div class="card">
+    ${window.isStaff() ? `<div class="card">
       <button onclick="window.mk('Juridique','${esc(c.id)}')">Ouvrir / Gérer Juridique</button>
       <button onclick="window.mk('Recouvrement','${esc(c.id)}')">Ouvrir / Gérer Recouvrement</button>
-    </div>`;
+    </div>` : ''}`;
   fi.scrollIntoView();
 };
 
