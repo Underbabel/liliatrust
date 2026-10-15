@@ -295,6 +295,14 @@ nav a .ni{font-style:normal;display:inline-block;width:1.4em;text-align:center;m
 .top>button{border-radius:14px;padding:14px 24px}
 .g-chip{background:rgba(14,110,117,.12)}
 @media(max-width:760px){.top{position:static;padding:0;margin-bottom:16px}.top input#gs{padding:12px 14px}}
+
+/* v14: tickets taken by an AGENT are highlighted */
+tr.by-agent td{background:linear-gradient(90deg,rgba(224,165,38,.16),rgba(224,165,38,.07))}
+tr.by-agent td:first-child{box-shadow:inset 4px 0 0 var(--sf)}
+tr.by-agent.mine td:first-child{box-shadow:inset 6px 0 0 var(--ac)}
+tr.by-agent:hover td{background:linear-gradient(90deg,rgba(224,165,38,.26),rgba(224,165,38,.12))!important}
+.agent-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:99px;font-size:.74rem;font-weight:700;background:rgba(224,165,38,.2);color:#7d4c00;border:1px solid rgba(224,165,38,.5)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .agent-tag{color:#f0c668}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -351,7 +359,7 @@ nav a .ni{font-style:normal;display:inline-block;width:1.4em;text-align:center;m
 </div>
 
 <div id="notif-panel" role="dialog" aria-label="Notifications">
-  <div class="np-head"><b>🔔 Notifications</b><button class="sec sm" onclick="window.markAllRead()">Tout marquer comme lu</button></div>
+  <div class="np-head"><b>🔔 Notifications</b><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sec sm" onclick="window.markAllRead()">Tout marquer comme lu</button><button class="sec sm" onclick="window.clearReadNotifs()" title="Supprimer les notifications déjà lues">Effacer les lues</button></span></div>
   <div id="notif-list"></div>
 </div>
 
@@ -426,6 +434,7 @@ window.isStaff = () => !!window.currentUser && (window.currentUser.role === 'ADM
 window.isAdmin = () => !!window.currentUser && window.currentUser.role === 'ADMIN';
 // Tickets are opened by ADMIN / PARTNER and handled by ADMIN / AGENT. First come, first served: an AGENT can take an
 // unassigned ticket by assigning it to a firm, and from then on he is its owner (also enforced by RLS)
+window.byAgent = c => !!c.firmId && c.assignedByRole === 'AGENT';
 window.isOwner = c => !!window.currentUser && !!c.assignedById && c.assignedById === window.currentUser.id;
 window.canEditCase = c => window.isAdmin() || (!!window.currentUser && window.currentUser.role === 'AGENT' && (!c.firmId || window.isOwner(c)));
 // The owner can change the status at any time after the assignment
@@ -647,7 +656,7 @@ window.mapCaseRow = r => ({
   id: r.id, n: r.n, k: r.kind, clientId: r.client_id, c: r.clients?.nom || '',
   m: Number(r.montant) || 0, s: r.status, initiatorId: r.initiator_id,
   initiator: (r.initiator_name || 'Système') + (r.initiator_role ? ' (' + r.initiator_role + ')' : ''),
-  firmId: r.firm_id || null, firm: r.firms || null, assignedById: r.assigned_by || null, assignedByName: r.assigned_by_name || '', createdAt: r.created_at || ''
+  firmId: r.firm_id || null, firm: r.firms || null, assignedById: r.assigned_by || null, assignedByName: r.assigned_by_name || '', assignedByRole: r.assigned_by_role || '', createdAt: r.created_at || ''
 });
 window.mapFirmRow = f => ({
   id: f.id, kind: f.kind, name: f.name, phone1: f.phone1 || '', phone2: f.phone2 || '',
@@ -860,6 +869,7 @@ window.loadNotifications = async function() {
   const c = window.supabaseClient;
   if (!c || !window.currentUser) return;
   try {
+    if (!window._purged) { window._purged = true; await c.rpc('purge_old_notifications'); }   // read > 7 days / any > 60 days
     const [l, cnt] = await Promise.all([
       c.from('notifications').select('*').order('created_at', { ascending: false }).limit(40),
       c.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null)
@@ -942,6 +952,13 @@ window.markAllRead = async function() {
   N.list.forEach(n => { if (!n.read_at) n.read_at = now; });
   N.unread = 0;
   window.renderBell(); window.renderNotifList();
+};
+window.clearReadNotifs = async function() {
+  const { error } = await window.supabaseClient.rpc('clear_my_read_notifications');
+  if (error) { window.toast('Action impossible : ' + error.message, 5000); return; }
+  N.list = N.list.filter(n => !n.read_at);
+  window.renderBell(); window.renderNotifList();
+  window.toast('Notifications lues effacées.');
 };
 document.addEventListener('click', e => {
   const p = $('notif-panel');
@@ -1617,14 +1634,14 @@ window.casesView = function(kind) {
   const firmCell = c => {
     const f = c.firm;
     if (!f) return '<span class="mut"><em>Non assigné</em></span>';
-    return `<b>${esc(f.name)}</b><br><small class="mut">${esc([f.phone1, f.phone2].filter(Boolean).join(' / '))}</small><br><small class="mut">${esc(f.email || '')}</small>${c.assignedByName ? `<br><small class="mut">Pris en charge par : ${esc(c.assignedByName)}</small>` : ''}`;
+    return `<b>${esc(f.name)}</b><br><small class="mut">${esc([f.phone1, f.phone2].filter(Boolean).join(' / '))}</small><br><small class="mut">${esc(f.email || '')}</small>${c.assignedByName ? `<br>${window.byAgent(c) ? `<span class="agent-tag">👤 Agent : ${esc(c.assignedByName)}</span>` : `<small class="mut">Pris en charge par : ${esc(c.assignedByName)}</small>`}` : ''}`;
   };
   return `<h2>${L.title}</h2>
     <div class="card tw">
       <table>
         <tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th><th>${esc(L.Firm)} assigné(e)</th><th>Initié par</th></tr>
         ${cases.map(c => `
-          <tr>
+          <tr class="${window.byAgent(c) ? 'by-agent' : ''}${window.isOwner(c) ? ' mine' : ''}">
             <td><a href="javascript:void(0)" class="lnk" data-id="${esc(c.id)}" title="Consulter le dossier" onclick="window.viewCase(this.dataset.id)">${esc(c.n)}</a></td>
             <td>${esc(c.c)}</td>
             <td>${window.mad(c.m)}</td>
@@ -1633,6 +1650,7 @@ window.casesView = function(kind) {
             <td><small class="mut">${esc(c.initiator)}</small></td>
           </tr>`).join('') || `<tr><td colspan="6">Aucun dossier ${kind === 'Juridique' ? 'juridique' : 'de recouvrement'} ouvert.</td></tr>`}
       </table>
+      <p class="note"><span class="agent-tag">👤 Agent</span> Les lignes surlignées sont les dossiers pris en charge par un agent${window.currentUser.role === 'AGENT' ? ' ; la barre plus marquée indique vos propres dossiers' : ''}.</p>
       <p class="note">Cliquez sur un numéro de dossier pour consulter les données de l’incident et les exporter en PDF. Les dossiers sont ouverts par les administrateurs et les partenaires, et traités par les administrateurs et les agents. Premier arrivé, premier servi : l’agent qui assigne un dossier à une société en devient le responsable ; il peut alors modifier son statut à tout moment, y compris après l’assignation, et garde la main sur le workflow des incidents de ce client.</p>
     </div>
 
@@ -2410,7 +2428,7 @@ window.fiche = function(id, noScroll){
       <span class="mut">${label} :</span><br>
       ${cs ? `<a href="javascript:void(0)" class="lnk" data-id="${esc(cs.id)}" onclick="window.viewCase(this.dataset.id)"><b>${esc(cs.n)}</b></a>` : '<b>Aucun</b>'}<br>
       ${cs ? `<span class="badge o">Statut : ${esc(cs.s)}</span><br><small class="mut">Initié par : ${esc(cs.initiator)}</small>
-        <br><small class="mut">${cs.firm ? esc(window.CASE_LABEL[cs.k].Firm) + ' : <b>' + esc(cs.firm.name) + '</b>' : '<em>Non assigné(e) à une société</em>'}</small>` : ''}
+        <br><small class="mut">${cs.firm ? esc(window.CASE_LABEL[cs.k].Firm) + ' : <b>' + esc(cs.firm.name) + '</b>' : '<em>Non assigné(e) à une société</em>'}</small>${window.byAgent(cs) ? `<br><span class="agent-tag">👤 Agent : ${esc(cs.assignedByName)}</span>` : ''}` : ''}
     </div>`;
 
   fi.innerHTML = `
