@@ -208,7 +208,7 @@ window.makeClient(window.getRemember());
 window.currentUser = null;
 window.stats = { cheq: 0, kyc: 0 };   // verification counters (verification section will be connected to APIs later)
 window.D = {
-  users: [], clients: [], cases: [], firms: [], audit: [],
+  users: [], clients: [], cases: [], firms: [], audit: [], ticketStatus: [],
   ompic: [{ice:'002301100000041',rc:'184223',nom:'ZITOUN DISTRIBUTION',forme:'SARL',adresse:'Ain Sebaâ, Casablanca',crea:'2016-03-11',statut:'Active',dir:'Non disponible'}]
 };
 const sum = () => D.clients.flatMap(c => c.inc);
@@ -375,7 +375,7 @@ window.logout = async function() {
   window.stopNotifications();
   if (window.supabaseClient) { try { await window.supabaseClient.auth.signOut(); } catch (e) { console.warn(e); } }
   window.currentUser = null;
-  D.clients = []; D.cases = []; D.firms = []; D.audit = []; D.users = [];
+  D.clients = []; D.cases = []; D.firms = []; D.audit = []; D.users = []; D.ticketStatus = [];
   window.B = { preview: null, overview: null, err: '', partnerId: null, statements: [], rates: null };
   $('notif-panel').style.display = 'none';
   window.closeModal();
@@ -455,6 +455,12 @@ window.loadData = async function() {
     D.clients = (cl.data || []).map(window.mapClientRow);
     D.cases = (cs.data || []).map(window.mapCaseRow);
     D.firms = (fr.data || []).map(window.mapFirmRow);
+    // A PARTNER cannot read the tickets table: he gets number + status only, through a read-only function
+    D.ticketStatus = [];
+    if (window.currentUser.role === 'PARTNER') {
+      const ts = await c.rpc('ticket_statuses');
+      if (ts.error) console.warn('Ticket statuses unavailable:', ts.error.message); else D.ticketStatus = ts.data || [];
+    }
     return true;
   } catch (err) {
     console.error('Data load failed:', err);
@@ -952,7 +958,7 @@ window.V = {
     </div>
     <div class="card tw">
       <table>
-        <tr><th>Nom / Raison Sociale</th><th>Type</th><th>RC/CNE</th><th>ICE</th><th>Téléphone</th><th>Incidents Globaux</th><th>Actions</th></tr>
+        <tr><th>Nom / Raison Sociale</th><th>Type</th><th>RC/CNE</th><th>ICE</th><th>Téléphone</th><th>Incidents Globaux</th>${window.isStaff() ? '' : '<th>Ticket Juridique</th><th>Ticket Recouvrement</th>'}<th>Actions</th></tr>
         ${l.map(c => `
           <tr>
             <td><b>${esc(c.nom)}</b></td>
@@ -961,9 +967,10 @@ window.V = {
             <td>${esc(c.ice || 'N/A')}</td>
             <td>${esc(c.phone1 || 'N/A')}</td>
             <td><span class="badge ${incOf(c).length > 0 ? 'r' : 'g'}">${incOf(c).length} incident(s)${po ? ' partenaire' : ''}</span></td>
+            ${window.isStaff() ? '' : `<td>${window.ticketBadge(c.id, 'Juridique')}</td><td>${window.ticketBadge(c.id, 'Recouvrement')}</td>`}
             <td><button class="sec" onclick="window.fiche('${esc(c.id)}')">Fiche Holistique</button></td>
           </tr>
-        `).join('') || '<tr><td colspan="7">Aucun résultat</td></tr>'}
+        `).join('') || '<tr><td colspan="9">Aucun résultat</td></tr>'}
       </table>
     </div>
     <div id="fi"></div>`;
@@ -1986,6 +1993,8 @@ window.kyc = async function(){
 
 // ---------- client record ----------
 // A declarant whose account has the PARTNER role gets a green tick (distinguishes network partners from internal users)
+window.ticketStatusOf = (clientId, kind) => D.ticketStatus.find(t => t.client_id === clientId && t.kind === kind) || null;
+window.ticketBadge = (clientId, kind) => { const t = window.ticketStatusOf(clientId, kind); return t ? `<span class="badge o" title="${esc(t.n)}">${esc(t.status)}</span>` : '<span class="mut">Aucun</span>'; };
 window.isPartnerDeclarant = inc => {
   const u = D.users.find(x => (inc.declarantId && x.id === inc.declarantId) || (inc.declarantEmail && x.email === inc.declarantEmail));
   return !!u && u.role === 'PARTNER';
@@ -2030,7 +2039,14 @@ window.fiche = function(id, noScroll){
       <div class="sec-body tint-2">
         <div class="f">${caseBlock('Ticket Juridique', jurCase)}${caseBlock('Ticket Recouvrement', recCase)}</div>
       </div>
-    </div>` : ''}
+    </div>` : `<div class="sec">
+      <div class="sec-head sh-2">Suivi des Tickets Juridique & Recouvrement</div>
+      <div class="sec-body tint-2">
+        <div class="f">${['Juridique', 'Recouvrement'].map(k => { const t = window.ticketStatusOf(c.id, k);
+          return `<div><span class="mut">Ticket ${k} :</span><br>${t ? `<b>${esc(t.n)}</b><br><span class="badge o">Statut : ${esc(t.status)}</span>` : '<b>Aucun</b>'}</div>`; }).join('')}</div>
+        <p class="note">Suivi en lecture seule : les dossiers sont pris en charge par l’équipe LiliaTrust (administrateurs et agents).</p>
+      </div>
+    </div>`}
 
     <div class="sec">
       <div class="sec-head sh-3">Incidents Déclarés par le Réseau (${shownInc.length}${shownInc.length !== c.inc.length ? ' / ' + c.inc.length : ''})</div>
