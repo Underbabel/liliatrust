@@ -97,6 +97,102 @@ ul.files{list-style:none;margin:6px 0 10px;padding:0}ul.files li{display:flex;ga
 
 #toast{position:fixed;right:16px;bottom:16px;background:#10243a;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:99999;max-width:min(92vw,460px)}
 @media(max-width:760px){#app{flex-direction:column}nav{width:100%;display:flex;overflow-x:auto;padding:8px}nav .brand-container{display:none}nav a{white-space:nowrap}#notif-panel{right:16px;top:120px}}
+
+/* ============ Premium polish (v9): depth, rhythm, typography. Appended last so it refines the rules above. ============ */
+:root{--bg:#f4f3ef;--sh1:0 1px 2px rgba(16,36,58,.06),0 1px 1px rgba(16,36,58,.04);--sh2:0 8px 24px -6px rgba(16,36,58,.16),0 2px 6px rgba(16,36,58,.06);--sh3:0 24px 60px -12px rgba(16,36,58,.35);--r:14px;--ac2:#0a565c;--ease:cubic-bezier(.2,.7,.2,1)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1722;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 10px 28px -8px rgba(0,0,0,.6);--sh3:0 28px 70px -12px rgba(0,0,0,.75);--ac2:#2a9aa1}}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-feature-settings:"tnum" 1,"cv11" 1}
+main{padding:28px 32px;background:radial-gradient(1100px 380px at 85% -120px,rgba(14,110,117,.09),transparent 70%),var(--bg)}
+h2{font-size:1.55rem;font-weight:700;letter-spacing:-.02em;margin:0 0 1rem}
+h3{font-weight:650;letter-spacing:-.01em}
+h4{letter-spacing:-.005em}
+::selection{background:rgba(14,110,117,.25)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+/* buttons */
+button{border-radius:10px;padding:10px 18px;letter-spacing:.005em;background:linear-gradient(180deg,var(--ac),var(--ac2));box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 1px 2px rgba(10,86,92,.35),0 4px 10px -4px rgba(14,110,117,.5);transition:box-shadow .18s var(--ease),filter .18s var(--ease),background .18s,transform .08s}
+button:hover{opacity:1;transform:none;filter:brightness(1.07);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 2px 4px rgba(10,86,92,.35),0 8px 16px -6px rgba(14,110,117,.55)}
+button:active{transform:translateY(1px);filter:brightness(.97)}
+button.sec{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh1)}
+button.sec:hover{border-color:var(--ac);color:var(--ac);filter:none;box-shadow:var(--sh1)}
+button.ko{background:linear-gradient(180deg,#c4453d,var(--ko));box-shadow:0 1px 0 rgba(255,255,255,.15) inset,0 4px 10px -4px rgba(179,55,47,.55)}
+button.wa{background:linear-gradient(180deg,#d68a14,var(--wa))}
+button.sm{padding:5px 12px;border-radius:8px}
+button:disabled{filter:grayscale(.3)}
+/* inputs */
+input,select,textarea{border-radius:10px;padding:10px 12px;transition:border-color .15s,box-shadow .15s;box-shadow:var(--sh1)}
+input:hover,select:hover,textarea:hover{border-color:#b8c4cb}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px rgba(14,110,117,.16)}
+label{font-weight:500}
+/* cards */
+.card{border-radius:var(--r);padding:20px;box-shadow:var(--sh1);border-color:rgba(16,36,58,.08);transition:box-shadow .2s var(--ease),transform .2s var(--ease),border-color .2s}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .card{border-color:var(--line)}}
+.card[class*="grad-"]{box-shadow:var(--sh2);position:relative;overflow:hidden}
+.card[class*="grad-"]::after{content:"";position:absolute;right:-40px;top:-60px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,255,255,0) 70%);pointer-events:none}
+.card[class*="grad-"] .mut{font-size:.74rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;opacity:.9}
+.kpi{font-size:2.1rem;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums}
+.clickable:hover{transform:translateY(-3px);box-shadow:var(--sh3)}
+.grid>.card{animation:rise .5s var(--ease) both}
+.grid>.card:nth-child(2){animation-delay:.05s}.grid>.card:nth-child(3){animation-delay:.1s}.grid>.card:nth-child(4){animation-delay:.15s}.grid>.card:nth-child(5){animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* tables */
+.tw{border-radius:var(--r);border:1px solid rgba(16,36,58,.08);padding:0}
+.card.tw{padding:6px 8px 10px}
+table{border-collapse:separate;border-spacing:0}
+th{font-size:.7rem;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding:12px 12px 10px;border-bottom:1px solid var(--line);background:transparent;position:sticky;top:0;z-index:1}
+td{padding:13px 12px;border-bottom:1px solid rgba(16,36,58,.06);font-variant-numeric:tabular-nums}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) td{border-bottom-color:rgba(255,255,255,.06)}}
+tbody tr,table tr{transition:background .12s}
+table tr:hover td{background:rgba(14,110,117,.05)}
+table tr:last-child td{border-bottom:0}
+table tr:first-child:hover td{background:transparent}
+td[colspan]{text-align:center;color:var(--mut);padding:36px 12px;font-size:.92rem}
+td[colspan]::before{content:"◌";display:block;font-size:1.7rem;line-height:1;margin-bottom:8px;opacity:.45}
+p.mut:only-child,.card>p.mut{padding:6px 0}
+/* badges: dot + softer pills */
+.badge{padding:3px 11px 3px 9px;font-size:.76rem;letter-spacing:.01em;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .g{background:rgba(63,200,120,.16);color:#7fe0a6}:root:not([data-theme=light]) .o{background:rgba(224,165,38,.16);color:#f0c668}:root:not([data-theme=light]) .r{background:rgba(236,96,86,.16);color:#f59b94}:root:not([data-theme=light]) .n{background:rgba(255,255,255,.08);color:#b7c5d0}:root:not([data-theme=light]) .b{background:rgba(88,160,230,.16);color:#9cc8f2}}
+.lnk{text-decoration:none;border-bottom:1.5px solid rgba(14,110,117,.35);transition:border-color .15s}
+.lnk:hover{border-bottom-color:var(--ac)}
+/* sections of the client record */
+.sec{border-radius:var(--r);box-shadow:var(--sh1);border-color:rgba(16,36,58,.08)}
+.sec-head{padding:13px 20px;font-size:.98rem;letter-spacing:.01em;text-shadow:0 1px 1px rgba(0,0,0,.15)}
+.sec-body{padding:18px 20px}
+.inc-box{border-radius:12px;box-shadow:var(--sh1)}
+/* sidebar */
+nav{width:248px;background:linear-gradient(185deg,#0f2338 0%,#0c1b2c 100%);padding:22px 12px;border-right:1px solid rgba(255,255,255,.05)}
+nav .brand-container{padding:2px 12px 18px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.08)}
+nav b{font-size:1.35rem;letter-spacing:-.02em;background:linear-gradient(90deg,#fff,#9fd6da);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav .role-badge{background:rgba(224,165,38,.16);color:#f0c668;border:1px solid rgba(224,165,38,.35);border-radius:99px;padding:2px 10px;letter-spacing:.1em;font-size:.68rem}
+nav a{position:relative;letter-spacing:.005em;padding:10px 14px;border-radius:10px;color:#b4c7d1;font-weight:500;transition:background .15s,color .15s,padding .15s}
+nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+nav a.on{background:linear-gradient(90deg,rgba(63,179,186,.22),rgba(63,179,186,.05));color:#fff}
+nav a.on::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:var(--sf);box-shadow:0 0 12px rgba(224,165,38,.6)}
+a{color:var(--ac)}
+/* search bar + top */
+.top{padding:10px;background:var(--card);border:1px solid rgba(16,36,58,.08);border-radius:var(--r);box-shadow:var(--sh1);margin-bottom:22px}
+.top input{border:0;box-shadow:none;background:transparent}
+.top input:focus{box-shadow:none}
+.bell{border-radius:10px}
+.bell-count{border-color:var(--card);box-shadow:0 0 0 0 rgba(179,55,47,.5);animation:ping 2s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 7px rgba(179,55,47,0)}100%{box-shadow:0 0 0 0 rgba(179,55,47,0)}}
+/* switch + notification panel + modal + toast */
+.switch .track{background:#b3bec7}
+#notif-panel{border-radius:16px;box-shadow:var(--sh3);border-color:rgba(16,36,58,.1);animation:pop .18s var(--ease)}
+.np-head{border-radius:16px 16px 0 0;font-weight:650}
+.np-item{transition:background .12s}
+#modal-overlay{background:rgba(9,22,34,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#modal-content{border-radius:18px;padding:28px;box-shadow:var(--sh3);animation:pop .22s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+#toast{border-radius:12px;padding:13px 18px;background:rgba(16,36,58,.96);box-shadow:var(--sh3);border-left:4px solid var(--sf);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* sign-in */
+#auth-screen{background:radial-gradient(900px 500px at 15% 10%,rgba(63,179,186,.35),transparent 60%),radial-gradient(800px 500px at 90% 95%,rgba(224,165,38,.18),transparent 60%),linear-gradient(160deg,#0c1b2c 40%,#0e6e75)}
+#auth-screen .box{border-radius:22px;padding:40px 36px;max-width:420px;box-shadow:var(--sh3);border:1px solid rgba(255,255,255,.08);animation:pop .4s var(--ease)}
+#auth-screen .box h2{font-size:1.7rem;margin-bottom:.25rem;background:linear-gradient(90deg,var(--ink),var(--ac));-webkit-background-clip:text;background-clip:text;color:transparent}
+#login-btn{padding:13px;font-size:1rem;border-radius:12px}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(120,140,155,.35);border-radius:10px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-thumb:hover{background:rgba(120,140,155,.6);background-clip:content-box;border:2px solid transparent}
+@media(max-width:760px){main{padding:16px}nav{padding:8px}nav a.on::before{display:none}.kpi{font-size:1.7rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -310,9 +406,9 @@ window.handleLogin = async function(e) {
 };
 
 window.getNavItems = function() {
-  const items = [['dash','⚡️ Dashboard'],['verif','⚡️ Vérification'],['inc','⚡️ Incidents'],['clients','⚡️ Clients']];
-  if (window.isStaff()) items.push(['Juridique','⚡️ Juridique'],['Recouvrement','⚡️ Recouvrement']);
-  if (window.isAdmin()) items.push(['admin','⚡️ Administration']);
+  const items = [['dash','◈ Dashboard'],['verif','✓ Vérification'],['inc','⚑ Incidents'],['clients','☰ Clients']];
+  if (window.isStaff()) items.push(['Juridique','⚖ Juridique'],['Recouvrement','↺ Recouvrement']);
+  if (window.isAdmin()) items.push(['admin','⚙ Administration']);
   return items;
 };
 
@@ -901,7 +997,7 @@ window.V = {
     const totalVerif = stats.cheq + stats.kyc;
     const allIncidents = sum();
     const totalIncAmt = window.mad(allIncidents.reduce((a,x)=>a+(x.mRest||0),0));
-    return `<h2>⚡️ Tableau de bord (${esc(currentUser.role)})</h2>
+    return `<h2>Tableau de bord (${esc(currentUser.role)})</h2>
     <div class="grid">
       <div class="card grad-1"><div class="mut">Total Incidents Réseau</div><div class="kpi">${allIncidents.length}</div></div>
       <div class="card grad-2"><div class="mut">Créances Impayées</div><div class="kpi" style="font-size:1.3rem">${totalIncAmt}</div></div>
@@ -910,9 +1006,9 @@ window.V = {
       <div id="bill-slot" style="display:contents">${window.billingCardHtml()}</div>
     </div><br>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-      <div class="card"><h3>⚡️ Répartition par Catégorie</h3>${bars(allIncidents.reduce((acc, x) => { acc[x.cat || 'Autre'] = (acc[x.cat || 'Autre'] || 0) + 1; return acc; }, {}))}</div>
-      <div class="card"><h3>⚡️ Indicateur de Risque Global</h3>${bars({'Aucun incident':D.clients.filter(c=>!c.inc.length).length,'Attention':D.clients.filter(c=>c.inc.length==1).length,'Incidents déclarés':D.clients.filter(c=>c.inc.length>1).length})}</div>
-      <div class="card"><h3>⚡️ Incidents par Workflow</h3>${bars(window.WF.reduce((acc, s) => { acc[s.v] = allIncidents.filter(x => x.workflow === s.v).length; return acc; }, {}))}</div>
+      <div class="card"><h3>Répartition par Catégorie</h3>${bars(allIncidents.reduce((acc, x) => { acc[x.cat || 'Autre'] = (acc[x.cat || 'Autre'] || 0) + 1; return acc; }, {}))}</div>
+      <div class="card"><h3>Indicateur de Risque Global</h3>${bars({'Aucun incident':D.clients.filter(c=>!c.inc.length).length,'Attention':D.clients.filter(c=>c.inc.length==1).length,'Incidents déclarés':D.clients.filter(c=>c.inc.length>1).length})}</div>
+      <div class="card"><h3>Incidents par Workflow</h3>${bars(window.WF.reduce((acc, s) => { acc[s.v] = allIncidents.filter(x => x.workflow === s.v).length; return acc; }, {}))}</div>
     </div><br>
     <div class="card">
       <h3>📖 Annuaire des Partenaires & Déclarants Réseau</h3>
@@ -934,7 +1030,7 @@ window.V = {
     </div>`;
   },
   verif(){
-    return `<h2>⚡️ Vérification</h2>
+    return `<h2>Vérification</h2>
     <div class="tabs">
       <button class="tab-cheque" onclick="window.tab('c')">🔍 Vérification Chèque</button>
       <button style="background:var(--sf); color:#10243a;" onclick="window.tab('k')">🏢 KYC Entreprise</button>
@@ -942,7 +1038,7 @@ window.V = {
     <div id="tb"></div>`;
   },
   inc(){
-    return `<h2>⚡️ Gestion des Incidents de Paiement</h2>
+    return `<h2>Gestion des Incidents de Paiement</h2>
     <div class="tabs">
       <button onclick="window.renderIncList()">📋 Déclarations Réseau & Suivi</button>
       <button onclick="window.renderIncForm()">➕ Déclarer un Incident</button>
@@ -955,7 +1051,7 @@ window.V = {
     const po = !!window._partnerOnly;
     const incOf = c => po ? c.inc.filter(window.isPartnerDeclarant) : c.inc;
     const l = D.clients.filter(c => (!s || [c.nom,c.rcCne,c.ice,c.phone1,c.email].some(v => v && String(v).toLowerCase().includes(s))) && (!po || incOf(c).length));
-    return `<h2>⚡️ Clients Professionnels & Entités (Vue Réseau Transparente)</h2>
+    return `<h2>Clients Professionnels & Entités (Vue Réseau Transparente)</h2>
     <div class="card">
       <label class="switch"><input type="checkbox" id="partner-only" ${po ? 'checked' : ''} onchange="window.setPartnerOnly(this.checked)"><span class="track"></span>Afficher uniquement les incidents déclarés par les partenaires</label>
       <div class="note">${po ? 'Filtre actif : seuls les clients et incidents déclarés par un utilisateur Partenaire sont affichés.' : 'Filtre inactif : tous les incidents du réseau sont affichés.'}</div>
@@ -982,8 +1078,8 @@ window.V = {
   Juridique(){ return window.casesView('Juridique'); },
   Recouvrement(){ return window.casesView('Recouvrement'); },
   admin(){
-    if (!window.isAdmin()) return `<h2>⚡️ Accès refusé</h2><p>Cette section est réservée aux administrateurs.</p>`;
-    return `<h2>⚡️ Administration des Utilisateurs</h2>
+    if (!window.isAdmin()) return `<h2>Accès refusé</h2><p>Cette section est réservée aux administrateurs.</p>`;
+    return `<h2>Administration des Utilisateurs</h2>
     <div class="card">
       <h3>Ajouter un utilisateur autorisé</h3>
       <div class="f">
@@ -1343,7 +1439,7 @@ window.casesView = function(kind) {
     if (!f) return '<span class="mut"><em>Non assigné</em></span>';
     return `<b>${esc(f.name)}</b><br><small class="mut">${esc([f.phone1, f.phone2].filter(Boolean).join(' / '))}</small><br><small class="mut">${esc(f.email || '')}</small>${c.assignedByName ? `<br><small class="mut">Pris en charge par : ${esc(c.assignedByName)}</small>` : ''}`;
   };
-  return `<h2>⚡️ ${L.title}</h2>
+  return `<h2>${L.title}</h2>
     <div class="card tw">
       <table>
         <tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th><th>${esc(L.Firm)} assigné(e)</th><th>Initié par</th></tr>
