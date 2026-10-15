@@ -52,7 +52,26 @@ ul.files{list-style:none;margin:6px 0 10px;padding:0}ul.files li{display:flex;ga
 .grad-2{background:linear-gradient(135deg,#10243a 0%,#0e6e75 100%);color:#fff;border:0}
 .grad-3{background:linear-gradient(135deg,#c77d0a 0%,#e0a526 100%);color:#fff;border:0}
 .grad-4{background:linear-gradient(135deg,#b3372f 0%,#c77d0a 100%);color:#fff;border:0}
-.card.grad-1 .mut, .card.grad-2 .mut, .card.grad-3 .mut, .card.grad-4 .mut{color:#e6edf2}
+.grad-5{background:linear-gradient(135deg,#4c1d95 0%,#0e6e75 100%);color:#fff;border:0}
+.card.grad-1 .mut, .card.grad-2 .mut, .card.grad-3 .mut, .card.grad-4 .mut, .card.grad-5 .mut{color:#e6edf2}
+.clickable{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.clickable:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.clickable:focus-visible{outline:3px solid var(--sf);outline-offset:2px}
+
+/* gradient section banners (client record, ticket sheet) */
+.sec{border-radius:12px;overflow:hidden;border:1px solid var(--line);margin-bottom:14px;background:var(--card)}
+.sec-head{padding:10px 16px;border-radius:10px;color:#fff;font-weight:700;font-size:1.02rem}
+.sec>.sec-head{border-radius:0}
+.sh-1{background:linear-gradient(135deg,#10243a 0%,#0e6e75 100%)}
+.sh-2{background:linear-gradient(135deg,#0e6e75 0%,#1f8a4c 100%)}
+.sh-3{background:linear-gradient(135deg,#c77d0a 0%,#b3372f 100%)}
+.sec-body{padding:14px}
+.tint-1{background:linear-gradient(180deg,rgba(14,110,117,.14),rgba(14,110,117,0) 80%)}
+.tint-2{background:linear-gradient(180deg,rgba(31,138,76,.14),rgba(31,138,76,0) 80%)}
+.tint-3{background:linear-gradient(180deg,rgba(199,125,10,.16),rgba(179,55,47,0) 80%)}
+.inc-box{border:1px solid var(--line);border-left:4px solid var(--wa);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--card)}
+.inc-ref{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:.82rem;color:#fff;background:linear-gradient(135deg,#c77d0a,#b3372f)}
+@media print{body>*:not(#modal-overlay){display:none!important}#modal-overlay{position:static!important;display:block!important;background:none!important;padding:0!important}#modal-content{box-shadow:none!important;max-height:none!important;max-width:none!important;overflow:visible!important}#modal-content button{display:none!important}}
 
 .bell{position:relative;padding:11px 14px}
 .bell-count{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--ko);color:#fff;font-size:.72rem;line-height:20px;text-align:center;font-weight:700}
@@ -135,7 +154,7 @@ ul.files{list-style:none;margin:6px 0 10px;padding:0}ul.files li{display:flex;ga
 // =====================================================================
 // LiliaTrust front end. Security is enforced by Supabase (RLS, triggers, Edge Functions);
 // every check in this file is only for the user experience.
-// Required in Supabase: liliatrust_database.sql (v3) and the Edge Functions
+// Required in Supabase: liliatrust_database.sql (v4) and the Edge Functions
 // admin-create-user and admin-update-user.
 // =====================================================================
 
@@ -190,6 +209,15 @@ window.findInc = id => sum().find(i => i.uid === id);
 window.isAdmin = () => !!window.currentUser && window.currentUser.role === 'ADMIN';
 // ADMIN and the ticket's handler (the user who opened it) may change its status / assigned firm (also enforced by RLS)
 window.canEditCase = c => !!window.currentUser && (window.isAdmin() || c.initiatorId === window.currentUser.id);
+// A non-admin handler can change the ticket status only once the ticket is assigned to a firm
+window.canChangeStatus = c => window.isAdmin() || (window.canEditCase(c) && !!c.firmId);
+// ADMIN, or the AGENT who has assigned HIS ticket (Juridique / Recouvrement) on the incident's client to a firm
+window.canEditWorkflow = inc => {
+  const u = window.currentUser;
+  if (!u || !inc) return false;
+  if (window.isAdmin()) return true;
+  return u.role === 'AGENT' && D.cases.some(c => c.clientId === inc.clientId && c.initiatorId === u.id && !!c.firmId);
+};
 
 window.INCIDENT_SUBS = {
   "Retards et défauts de paiement": ["Retard de 1 à 30 jours", "Retard de 31 à 90 jours", "Retard supérieur à 90 jours", "Facture échue et impayée", "Paiement partiel", "Promesse de paiement non respectée", "Refus explicite de payer"],
@@ -289,6 +317,7 @@ window.enterApp = async function(user, fresh) {
   }
   await window.loadData();
   window.go('dash');
+  window.loadBilling();
   await window.loadDirectoryUsers();
   window.startNotifications();
   window.startIdleTimer();
@@ -337,6 +366,7 @@ window.logout = async function() {
   if (window.supabaseClient) { try { await window.supabaseClient.auth.signOut(); } catch (e) { console.warn(e); } }
   window.currentUser = null;
   D.clients = []; D.cases = []; D.firms = []; D.audit = []; D.users = [];
+  window.B = { preview: null, overview: null, err: '', partnerId: null, statements: [], rates: null };
   $('notif-panel').style.display = 'none';
   window.closeModal();
   $('app').classList.remove('on');
@@ -393,7 +423,7 @@ window.mapCaseRow = r => ({
   id: r.id, n: r.n, k: r.kind, clientId: r.client_id, c: r.clients?.nom || '',
   m: Number(r.montant) || 0, s: r.status, initiatorId: r.initiator_id,
   initiator: (r.initiator_name || 'Système') + (r.initiator_role ? ' (' + r.initiator_role + ')' : ''),
-  firmId: r.firm_id || null, firm: r.firms || null, assignedByName: r.assigned_by_name || ''
+  firmId: r.firm_id || null, firm: r.firms || null, assignedByName: r.assigned_by_name || '', createdAt: r.created_at || ''
 });
 window.mapFirmRow = f => ({
   id: f.id, kind: f.kind, name: f.name, phone1: f.phone1 || '', phone2: f.phone2 || '',
@@ -427,6 +457,7 @@ window.refreshData = async function() {
   if (!window.currentUser) return;
   const ok = await window.loadData();
   window.loadNotifications();
+  window.loadBilling();
   const a = document.querySelector('nav a.on');
   if (ok && a) window.go(a.dataset.p);
   if (ok) window.toast('Données actualisées.');
@@ -552,7 +583,7 @@ window.addFilesToIncident = async function(incUid, btn) {
 
 // ---------- notifications ----------
 window.N = { list: [], unread: 0, known: null };
-window.NOTIF_ICON = { incident_new: '🆕', workflow: '🔄', payment: '💰', ticket_new: '📂', ticket_status: '📌', ticket_firm: '🏢' };
+window.NOTIF_ICON = { incident_new: '🆕', workflow: '🔄', payment: '💰', file: '📎', ticket_new: '📂', ticket_status: '📌', ticket_firm: '🏢', statement: '🧾', rates: '💳' };
 window.renderBell = function() {
   const b = $('bell-count');
   if (b) { b.style.display = N.unread ? 'inline-block' : 'none'; b.textContent = N.unread > 99 ? '99+' : String(N.unread); }
@@ -606,6 +637,7 @@ window.onNotif = async function(rec) {
   if ($('notif-panel').style.display === 'block') window.renderNotifList();
   window.toast('🔔 ' + rec.title + ' : ' + rec.message, 6000);
   await window.loadData();   // keep incident / ticket data fresh without disturbing the current form
+  if (rec.kind === 'statement' || rec.kind === 'rates') await window.loadBilling();
   const a = document.querySelector('nav a.on');
   if (a && a.dataset.p === 'dash') window.go('dash');
 };
@@ -640,7 +672,10 @@ window.openNotif = async function(id) {
     window.renderBell();
     window.supabaseClient.from('notifications').update({ read_at: n.read_at }).eq('id', id).then(() => {}, () => {});
   }
-  if (n.incident_id) {
+  if (n.kind === 'statement' || n.kind === 'rates') {
+    window.go('dash');
+    if (window.canSeeBilling()) window.openBilling();
+  } else if (n.incident_id) {
     if (!window.findInc(n.incident_id)) await window.loadData();
     window.go('inc');
     window.viewIncidentDetail(n.incident_id);
@@ -677,9 +712,10 @@ window.go = function(p, q) {
     if (p == 'admin') window.loadAudit();
   }
 };
-window.openModal = function(title, html) {
+window.openModal = function(title, html, wide) {
   $('modal-title').textContent = title;
   $('modal-body').innerHTML = html;
+  $('modal-content').style.maxWidth = wide ? '980px' : '520px';
   $('modal-overlay').style.display = 'grid';
 };
 window.closeModal = function() {
@@ -711,6 +747,133 @@ window.fnError = async function(error, data, fname) {
 
 function bars(o) { const mx = Math.max(1, ...Object.values(o)); return Object.entries(o).map(([k,v])=>`<div class="bar"><span style="width:130px" class="mut">${esc(k)}</span><i style="width:${v/mx*60}%"></i><b>${v}</b></div>`).join(''); }
 
+// ---------- PDF export (jsPDF is loaded only when an export is requested) ----------
+window.JSPDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+window.loadJsPdf = function() {
+  if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+  if (window._jspdfP) return window._jspdfP;
+  window._jspdfP = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = window.JSPDF_URL;
+    s.async = true;
+    s.onload = () => (window.jspdf && window.jspdf.jsPDF) ? resolve(window.jspdf.jsPDF) : reject(new Error('Module PDF introuvable'));
+    s.onerror = () => { window._jspdfP = null; reject(new Error('Chargement du module PDF impossible')); };
+    document.head.appendChild(s);
+  });
+  return window._jspdfP;
+};
+// Standard PDF fonts only know Latin-1: replace the few characters outside it
+window.pdfSafe = v => String(v == null ? '' : v)
+  .replace(/[   ]/g, ' ').replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+  .replace(/→/g, '->').replace(/[–—]/g, '-').replace(/…/g, '...')
+  .replace(/[^\x09\x0A\x0D\x20-\x7E¡-ÿ]/g, '?');
+window.fmtNum = (n, d) => {
+  const x = Number(n) || 0, dec = d == null ? 2 : d;
+  const parts = Math.abs(x).toFixed(dec).split('.');
+  return (x < 0 ? '-' : '') + parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (parts[1] ? ',' + parts[1] : '');
+};
+window.fmtPct = r => window.fmtNum(r, 3).replace(/,?0+$/, '') + ' %';
+window.fmtAmt = n => Number.isInteger(Number(n)) ? window.fmtNum(n, 0) : window.fmtNum(n, 2);
+window.pdfMad = n => window.fmtNum(n, 2) + ' MAD';
+window.fileSafe = s => String(s || 'document').replace(/[^\w\-]+/g, '_').slice(0, 60);
+
+// Small layout helper on top of jsPDF: header on every page, key/value blocks, wrapped tables, page numbers
+window.pdfBuilder = async function(title, subtitle) {
+  const JsPDF = await window.loadJsPdf();
+  const doc = new JsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, M = 14, CW = W - 2 * M, S = window.pdfSafe;
+  const b = { doc, y: 0 };
+  const ink = () => doc.setTextColor(16, 36, 58);
+  b.header = () => {
+    doc.setFillColor(16, 36, 58); doc.rect(0, 0, W, 22, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('LiliaTrust', M, 10);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    doc.text(S(title), M, 16.5);
+    doc.text(S(subtitle || ''), W - M, 16.5, { align: 'right' });
+    ink(); b.y = 31;
+  };
+  b.need = h => { if (b.y + h > 281) { doc.addPage(); b.header(); } };
+  b.space = h => { b.y += h; };
+  b.h2 = t => {
+    b.need(14);
+    doc.setFillColor(14, 110, 117); doc.rect(M, b.y - 4.8, CW, 7, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text(S(t), M + 2, b.y);
+    ink(); b.y += 8;
+  };
+  b.text = (t, o) => {
+    o = o || {};
+    doc.setFont('helvetica', o.bold ? 'bold' : (o.italic ? 'italic' : 'normal')); doc.setFontSize(o.size || 9.5);
+    if (o.color) doc.setTextColor(o.color[0], o.color[1], o.color[2]);
+    const lines = doc.splitTextToSize(S(t), CW - (o.indent || 0));
+    lines.forEach(l => { b.need(5); doc.text(l, M + (o.indent || 0), b.y); b.y += 4.8; });
+    ink();
+  };
+  // pairs: [[label, value], ...] laid out on `cols` columns
+  b.kv = (pairs, cols) => {
+    cols = cols || 2;
+    const cw = CW / cols;
+    for (let i = 0; i < pairs.length; i += cols) {
+      const row = pairs.slice(i, i + cols).map(p => {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5);
+        return { l: S(p[0]), v: doc.splitTextToSize(S(p[1] == null || p[1] === '' ? '-' : p[1]), cw - 4) };
+      });
+      const h = 4 + Math.max(...row.map(r => r.v.length)) * 4.6 + 2;
+      b.need(h);
+      row.forEach((r, k) => {
+        const x = M + k * cw;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(93, 107, 120); doc.text(r.l, x, b.y);
+        ink(); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5);
+        r.v.forEach((line, n) => doc.text(line, x, b.y + 4.4 + n * 4.6));
+      });
+      b.y += h;
+    }
+  };
+  // widths in mm (sum = 182), aligns: 'l' | 'r'
+  b.table = (head, rows, widths, aligns) => {
+    aligns = aligns || head.map(() => 'l');
+    const cellX = (i, w) => M + widths.slice(0, i).reduce((a, x) => a + x, 0) + (aligns[i] === 'r' ? w - 1.5 : 1.5);
+    const drawHead = () => {
+      b.need(9);
+      doc.setFillColor(226, 232, 236); doc.rect(M, b.y - 4.5, CW, 6.5, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+      head.forEach((h, i) => doc.text(S(h), cellX(i, widths[i]), b.y, { align: aligns[i] === 'r' ? 'right' : 'left' }));
+      b.y += 6;
+    };
+    drawHead();
+    rows.forEach(r => {
+      doc.setFont('helvetica', r.bold ? 'bold' : 'normal'); doc.setFontSize(8.5);
+      const cells = (r.cells || r).map((c, i) => doc.splitTextToSize(S(c), widths[i] - 3));
+      const h = Math.max(...cells.map(c => c.length)) * 4.2 + 2.2;
+      if (b.y + h > 281) { doc.addPage(); b.header(); drawHead(); }
+      doc.setFont('helvetica', r.bold ? 'bold' : 'normal'); doc.setFontSize(8.5);
+      cells.forEach((lines, i) => lines.forEach((l, n) =>
+        doc.text(l, cellX(i, widths[i]), b.y + n * 4.2, { align: aligns[i] === 'r' ? 'right' : 'left' })));
+      doc.setDrawColor(221, 227, 230); doc.line(M, b.y + h - 3.2, M + CW, b.y + h - 3.2);
+      b.y += h;
+    });
+    b.y += 2;
+  };
+  b.finish = filename => {
+    const n = doc.getNumberOfPages();
+    const who = window.currentUser ? window.currentUser.name + ' (' + window.currentUser.role + ')' : '';
+    for (let i = 1; i <= n; i++) {
+      doc.setPage(i);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(93, 107, 120);
+      doc.text(S('Document généré le ' + new Date().toLocaleString('fr-FR') + (who ? ' par ' + who : '') + ' - LiliaTrust'), M, 290);
+      doc.text('Page ' + i + ' / ' + n, W - M, 290, { align: 'right' });
+    }
+    doc.save(filename);
+  };
+  b.header();
+  return b;
+};
+// If the PDF module cannot be loaded (offline, blocked CDN) the browser print dialog offers "Enregistrer en PDF"
+window.pdfFailed = function(err) {
+  console.warn('PDF export failed:', err);
+  window.toast('Module PDF indisponible : utilisez la fenêtre d’impression (« Enregistrer en PDF »).', 6000);
+  setTimeout(() => window.print(), 300);
+};
+
 // ---------- views ----------
 window.V = {
   dash(){
@@ -723,6 +886,7 @@ window.V = {
       <div class="card grad-2"><div class="mut">Créances Impayées</div><div class="kpi" style="font-size:1.3rem">${totalIncAmt}</div></div>
       <div class="card grad-3"><div class="mut">Dossiers Juridiques & Recov.</div><div class="kpi">${D.cases.length}</div></div>
       <div class="card grad-4"><div class="mut">Vérifications Réalisées</div><div class="kpi">${totalVerif}</div></div>
+      <div id="bill-slot" style="display:contents">${window.billingCardHtml()}</div>
     </div><br>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
       <div class="card"><h3>⚡️ Répartition par Catégorie</h3>${bars(allIncidents.reduce((acc, x) => { acc[x.cat || 'Autre'] = (acc[x.cat || 'Autre'] || 0) + 1; return acc; }, {}))}</div>
@@ -953,10 +1117,10 @@ window.submitIncidentDeclaration = async function(btn) {
 };
 
 window.setWorkflow = async function(id, value) {
-  if (!window.isAdmin()) { window.toast('Seul un administrateur peut modifier le workflow.'); return; }
   const inc = window.findInc(id);
   if (!inc || !window.WF.some(s => s.v === value) || inc.workflow === value) return;
-  // RLS only lets ADMIN update; a blocked update returns 0 rows without an error
+  if (!window.canEditWorkflow(inc)) { window.toast('Vous ne pouvez pas modifier le workflow de cet incident.'); return; }
+  // RLS only lets ADMIN (or the AGENT with an assigned ticket on this client) update; a blocked update returns 0 rows without an error
   const { data, error } = await window.supabaseClient.from('incidents').update({ workflow: value }).eq('id', id).select('id');
   if (error || !data || !data.length) {
     console.error('Workflow update refused:', error);
@@ -992,6 +1156,7 @@ window.viewIncidentDetail = function(id) {
   const container = $('inc-container');
   if (!inc || !container) return;
   const admin = window.isAdmin();
+  const canWf = window.canEditWorkflow(inc);
   const canFiles = admin || inc.declarantId === currentUser.id;
   container.innerHTML = `
     <div class="card" style="border-top:4px solid var(--ac)">
@@ -1008,10 +1173,12 @@ window.viewIncidentDetail = function(id) {
         <div style="grid-column: 1 / -1;"><span class="mut">Description :</span><br><b class="wrap">${esc(inc.desc || 'Aucune description')}</b></div>
         <div style="grid-column: 1 / -1;">
           <span class="mut">Workflow :</span><br>
-          ${admin
+          ${canWf
             ? `<select class="wf-select" onchange="window.setWorkflow('${esc(inc.uid)}', this.value)">${window.WF.map(s => `<option${s.v === inc.workflow ? ' selected' : ''}>${s.v}</option>`).join('')}</select>`
             : window.wfBadge(inc.workflow)}
-          ${admin ? '' : '<div class="note">Seul un administrateur peut modifier le workflow.</div>'}
+          ${canWf ? '' : (currentUser.role === 'AGENT'
+            ? '<div class="note">Vous pourrez modifier le workflow dès que vous aurez assigné un dossier Juridique ou Recouvrement de ce client à une société (section « Juridique » / « Recouvrement »).</div>'
+            : '<div class="note">Seuls un administrateur ou l’agent en charge du dossier peuvent modifier le workflow.</div>')}
         </div>
       </div>
 
@@ -1067,15 +1234,15 @@ window.casesView = function(kind) {
         <tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th><th>${esc(L.Firm)} assigné(e)</th><th>Initié par</th></tr>
         ${cases.map(c => `
           <tr>
-            <td><b>${esc(c.n)}</b></td>
+            <td><a href="javascript:void(0)" class="lnk" data-id="${esc(c.id)}" title="Consulter le dossier" onclick="window.viewCase(this.dataset.id)">${esc(c.n)}</a></td>
             <td>${esc(c.c)}</td>
             <td>${window.mad(c.m)}</td>
-            <td><select ${window.canEditCase(c) ? '' : 'disabled'} onchange="window.setS('${esc(c.id)}',this.value)">${window.ST[kind].map(s => `<option${s === c.s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></td>
+            <td><select ${window.canChangeStatus(c) ? '' : 'disabled'} title="${window.canChangeStatus(c) ? '' : (window.canEditCase(c) ? 'Assignez d’abord le dossier à une société' : 'Réservé à l’administrateur et au responsable du dossier')}" onchange="window.setS('${esc(c.id)}',this.value)">${window.ST[kind].map(s => `<option${s === c.s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></td>
             <td class="wrap">${firmCell(c)}</td>
             <td><small class="mut">${esc(c.initiator)}</small></td>
           </tr>`).join('') || `<tr><td colspan="6">Aucun dossier ${kind === 'Juridique' ? 'juridique' : 'de recouvrement'} ouvert.</td></tr>`}
       </table>
-      <p class="note">Seuls l’administrateur et le responsable du dossier (celui qui l’a ouvert) peuvent modifier le statut ou l’assignation.</p>
+      <p class="note">Cliquez sur un numéro de dossier pour consulter les données de l’incident et les exporter en PDF. L’administrateur peut tout modifier ; le responsable du dossier (celui qui l’a ouvert) peut modifier le statut <b>une fois le dossier assigné à une société</b>, ce qui lui donne aussi la main sur le workflow des incidents de ce client.</p>
     </div>
 
     <div class="card">
@@ -1235,6 +1402,356 @@ window.setS = async function(id, s){
   }
   await window.loadData();
   window.toast('Statut mis à jour et synchronisé');
+};
+
+// ---------- ticket sheet (popup + PDF) ----------
+window.openIncident = function(uid) { window.go('inc'); window.viewIncidentDetail(uid); };
+window.fmtDate = v => {
+  if (!v) return 'N/A';
+  try {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));
+    return (m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(v)).toLocaleDateString('fr-FR');
+  } catch (e) { return String(v); }
+};
+
+window.incidentBlockHtml = inc => `
+  <div class="inc-box">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+      <b>${esc(inc.id)} · ${esc(inc.type)}</b>${window.wfBadge(inc.workflow)}
+    </div>
+    <div class="mut">${esc(inc.cat)}</div>
+    <div class="f" style="margin-top:8px">
+      <div><span class="mut">Montant total</span><br><b>${window.mad(inc.mTot)}</b></div>
+      <div><span class="mut">Réglé</span><br><b>${window.mad(inc.mPaye)}</b></div>
+      <div><span class="mut">Restant</span><br><b style="color:var(--ko)">${window.mad(inc.mRest)}</b></div>
+      <div><span class="mut">Retard</span><br><b>${esc(inc.retard)} jour(s)</b></div>
+      <div><span class="mut">Date de l’incident</span><br><b>${esc(window.fmtDate(inc.d))}</b></div>
+      <div><span class="mut">N° pièce</span><br><b>${esc(inc.ref)}</b></div>
+      <div><span class="mut">Déclarant</span><br><b>${esc(inc.declarantName || 'N/A')}</b></div>
+      <div><span class="mut">Pièces jointes</span><br><b>${inc.files.length ? inc.files.map(f => esc(f.name)).join(', ') : 'Aucune'}</b></div>
+    </div>
+    <div class="wrap" style="margin-top:6px"><span class="mut">Description :</span> ${esc(inc.desc || 'Aucune description')}</div>
+  </div>`;
+
+window.viewCase = function(id) {
+  const c = D.cases.find(x => x.id === id);
+  if (!c) return;
+  const cl = D.clients.find(x => x.id === c.clientId);
+  const incs = cl ? cl.inc : [];
+  const L = window.CASE_LABEL[c.k];
+  const f = c.firm;
+  const totRest = incs.reduce((a, i) => a + (i.mRest || 0), 0);
+  window.openModal('Dossier ' + c.n + ' · ' + L.title, `
+    <div class="f">
+      <div><span class="mut">Statut</span><br><span class="badge o">${esc(c.s)}</span></div>
+      <div><span class="mut">Montant du dossier (à l’ouverture)</span><br><b>${window.mad(c.m)}</b></div>
+      <div><span class="mut">Restant dû aujourd’hui</span><br><b style="color:var(--ko)">${window.mad(totRest)}</b></div>
+      <div><span class="mut">Initié par</span><br><b>${esc(c.initiator)}</b></div>
+      <div><span class="mut">Ouvert le</span><br><b>${esc(window.fmtDate(c.createdAt))}</b></div>
+    </div>
+    <div class="sec-head sh-1" style="margin-top:14px">Client</div>
+    ${cl ? `<div class="f">
+      <div><span class="mut">Nom / Raison sociale</span><br><b>${esc(cl.nom)}</b></div>
+      <div><span class="mut">Type</span><br><b>${esc(cl.typeEnt)}</b></div>
+      <div><span class="mut">RC / CNE</span><br><b>${esc(cl.rcCne)}</b></div>
+      <div><span class="mut">ICE</span><br><b>${esc(cl.ice || 'N/A')}</b></div>
+      <div><span class="mut">Téléphone</span><br><b>${esc(cl.phone1 || 'N/A')}</b></div>
+      <div><span class="mut">Email</span><br><b>${esc(cl.email || 'N/A')}</b></div>
+      <div style="grid-column:1 / -1"><span class="mut">Adresse</span><br><b>${esc(cl.adresse || 'N/A')}</b></div></div>` : '<p class="mut">Client introuvable.</p>'}
+    <div class="sec-head sh-2" style="margin-top:14px">${esc(L.Firm)} assigné(e)</div>
+    ${f ? `<div class="f">
+      <div><span class="mut">Nom</span><br><b>${esc(f.name)}</b></div>
+      <div><span class="mut">Téléphone(s)</span><br><b>${esc([f.phone1, f.phone2].filter(Boolean).join(' / ') || 'N/A')}</b></div>
+      <div><span class="mut">Email</span><br><b>${esc(f.email || 'N/A')}</b></div>
+      <div><span class="mut">Adresse</span><br><b>${esc(f.adresse || 'N/A')}</b></div>
+      <div><span class="mut">Assigné par</span><br><b>${esc(c.assignedByName || 'N/A')}</b></div></div>`
+      : '<p class="mut"><em>Dossier non encore assigné à une société.</em></p>'}
+    <div class="sec-head sh-3" style="margin-top:14px">Incidents du client (${incs.length})</div>
+    ${incs.map(window.incidentBlockHtml).join('') || '<p class="mut">Aucun incident enregistré.</p>'}
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+      <button data-id="${esc(c.id)}" onclick="window.exportCasePdf(this.dataset.id, this)">📄 Exporter en PDF</button>
+    </div>`, true);
+};
+
+window.exportCasePdf = async function(id, btn) {
+  const c = D.cases.find(x => x.id === id);
+  if (!c) return;
+  const cl = D.clients.find(x => x.id === c.clientId);
+  const incs = cl ? cl.inc : [];
+  const L = window.CASE_LABEL[c.k];
+  if (btn) { btn.disabled = true; btn.textContent = 'Génération du PDF…'; }
+  try {
+    const b = await window.pdfBuilder('Dossier ' + c.n + ' - ' + L.title, 'Édité le ' + new Date().toLocaleDateString('fr-FR'));
+    b.h2('Dossier');
+    b.kv([['N° dossier', c.n], ['Type', L.title], ['Statut', c.s], ['Montant à l\'ouverture', window.pdfMad(c.m)],
+      ['Restant dû aujourd\'hui', window.pdfMad(incs.reduce((a, i) => a + (i.mRest || 0), 0))], ['Initié par', c.initiator],
+      ['Ouvert le', window.fmtDate(c.createdAt)]]);
+    b.space(3);
+    b.h2('Client');
+    if (cl) b.kv([['Nom / Raison sociale', cl.nom], ['Type', cl.typeEnt], ['RC / CNE', cl.rcCne], ['ICE', cl.ice || 'N/A'],
+      ['IF', cl.ifFiscal || 'N/A'], ['Téléphone', cl.phone1 || 'N/A'], ['Email', cl.email || 'N/A'], ['Adresse', cl.adresse || 'N/A']]);
+    b.space(3);
+    b.h2(L.Firm + ' assigné(e)');
+    if (c.firm) b.kv([['Nom', c.firm.name], ['Téléphone(s)', [c.firm.phone1, c.firm.phone2].filter(Boolean).join(' / ') || 'N/A'],
+      ['Email', c.firm.email || 'N/A'], ['Adresse', c.firm.adresse || 'N/A'], ['Assigné par', c.assignedByName || 'N/A']]);
+    else b.text('Dossier non encore assigné à une société.', { italic: true });
+    b.space(3);
+    b.h2('Incidents du client (' + incs.length + ')');
+    if (incs.length) {
+      b.table(['Réf', 'Type', 'Total', 'Réglé', 'Restant', 'Retard', 'Workflow'],
+        [...incs.map(i => [i.id, i.type, window.fmtNum(i.mTot), window.fmtNum(i.mPaye), window.fmtNum(i.mRest), i.retard + ' j', i.workflow]),
+         { bold: true, cells: ['TOTAL', '', window.fmtNum(incs.reduce((a, i) => a + i.mTot, 0)), window.fmtNum(incs.reduce((a, i) => a + i.mPaye, 0)),
+           window.fmtNum(incs.reduce((a, i) => a + i.mRest, 0)), '', ''] }],
+        [27, 56, 24, 24, 24, 12, 15], ['l', 'l', 'r', 'r', 'r', 'r', 'l']);
+      incs.forEach(i => {
+        b.need(26);
+        b.text(i.id + ' - ' + i.type + ' (' + i.cat + ')', { bold: true });
+        b.text('Date : ' + window.fmtDate(i.d) + ' | N° pièce : ' + i.ref + ' | Déclarant : ' + (i.declarantName || 'N/A'), { indent: 2, size: 8.5 });
+        b.text('Description : ' + (i.desc || 'Aucune description'), { indent: 2, size: 8.5 });
+        b.text('Pièces jointes : ' + (i.files.length ? i.files.map(f => f.name).join(', ') : 'Aucune'), { indent: 2, size: 8.5 });
+        b.space(2);
+      });
+    } else b.text('Aucun incident enregistré.', { italic: true });
+    b.finish('Dossier-' + window.fileSafe(c.n) + '.pdf');
+    window.log('Export PDF du dossier ' + c.n);
+  } catch (e) { window.pdfFailed(e); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '📄 Exporter en PDF'; } }
+};
+
+// ---------- billing (ADMIN: all partners, PARTNER: himself, AGENT: never) ----------
+window.B = { preview: null, overview: null, err: '', partnerId: null, statements: [], rates: null };
+window.canSeeBilling = () => !!window.currentUser && (window.isAdmin() || window.currentUser.role === 'PARTNER');
+window.monthLabel = p => { try { return new Date(String(p).slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); } catch (e) { return String(p); } };
+
+window.billingCardHtml = function() {
+  if (!window.canSeeBilling()) return '';
+  const admin = window.isAdmin();
+  let kpi = '…', sub = 'Chargement…';
+  if (B.err) { kpi = '—'; sub = esc(B.err); }
+  else if (admin && B.overview) {
+    kpi = window.mad(B.overview.reduce((a, x) => a + Number(x.payable || 0), 0));
+    sub = B.overview.length + ' partenaire(s) · relevés impayés : ' + window.mad(B.overview.reduce((a, x) => a + Number(x.unpaid_total || 0), 0));
+  } else if (!admin && B.preview) {
+    kpi = window.mad(B.preview.payable);
+    sub = 'Mois en cours : ' + window.mad(B.preview.current.total) + ' · relevés impayés : ' + window.mad(B.preview.unpaid_total);
+  }
+  return `<div class="card grad-5 clickable" role="button" tabindex="0" onclick="window.openBilling()" onkeydown="if(event.key==='Enter')window.openBilling()">
+      <div class="mut">💳 Facturation${admin ? ' · tous partenaires' : ' · à régler à LiliaTrust'}</div>
+      <div class="kpi" style="font-size:1.3rem">${esc(kpi)}</div>
+      <div class="mut" style="font-size:.78rem">${sub}</div>
+      <div class="mut" style="font-size:.72rem;margin-top:4px">Cliquez pour le détail</div></div>`;
+};
+window.renderBillingCard = function() { const e = $('bill-slot'); if (e) e.innerHTML = window.billingCardHtml(); };
+
+window.loadBilling = async function() {
+  if (!window.canSeeBilling() || !window.supabaseClient) return;
+  const c = window.supabaseClient;
+  try {
+    if (window.isAdmin()) {
+      await c.rpc('generate_monthly_statements');             // creates the statements of finished months (idempotent)
+      const r = await c.rpc('billing_overview');
+      if (r.error) throw r.error;
+      B.overview = r.data || [];
+    } else {
+      await c.rpc('ensure_my_statements');
+      const r = await c.rpc('billing_preview');
+      if (r.error) throw r.error;
+      B.preview = r.data;
+    }
+    B.err = '';
+  } catch (e) {
+    console.warn('Billing unavailable:', e);
+    B.err = 'Facturation indisponible : exécutez la dernière version du script SQL.';
+  }
+  window.renderBillingCard();
+};
+
+window.billingLines = d => {
+  const r = d.rates || {};
+  const s = d.subscription, ch = d.cheque, ky = d.kyc, aj = d.addon_jur, ar = d.addon_rec;
+  const partial = s.days < s.days_in_month;
+  return [
+    { label: 'Abonnement mensuel', detail: window.fmtAmt(s.fee) + ' MAD / mois' + (partial ? ' · ' + s.days + ' jour(s) sur ' + s.days_in_month + ' (prorata)' : ''), amount: s.amount },
+    { label: 'Vérifications chèque', detail: ch.count + ' × ' + window.fmtAmt(ch.unit) + ' MAD', amount: ch.amount },
+    { label: 'Vérifications KYC', detail: ky.count + ' × ' + window.fmtAmt(ky.unit) + ' MAD', amount: ky.amount },
+    { label: 'Add-on Assistance juridique', detail: window.fmtPct(aj.rate) + ' de ' + window.fmtAmt(aj.base) + ' MAD (' + aj.count + ' incident(s) liés à un dossier juridique ouvert)', amount: aj.amount, items: aj.items },
+    { label: 'Add-on Recouvrement', detail: window.fmtPct(ar.rate) + ' de ' + window.fmtAmt(ar.base) + ' MAD (' + ar.count + ' incident(s) liés à un dossier de recouvrement ouvert)', amount: ar.amount, items: ar.items }
+  ];
+};
+
+window.billingTableHtml = (d, totalLabel) => {
+  const lines = window.billingLines(d);
+  return `<div class="tw"><table>
+    <tr><th>Désignation</th><th>Détail</th><th style="text-align:right">Montant</th></tr>
+    ${lines.map(l => `<tr><td><b>${esc(l.label)}</b></td><td class="wrap">${esc(l.detail)}</td><td style="text-align:right"><b>${window.mad(l.amount)}</b></td></tr>
+      ${(l.items && l.items.length) ? `<tr><td colspan="3" class="wrap"><details><summary class="mut">Voir les ${l.items.length} incident(s) concerné(s)</summary>
+        <table>${l.items.map(i => `<tr><td>${esc(i.ref)}</td><td>${esc(i.client)}</td><td>${esc(i.ticket)}</td><td style="text-align:right">${window.mad(i.base)}</td><td style="text-align:right">${window.mad(i.amount)}</td></tr>`).join('')}</table></details></td></tr>` : ''}`).join('')}
+    <tr><td colspan="2"><b>${esc(totalLabel)}</b></td><td style="text-align:right"><b style="font-size:1.1rem">${window.mad(d.total)}</b></td></tr>
+  </table></div>`;
+};
+
+window.openBilling = async function(partnerId) {
+  if (!window.canSeeBilling()) { window.toast('Section non disponible pour votre profil.'); return; }
+  const c = window.supabaseClient, admin = window.isAdmin();
+  window.openModal('💳 Facturation', '<p class="mut">Chargement…</p>', true);
+  try {
+    let target = window.currentUser.id;
+    if (admin) {
+      if (!B.overview) { const o = await c.rpc('billing_overview'); if (o.error) throw o.error; B.overview = o.data || []; }
+      target = partnerId || B.partnerId || (B.overview[0] && B.overview[0].partner_id) || null;
+      B.partnerId = target;
+    }
+    const rt = admin ? await c.from('billing_rates').select('*').order('effective_from', { ascending: false }).order('id', { ascending: false }).limit(1) : { data: [] };
+    B.rates = (rt.data && rt.data[0]) || null;
+    if (!target) {
+      B.statements = []; B.preview = null;
+      $('modal-body').innerHTML = window.billingBodyHtml(null);
+      return;
+    }
+    const [pv, st] = await Promise.all([
+      c.rpc('billing_preview', admin ? { p_partner: target } : {}),
+      c.from('billing_statements').select('*').eq('partner_id', target).order('period', { ascending: false }).limit(36)
+    ]);
+    if (pv.error) throw pv.error;
+    if (st.error) throw st.error;
+    B.statementsFor = target;
+    B.statements = st.data || [];
+    if (!admin) B.preview = pv.data;
+    B.shown = pv.data;
+    $('modal-body').innerHTML = window.billingBodyHtml(pv.data);
+  } catch (e) {
+    console.warn('Billing popup failed:', e);
+    $('modal-body').innerHTML = `<p class="mut">Facturation indisponible : ${esc(e.message || e)}</p>`;
+  }
+};
+
+window.billingBodyHtml = function(pv) {
+  const admin = window.isAdmin();
+  const picker = admin ? `<div class="f" style="margin-bottom:12px;align-items:end">
+      <div><label>Partenaire</label><select id="bill-partner" onchange="window.openBilling(this.value)">
+        ${(B.overview || []).map(o => `<option value="${esc(o.partner_id)}"${o.partner_id === B.partnerId ? ' selected' : ''}>${esc(o.name)} — à régler : ${esc(window.mad(o.payable))}</option>`).join('') || '<option value="">Aucun partenaire actif</option>'}
+      </select></div></div>` : '';
+  let main = '';
+  if (pv) {
+    const cur = pv.current;
+    main = `
+      <div class="f">
+        <div><span class="mut">Partenaire</span><br><b>${esc(pv.partner_name)}</b></div>
+        <div><span class="mut">Abonné depuis le</span><br><b>${esc(window.fmtDate(cur.subscription.start_date))}</b></div>
+        <div><span class="mut">Total à régler</span><br><b style="font-size:1.25rem">${window.mad(pv.payable)}</b>
+          <div class="mut" style="font-size:.78rem">relevés impayés ${window.mad(pv.unpaid_total)} + mois en cours ${window.mad(cur.total)}</div></div>
+      </div>
+      <div class="sec-head sh-1" style="margin-top:14px">Mois en cours (estimation) · ${esc(window.monthLabel(cur.period))}</div>
+      ${window.billingTableHtml(cur, 'Total estimé du mois')}
+      <div style="margin:8px 0"><button class="sec sm" onclick="window.exportBillingPdf('current', this)">📄 Exporter l’estimation en PDF</button></div>
+      <div class="sec-head sh-2" style="margin-top:14px">Relevés mensuels</div>
+      <p class="note">Un relevé est généré automatiquement à la fin de chaque mois et n’est plus modifié ensuite, même si les tarifs changent.</p>
+      <div class="tw"><table>
+        <tr><th>N°</th><th>Mois</th><th style="text-align:right">Total</th><th>Statut</th><th>Actions</th></tr>
+        ${B.statements.map(s => `<tr>
+          <td><b>${esc(s.number)}</b></td><td>${esc(window.monthLabel(s.period))}</td>
+          <td style="text-align:right"><b>${window.mad(s.total)}</b></td>
+          <td><span class="badge ${s.status === 'Payé' ? 'g' : 'o'}">${esc(s.status)}</span></td>
+          <td><button class="sec sm" data-id="${esc(s.id)}" onclick="window.exportBillingPdf(this.dataset.id, this)">📄 PDF</button>
+            ${admin ? `<button class="sec sm" data-id="${esc(s.id)}" data-paid="${s.status === 'Payé' ? '0' : '1'}" onclick="window.markPaid(this.dataset.id, this.dataset.paid === '1')">${s.status === 'Payé' ? 'Marquer non payé' : 'Marquer payé'}</button>` : ''}</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="mut">Aucun relevé : le premier sera généré à la fin du mois en cours.</td></tr>'}
+      </table></div>`;
+  } else main = '<p class="mut">Aucun partenaire actif.</p>';
+
+  const r = B.rates;
+  const adminBox = admin ? `
+    <details class="card" style="margin-top:14px">
+      <summary>⚙️ Tarifs et abonnement (administrateur)</summary>
+      <p class="note">Les nouveaux tarifs s’appliquent au mois en cours et aux suivants. Les relevés déjà générés ne sont pas modifiés ; les partenaires sont notifiés.</p>
+      <div class="f">
+        <div><label>Abonnement mensuel (MAD)</label><input id="br-sub" type="number" min="0" step="0.01" value="${esc(r ? r.subscription_fee : 800)}"></div>
+        <div><label>Vérification chèque (MAD)</label><input id="br-chq" type="number" min="0" step="0.01" value="${esc(r ? r.cheque_fee : 20)}"></div>
+        <div><label>Vérification KYC (MAD)</label><input id="br-kyc" type="number" min="0" step="0.01" value="${esc(r ? r.kyc_fee : 15)}"></div>
+        <div><label>Add-on juridique (% du montant déclaré)</label><input id="br-jur" type="number" min="0" max="100" step="0.001" value="${esc(r ? r.juridique_rate : 1.2)}"></div>
+        <div><label>Add-on recouvrement (% du montant déclaré)</label><input id="br-rec" type="number" min="0" max="100" step="0.001" value="${esc(r ? r.recouvrement_rate : 1.8)}"></div>
+      </div><br>
+      <button onclick="window.saveRates(this)">Enregistrer les tarifs</button>
+      ${pv ? `<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+        <div class="f" style="align-items:end">
+          <div><label>Début d’abonnement de ${esc(pv.partner_name)}</label><input id="bs-start" type="date" value="${esc(pv.current.subscription.start_date || '')}"></div>
+          <div><button class="sec" onclick="window.saveSubStart(this)">Modifier la date</button></div>
+        </div>` : ''}
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <button class="sec" onclick="window.genStatements(this)">Générer les relevés manquants</button>
+    </details>` : '';
+  return picker + main + adminBox;
+};
+
+window.rpcCall = async function(btn, name, args, okMsg, after) {
+  if (btn) btn.disabled = true;
+  try {
+    const { data, error } = await window.supabaseClient.rpc(name, args || {});
+    if (error) { window.toast('Action refusée : ' + error.message, 7000); return false; }
+    if (okMsg) window.toast(typeof okMsg === 'function' ? okMsg(data) : okMsg);
+    await window.loadBilling();
+    if (after !== false) await window.openBilling(B.partnerId || undefined);
+    return true;
+  } finally { if (btn) btn.disabled = false; }
+};
+window.saveRates = function(btn) {
+  const n = id => parseFloat(String($(id).value).replace(',', '.'));
+  const v = { p_subscription: n('br-sub'), p_cheque: n('br-chq'), p_kyc: n('br-kyc'), p_jur_rate: n('br-jur'), p_rec_rate: n('br-rec') };
+  if (Object.values(v).some(x => !isFinite(x) || x < 0)) { window.toast('Valeurs invalides.'); return; }
+  if (v.p_jur_rate > 100 || v.p_rec_rate > 100) { window.toast('Un taux ne peut pas dépasser 100 %.'); return; }
+  window.rpcCall(btn, 'set_billing_rates', v, 'Tarifs enregistrés.');
+};
+window.saveSubStart = function(btn) {
+  const d = val('bs-start');
+  if (!d || !B.partnerId) { window.toast('Choisissez une date.'); return; }
+  window.rpcCall(btn, 'set_subscription_start', { p_partner: B.partnerId, p_date: d }, 'Date d’abonnement mise à jour.');
+};
+window.markPaid = function(id, paid) { window.rpcCall(null, 'mark_statement_paid', { p_id: id, p_paid: paid }, paid ? 'Relevé marqué payé.' : 'Relevé marqué non payé.'); };
+window.genStatements = function(btn) { window.rpcCall(btn, 'generate_monthly_statements', {}, n => n + ' relevé(s) généré(s).'); };
+
+// which = 'current' (estimate) or a statement id
+window.exportBillingPdf = async function(which, btn) {
+  const pv = B.shown;
+  if (!pv) return;
+  const st = which === 'current' ? null : B.statements.find(s => s.id === which);
+  if (which !== 'current' && !st) return;
+  const d = st ? st.detail : pv.current;
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'PDF…'; }
+  try {
+    const month = window.monthLabel(d.period);
+    const b = await window.pdfBuilder(st ? 'Relevé de facturation ' + st.number : 'Estimation de facturation', month.charAt(0).toUpperCase() + month.slice(1));
+    b.h2(st ? 'Relevé mensuel' : 'Estimation du mois en cours (non définitive)');
+    b.kv([['Partenaire', pv.partner_name], ['Période', month],
+      ['N° de relevé', st ? st.number : 'Estimation'], ['Statut', st ? (st.status === 'Payé' ? 'Payé' + (st.paid_at ? ' le ' + window.fmtDate(st.paid_at) : '') : 'À régler') : 'En cours'],
+      ['Abonné depuis le', window.fmtDate(d.subscription.start_date)], ['Généré le', st ? window.fmtDate(st.generated_at) : window.fmtDate(new Date())]]);
+    b.space(3);
+    b.h2('Détail');
+    const lines = window.billingLines(d);
+    b.table(['Désignation', 'Détail', 'Montant (MAD)'],
+      [...lines.map(l => [l.label, l.detail, window.fmtNum(l.amount)]), { bold: true, cells: ['TOTAL', '', window.fmtNum(d.total)] }],
+      [48, 100, 34], ['l', 'l', 'r']);
+    [[lines[3], 'Add-on juridique'], [lines[4], 'Add-on recouvrement']].forEach(([l, t]) => {
+      if (l.items && l.items.length) {
+        b.h2(t + ' - incidents concernés');
+        b.table(['Incident', 'Client', 'Dossier', 'Base (MAD)', 'Frais (MAD)'],
+          l.items.map(i => [i.ref, i.client, i.ticket, window.fmtNum(i.base), window.fmtNum(i.amount)]),
+          [30, 62, 30, 30, 30], ['l', 'l', 'l', 'r', 'r']);
+      }
+    });
+    b.text('Tarifs appliqués : abonnement ' + window.fmtNum(d.rates.subscription_fee) + ' MAD/mois, chèque ' + window.fmtNum(d.rates.cheque_fee) + ' MAD, KYC '
+      + window.fmtNum(d.rates.kyc_fee) + ' MAD, add-on juridique ' + window.fmtPct(d.rates.juridique_rate) + ', add-on recouvrement '
+      + window.fmtPct(d.rates.recouvrement_rate) + '.', { size: 8, color: [93, 107, 120] });
+    b.finish((st ? st.number : 'Estimation-' + String(d.period).slice(0, 7)) + '-' + window.fileSafe(pv.partner_name) + '.pdf');
+  } catch (e) { window.pdfFailed(e); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = old; } }
+};
+
+// A verification run by a PARTNER is billed to him (one row per run)
+window.recordUsage = async function(kind, reference) {
+  if (!window.currentUser || window.currentUser.role !== 'PARTNER' || !window.supabaseClient) return;
+  const { error } = await window.supabaseClient.from('verification_usage').insert({ kind, reference: reference || null });
+  if (error) console.warn('Verification usage not recorded:', error.message);
+  else window.loadBilling();
 };
 
 // ---------- user administration (Edge Functions, ADMIN only) ----------
@@ -1413,6 +1930,7 @@ window.chk = async function(){
   if (rs) rs.innerHTML = '<p>Vérification…</p>';
   const r = await window.api.infocheck({ numero: val('cn'), rib: (val('cr') || '').replace(/\s/g, '') });
   stats.cheq++;
+  window.recordUsage('CHEQUE', val('cn') || entity);
 
   const client = await window.ensureClient({ nom: entity, typeEnt: $('chk-type').value, rcCne, ice: val('chk-ice'), phone1, adresse });
   if (client && (r.s === 'r' || r.s === 'o')) {
@@ -1434,6 +1952,7 @@ window.kyc = async function(){
   if (rs) rs.innerHTML = '<p>Interrogation OMPIC…</p>';
   const r = await window.api.ompic({ ice, rc: rcCne });
   stats.kyc++;
+  window.recordUsage('KYC', ice);
 
   const client = await window.ensureClient({ nom: name, typeEnt: 'entreprise', rcCne, ice, phone1, adresse });
   if (!r) {
@@ -1456,40 +1975,54 @@ window.fiche = function(id){
   const recCase = D.cases.find(x => x.k === 'Recouvrement' && x.clientId === c.id);
   const caseBlock = (label, cs) => `<div>
       <span class="mut">${label} :</span><br>
-      <b>${cs ? esc(cs.n) : 'Aucun'}</b><br>
+      ${cs ? `<a href="javascript:void(0)" class="lnk" data-id="${esc(cs.id)}" onclick="window.viewCase(this.dataset.id)"><b>${esc(cs.n)}</b></a>` : '<b>Aucun</b>'}<br>
       ${cs ? `<span class="badge o">Statut : ${esc(cs.s)}</span><br><small class="mut">Initié par : ${esc(cs.initiator)}</small>
         <br><small class="mut">${cs.firm ? esc(window.CASE_LABEL[cs.k].Firm) + ' : <b>' + esc(cs.firm.name) + '</b>' : '<em>Non assigné(e) à une société</em>'}</small>` : ''}
     </div>`;
 
-  fi.innerHTML = `<div class="card" style="border-top:4px solid var(--ac)">
-      <h3>Fiche Holistique Réseau : ${esc(c.nom)}</h3>
-      <div class="f" style="margin-top:10px;">
-        <div><span class="mut">Type :</span><br><b>${esc(c.typeEnt)}</b></div>
-        <div><span class="mut">RC/CNE :</span><br><b>${esc(c.rcCne)}</b></div>
-        <div><span class="mut">ICE :</span><br><b>${esc(c.ice || 'N/A')}</b></div>
-        <div><span class="mut">Téléphone :</span><br><b>${esc(c.phone1 || 'N/A')}</b></div>
-        <div style="grid-column: 1 / -1;"><span class="mut">Adresse :</span><br><b>${esc(c.adresse || 'N/A')}</b></div>
+  fi.innerHTML = `
+    <div class="sec">
+      <div class="sec-head sh-1">Fiche Holistique Réseau : ${esc(c.nom)}</div>
+      <div class="sec-body tint-1">
+        <div class="f">
+          <div><span class="mut">Type :</span><br><b>${esc(c.typeEnt)}</b></div>
+          <div><span class="mut">RC/CNE :</span><br><b>${esc(c.rcCne)}</b></div>
+          <div><span class="mut">ICE :</span><br><b>${esc(c.ice || 'N/A')}</b></div>
+          <div><span class="mut">Téléphone :</span><br><b>${esc(c.phone1 || 'N/A')}</b></div>
+          <div style="grid-column: 1 / -1;"><span class="mut">Adresse :</span><br><b>${esc(c.adresse || 'N/A')}</b></div>
+        </div>
       </div>
-      <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
-      <h4>Workflows Actifs & Suivi des Tickets</h4>
-      <div class="f">${caseBlock('Ticket Juridique', jurCase)}${caseBlock('Ticket Recouvrement', recCase)}</div>
-      <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
-      <h4>Incidents Déclarés par le Réseau (${c.inc.length})</h4>
-      ${c.inc.length > 0 ? `
-        <div class="tw"><table>
-          <tr><th>Type</th><th>Montant Restant</th><th>Date</th><th>Déclarant (Partenaire)</th><th>Workflow</th></tr>
-          ${c.inc.map(inc => `
-            <tr>
-              <td><b>${esc(inc.type)}</b></td>
-              <td>${window.mad(inc.mRest)}</td>
-              <td>${esc(inc.d)}</td>
-              <td>${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
-              <td>${window.wfBadge(inc.workflow)}</td>
-            </tr>
-          `).join('')}
-        </table></div>
-      ` : '<p class="mut">Aucun incident enregistré sur cette entité.</p>'}
-      <br>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head sh-2">Workflows Actifs & Suivi des Tickets</div>
+      <div class="sec-body tint-2">
+        <div class="f">${caseBlock('Ticket Juridique', jurCase)}${caseBlock('Ticket Recouvrement', recCase)}</div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-head sh-3">Incidents Déclarés par le Réseau (${c.inc.length})</div>
+      <div class="sec-body tint-3">
+        ${c.inc.length > 0 ? `
+          <div class="tw"><table>
+            <tr><th>N° Incident</th><th>Type</th><th>Montant Restant</th><th>Date</th><th>Déclarant (Partenaire)</th><th>Workflow</th></tr>
+            ${c.inc.map(inc => `
+              <tr>
+                <td><a href="javascript:void(0)" class="inc-ref" style="text-decoration:none" data-id="${esc(inc.uid)}" title="Ouvrir l’incident" onclick="window.openIncident(this.dataset.id)">${esc(inc.id)}</a></td>
+                <td><b>${esc(inc.type)}</b></td>
+                <td>${window.mad(inc.mRest)}</td>
+                <td>${esc(inc.d)}</td>
+                <td>${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
+                <td>${window.wfBadge(inc.workflow)}</td>
+              </tr>
+            `).join('')}
+          </table></div>
+        ` : '<p class="mut">Aucun incident enregistré sur cette entité.</p>'}
+      </div>
+    </div>
+
+    <div class="card">
       <button onclick="window.mk('Juridique','${esc(c.id)}')">Ouvrir / Gérer Juridique</button>
       <button onclick="window.mk('Recouvrement','${esc(c.id)}')">Ouvrir / Gérer Recouvrement</button>
     </div>`;
