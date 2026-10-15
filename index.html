@@ -425,8 +425,10 @@ window.mapClientRow = function(c) {
         .map(h => ({ h: window.fmtDt(h.changed_at), u: h.user_name || 'Système', from: h.from_wf || undefined, to: h.to_wf })),
       payments: (i.incident_payments || []).slice().sort((a, b) => byDate(a.created_at, b.created_at))
         .map(p => ({ amount: Number(p.amount) || 0, note: p.note || '', u: p.user_name || 'Système', h: window.fmtDt(p.created_at) })),
+      decls: (i.payment_declarations || []).slice().sort((a, b) => byDate(a.created_at, b.created_at))
+        .map(d => ({ id: d.id, amount: Number(d.amount) || 0, paidOn: d.paid_on || '', note: d.note || '', status: d.status, by: d.declared_by || null, byName: d.declared_by_name || '', h: window.fmtDt(d.created_at), reviewer: d.reviewed_by_name || '' })),
       files: (i.incident_files || []).slice().sort((a, b) => byDate(a.created_at, b.created_at))
-        .map(f => ({ id: f.id, path: f.path, name: f.name, size: Number(f.size) || 0, u: f.uploaded_by_name || '', h: window.fmtDt(f.created_at) })),
+        .map(f => ({ id: f.id, path: f.path, name: f.name, by: f.uploaded_by || null, size: Number(f.size) || 0, u: f.uploaded_by_name || '', h: window.fmtDt(f.created_at) })),
       origin: i.origin || 'declaration', declarantId: i.declarant_id || null, declarantName: i.declarant_name || '', declarantEmail: i.declarant_email || ''
     }))
   };
@@ -447,7 +449,7 @@ window.loadData = async function() {
   try {
     const c = window.supabaseClient;
     const [cl, cs, fr] = await Promise.all([
-      c.from('clients').select('*, incidents(*, incident_history(*), incident_payments(*), incident_files(*))').order('created_at', { ascending: true }),
+      c.from('clients').select('*, incidents(*, incident_history(*), incident_payments(*), payment_declarations(*), incident_files(*))').order('created_at', { ascending: true }),
       c.from('cases').select('*, clients(nom), firms(id,name,phone1,phone2,email,adresse)').order('created_at', { ascending: true }),
       c.from('firms').select('*').order('name', { ascending: true })
     ]);
@@ -601,7 +603,7 @@ window.addFilesToIncident = async function(incUid, btn) {
 
 // ---------- notifications ----------
 window.N = { list: [], unread: 0, known: null };
-window.NOTIF_ICON = { incident_new: '🆕', workflow: '🔄', payment: '💰', file: '📎', ticket_new: '📂', ticket_status: '📌', ticket_firm: '🏢', statement: '🧾', rates: '💳' };
+window.NOTIF_ICON = { incident_new: '🆕', workflow: '🔄', payment: '💰', file: '📎', payment_declared: '💬', ticket_new: '📂', ticket_status: '📌', ticket_firm: '🏢', statement: '🧾', rates: '💳' };
 window.renderBell = function() {
   const b = $('bell-count');
   if (b) { b.style.display = N.unread ? 'block' : 'none'; b.textContent = ''; b.title = N.unread + ' notification(s) non lue(s)'; }
@@ -1178,6 +1180,88 @@ window.recordPayment = async function(id, btn) {
   } finally { if (btn) { btn.disabled = false; btn.textContent = 'Enregistrer le paiement'; } }
 };
 
+const isDeclarantPartner = inc => !!window.currentUser && window.currentUser.role === 'PARTNER' && inc.declarantId === window.currentUser.id;
+// Payments the PARTNER says he made: the team is notified and an ADMIN turns them into recorded payments
+window.declsHtml = function(inc) {
+  const mine = isDeclarantPartner(inc), admin = window.isAdmin();
+  const badge = s => `<span class="badge ${s === 'Confirmé' ? 'g' : s === 'Refusé' ? 'n' : 'o'}">${esc(s)}</span>`;
+  const rows = inc.decls.map(d => {
+    let act = '';
+    if (d.status === 'En attente' && mine && d.by === currentUser.id)
+      act = `<button class="sec sm" data-id="${esc(d.id)}" onclick="window.editDecl(this.dataset.id)">Modifier</button> <button class="ko sm" data-id="${esc(d.id)}" data-inc="${esc(inc.uid)}" onclick="window.deleteDecl(this)">Retirer</button>`;
+    else if (d.status === 'En attente' && admin)
+      act = `<button class="sm" data-id="${esc(d.id)}" data-inc="${esc(inc.uid)}" onclick="window.reviewDecl(this, true)">Confirmer</button> <button class="ko sm" data-id="${esc(d.id)}" data-inc="${esc(inc.uid)}" onclick="window.reviewDecl(this, false)">Refuser</button>`;
+    return `<tr><td>${esc(d.h)}</td><td>${esc(d.paidOn || '—')}</td><td><b>${window.mad(d.amount)}</b></td><td>${esc(d.byName)}</td><td class="wrap">${esc(d.note)}</td><td>${badge(d.status)}${d.reviewer ? `<br><small class="mut">${esc(d.reviewer)}</small>` : ''}</td><td>${act}</td></tr>`;
+  }).join('');
+  return `<h4 style="margin:16px 0 6px">Paiements déclarés par le partenaire</h4>
+    ${rows ? `<div class="tw"><table><tr><th>Déclaré le</th><th>Date du paiement</th><th>Montant</th><th>Par</th><th>Note</th><th>Statut</th><th></th></tr>${rows}</table></div>`
+           : '<p class="mut">Aucune déclaration de paiement.</p>'}
+    ${mine ? `<div class="f" style="margin-top:10px;align-items:end" id="decl-form">
+        <div><label>Montant payé (MAD)</label><input id="pd-amt" type="number" min="0" step="0.01"></div>
+        <div><label>Date du paiement</label><input id="pd-date" type="date"></div>
+        <div><label>Note (facultatif)</label><input id="pd-note" placeholder="Virement du 12/10, chèque n° …"></div>
+        <div><button onclick="window.saveDecl('${esc(inc.uid)}', this)" id="pd-btn">Déclarer le paiement</button></div>
+      </div>
+      <p class="note">Cette déclaration prévient l’équipe LiliaTrust, qui vérifie le paiement puis met à jour le statut. Ajoutez vos justificatifs ci-dessous.</p>`
+      : (admin && inc.decls.some(d => d.status === 'En attente') ? '<p class="note">« Confirmer » enregistre le paiement déclaré (le workflow passe à « Régularisé » si l’incident est soldé).</p>' : '')}`;
+};
+window._declEdit = null;
+window.editDecl = function(did) {
+  const d = D.clients.flatMap(c => c.inc).flatMap(i => i.decls).find(x => x.id === did);
+  if (!d) return;
+  window._declEdit = did;
+  $('pd-amt').value = d.amount; $('pd-date').value = d.paidOn; $('pd-note').value = d.note;
+  $('pd-btn').textContent = 'Enregistrer la modification';
+  $('decl-form').scrollIntoView({ block: 'center' });
+};
+window.saveDecl = async function(incUid, btn) {
+  const inc = window.findInc(incUid);
+  if (!inc || !isDeclarantPartner(inc)) return;
+  const amount = Math.round(parseFloat(String($('pd-amt').value).replace(',', '.')) * 100) / 100;
+  if (!(amount > 0)) { window.toast('Saisissez un montant supérieur à zéro.'); return; }
+  if (amount > inc.mTot) { window.toast('Le montant dépasse le montant total de l’incident (' + window.mad(inc.mTot) + ').', 5000); return; }
+  const payload = { amount, paid_on: $('pd-date').value || null, note: val('pd-note') || null };
+  btn.disabled = true;
+  try {
+    const q = window._declEdit
+      ? window.supabaseClient.from('payment_declarations').update(payload).eq('id', window._declEdit).select('id')
+      : window.supabaseClient.from('payment_declarations').insert({ ...payload, incident_id: incUid }).select('id');
+    const { data, error } = await q;
+    if (error || !data || !data.length) { window.toast('Déclaration refusée' + (error ? ' : ' + error.message : ' (déjà traitée ?).'), 7000); return; }
+    const edited = !!window._declEdit; window._declEdit = null;
+    await window.loadData();
+    window.toast(edited ? 'Déclaration modifiée, l’équipe est prévenue.' : 'Paiement déclaré : l’équipe LiliaTrust est prévenue.', 4000);
+    window.viewIncidentDetail(incUid);
+  } finally { btn.disabled = false; }
+};
+window.deleteDecl = async function(btn) {
+  const { data, error } = await window.supabaseClient.from('payment_declarations').delete().eq('id', btn.dataset.id).select('id');
+  if (error || !data || !data.length) { window.toast('Retrait refusé' + (error ? ' : ' + error.message : ' (déjà traitée ?).'), 6000); return; }
+  window._declEdit = null;
+  await window.loadData();
+  window.toast('Déclaration retirée.');
+  window.viewIncidentDetail(btn.dataset.inc);
+};
+window.reviewDecl = async function(btn, approve) {
+  if (!window.isAdmin()) return;
+  btn.disabled = true;
+  const { error } = await window.supabaseClient.rpc('review_payment_declaration', { p_id: btn.dataset.id, p_approve: approve, p_mark_regularise: true });
+  btn.disabled = false;
+  if (error) { window.toast('Traitement refusé : ' + error.message, 7000); return; }
+  await window.loadData();
+  window.toast(approve ? 'Paiement confirmé et enregistré.' : 'Déclaration refusée.');
+  window.viewIncidentDetail(btn.dataset.inc);
+};
+window.removeFile = async function(btn) {
+  const c = window.supabaseClient;
+  const { data, error } = await c.from('incident_files').delete().eq('id', btn.dataset.id).select('id');
+  if (error || !data || !data.length) { window.toast('Retrait refusé' + (error ? ' : ' + error.message : '.'), 6000); return; }
+  try { await c.storage.from('incident-files').remove([btn.dataset.path]); } catch (e) {}
+  await window.loadData();
+  window.toast('Pièce retirée.');
+  window.viewIncidentDetail(btn.dataset.inc);
+};
+
 window.viewIncidentDetail = function(id) {
   const inc = window.findInc(id);
   const container = $('inc-container');
@@ -1221,15 +1305,19 @@ window.viewIncidentDetail = function(id) {
             <button onclick="window.recordPayment('${esc(inc.uid)}', this)">Enregistrer le paiement</button></div>
         </div>` : ''}
 
+      ${window.declsHtml(inc)}
+
       <h4 style="margin:16px 0 6px">Pièces justificatives</h4>
       ${inc.files.length ? `<ul class="files">${inc.files.map(f => `<li>📎 <b>${esc(f.name)}</b>
         <span class="mut">${esc(window.fmtSize(f.size))} · ${esc(f.u)} · ${esc(f.h)}</span>
-        <button class="sec sm" data-path="${esc(f.path)}" onclick="window.openFile(this.dataset.path)">Ouvrir</button></li>`).join('')}</ul>`
+        <button class="sec sm" data-path="${esc(f.path)}" onclick="window.openFile(this.dataset.path)">Ouvrir</button>
+        ${f.id && f.by && f.by === currentUser.id ? `<button class="ko sm" data-id="${esc(f.id)}" data-path="${esc(f.path)}" data-inc="${esc(inc.uid)}" onclick="window.removeFile(this)">Retirer</button>` : ''}</li>`).join('')}</ul>`
         : '<p class="mut">Aucune pièce jointe.</p>'}
       ${canFiles ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <input id="det-file" type="file" multiple accept="${window.FILE_ACCEPT}" style="max-width:360px">
           <button class="sec sm" onclick="window.addFilesToIncident('${esc(inc.uid)}', this)">Ajouter</button></div>`
         : '<p class="note">Seuls le déclarant et un administrateur peuvent ajouter des pièces.</p>'}
+      ${isDeclarantPartner(inc) ? '<p class="note">Vous pouvez à tout moment ajouter des justificatifs de paiement (virement, chèque, reçu…) : l’équipe LiliaTrust est prévenue.</p>' : ''}
 
       <h4 style="margin:16px 0 6px">Historique du workflow</h4>
       <div class="tw"><table>
