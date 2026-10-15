@@ -584,7 +584,7 @@ window.handleLogin = async function(e) {
 window.getNavItems = function() {
   const items = [['dash','◈ Dashboard'],['verif','✓ Vérification'],['inc','⚑ Incidents'],['clients','☰ Clients']];
   if (window.isStaff()) items.push(['Juridique','⚖ Juridique'],['Recouvrement','↺ Recouvrement']);
-  items.push(['rapports','📊 Rapports']);
+  items.push(['rapports','▤ Rapports']);
   if (window.isAdmin()) items.push(['admin','⚙ Administration']);
   return items;
 };
@@ -3454,9 +3454,9 @@ window.setLang = function(l, silent) {
 };
 window.langSwitchHtml = () => `<div class="lang-switch" role="group" aria-label="Langue" data-notr>
   <span aria-hidden="true">🌐</span>
-  <button type="button" class="sec sm" data-lang="fr" onclick="window.setLang('fr')">Français</button>
-  <button type="button" class="sec sm" data-lang="en" onclick="window.setLang('en')">English</button>
-  <button type="button" class="sec sm" data-lang="ar" onclick="window.setLang('ar')">العربية</button></div>`;
+  <button type="button" class="sec sm" data-lang="fr" onclick="window.setLang('fr')">FR</button>
+  <button type="button" class="sec sm" data-lang="en" onclick="window.setLang('en')">EN</button>
+  <button type="button" class="sec sm" data-lang="ar" onclick="window.setLang('ar')">AR</button></div>`;
 
 // ---------- legal notice in the three languages ----------
 window.legalHtml = function() {
