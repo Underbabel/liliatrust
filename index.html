@@ -286,6 +286,15 @@ nav a .ni{font-style:normal;display:inline-block;width:1.4em;text-align:center;m
   .g-chip{white-space:nowrap;flex:0 0 auto}
   .top-actions{flex-wrap:wrap}
 }
+
+/* v13: header band blends into the page; only the search bar is a raised white field */
+.top{background:transparent;border:0;box-shadow:none;padding:0;margin-bottom:24px;gap:14px;position:static}
+.top-actions{padding:0}
+.top input#gs{background:var(--card);border:1px solid rgba(16,36,58,.1);box-shadow:var(--sh2);border-radius:14px;padding:14px 18px;font-size:1rem}
+.top input#gs:focus{border-color:var(--ac);box-shadow:0 0 0 4px rgba(14,110,117,.16),var(--sh2)}
+.top>button{border-radius:14px;padding:14px 24px}
+.g-chip{background:rgba(14,110,117,.12)}
+@media(max-width:760px){.top{position:static;padding:0;margin-bottom:16px}.top input#gs{padding:12px 14px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
