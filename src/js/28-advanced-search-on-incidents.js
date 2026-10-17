@@ -59,19 +59,18 @@ window.renderIncTable = function() {
     <summary><h3>Déclarations Réseau Globales (${shown.length}${shown.length !== all.length ? ' / ' + all.length : ''})</h3></summary>
     <p class="note" style="margin:0 0 8px">Montant restant cumulé : <b>${window.mad(tot)}</b></p>
     <div class="tw"><table>
-      <tr><th>Réf Incident</th><th>Client</th><th>Catégorie / Type</th><th>Date</th><th>Montant Restant</th><th>Déclarant (Partenaire)</th><th>Workflow</th><th>Actions</th></tr>
+      <tr><th>Réf Incident</th><th>Client</th><th>Catégorie / Type</th><th>Date</th><th>Montant Restant</th><th>Déclarant (Partenaire)</th><th>Workflow</th></tr>
       ${shown.map(inc => `
         <tr>
-          <td><b>${esc(inc.id)}</b></td>
+          <td><a href="javascript:void(0)" class="lnk" data-id="${esc(inc.uid)}" title="Ouvrir l’incident" onclick="window.viewIncidentDetail(this.dataset.id)"><b>${esc(inc.id)}</b></a></td>
           <td>${esc(inc.clientNom || 'Client')}</td>
           <td><small>${esc(inc.cat)}</small><br><b>${esc(inc.type)}</b></td>
           <td>${esc(window.incDate(inc))}</td>
           <td>${window.mad(inc.mRest)}</td>
           <td>${window.partnerLink(inc.declarantName, inc.declarantEmail)}</td>
           <td>${window.wfBadge(inc.workflow)}</td>
-          <td><button class="sec" onclick="window.viewIncidentDetail('${esc(inc.uid)}')">Consulter</button></td>
         </tr>
-      `).join('') || `<tr><td colspan="8">${all.length ? 'Aucun incident ne correspond aux filtres.' : 'Aucun incident déclaré.'}</td></tr>`}
+      `).join('') || `<tr><td colspan="7">${all.length ? 'Aucun incident ne correspond aux filtres.' : 'Aucun incident déclaré.'}</td></tr>`}
     </table></div>
     </details>`;
 };
