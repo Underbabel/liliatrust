@@ -1,0 +1,73 @@
+<body>
+
+<div id="auth-screen">
+  <div class="box">
+    <h2>Connexion LiliaTrust Pro</h2>
+    <p class="mut">Accès sécurisé plateforme</p><br>
+    <form id="login-form" style="display:grid;gap:10px;">
+      <label>Email professionnel</label>
+      <input id="login-email" type="email" autocomplete="username" placeholder="nom@liliatrust.com" required>
+      <label>Mot de passe</label>
+      <input id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••" required>
+      <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+        <input type="checkbox" id="remember-me">
+        <label for="remember-me" style="font-size:0.85rem; cursor:pointer;">Rester connecté sur cet appareil</label>
+      </div>
+      <br>
+      <button type="submit" id="login-btn">Se connecter</button>
+      <p class="note" style="text-align:center;margin-top:4px;"><b>B2B Trust As A Service Platform</b></p>
+      <p class="note" style="text-align:center;margin:0"><a href="javascript:void(0)" onclick="window.openLegal()">Mentions légales et confidentialité</a></p>
+      <div id="login-lang" style="display:flex;justify-content:center"></div>
+      <div class="auth-foot">Plateforme propulsée par <b>LiliaTrust Africa</b> · Tous droits réservés</div>
+    </form>
+  </div>
+</div>
+
+<div id="app">
+  <nav id="nav">
+    <div class="brand-container" role="link" tabindex="0" title="Dashboard" onclick="window.go('dash')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.go('dash')}">
+      <b><span class="lt-w">LiliaTrust</span> <span class="lt-pro">Pro</span></b>
+      <div class="role-badge">ADMIN</div>
+    </div>
+  </nav>
+  <main>
+    <div class="top">
+      <div class="top-actions">
+        <div class="greet" id="greet" aria-live="polite"></div>
+      <button class="sec bell" id="bell-btn" onclick="window.toggleNotif()" aria-label="Notifications" title="Notifications">🔔<span id="bell-count" class="bell-count" style="display:none">0</span></button>
+      <button class="sec refresh" onclick="window.refreshData()" aria-label="Actualiser" title="Actualiser">↻<span class="lbl"> Actualiser</span></button>
+      <div class="usermenu" id="usermenu">
+        <button class="sec um-btn" id="um-btn" aria-haspopup="true" aria-expanded="false" onclick="window.toggleUserMenu(event)"><span class="avatar" id="um-avatar">?</span><span class="um-name" id="um-name"></span><span class="caret">▾</span></button>
+        <div class="um-panel" id="um-panel" role="menu">
+          <div class="um-head"><b id="um-fullname"></b><span id="um-role"></span></div>
+          <div class="um-lang" id="um-lang"></div>
+          <button class="um-item" role="menuitem" onclick="window.closeUserMenu();window.openAccount()">👤 Mon compte</button>
+          <button class="um-item" role="menuitem" onclick="window.closeUserMenu();window.openLegalPublic()">⚖ Mentions légales</button>
+          <a class="um-item" role="menuitem" href="https://www.liliatrust.com/trust-Us" target="_blank" rel="noopener noreferrer" onclick="window.closeUserMenu()">✉ Contact us</a>
+          <button class="um-item danger" role="menuitem" onclick="window.closeUserMenu();window.logout()">⎋ Déconnexion</button>
+        </div>
+      </div>
+      </div>
+      <input id="gs" placeholder="Rechercher un client, RC/CNE, ICE, CIN, téléphone..." aria-label="Recherche globale" onkeydown="if(event.key==='Enter')window.go('clients',this.value)">
+      <button onclick="window.go('clients',document.getElementById('gs').value)">Rechercher</button>
+    </div>
+    <div id="v"></div>
+  </main>
+</div>
+
+<div id="notif-panel" role="dialog" aria-label="Notifications">
+  <div class="np-head"><b>🔔 Notifications</b><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sec sm" onclick="window.markAllRead()">Tout marquer comme lu</button><button class="sec sm" onclick="window.clearReadNotifs()" title="Supprimer les notifications déjà lues">Effacer les lues</button></span></div>
+  <div id="notif-list"></div>
+</div>
+
+<div id="modal-overlay" onclick="if(event.target===this)window.closeModal()">
+  <div id="modal-content" role="dialog" aria-modal="true">
+    <h3 id="modal-title"></h3>
+    <div id="modal-body" style="margin: 15px 0;"></div>
+    <div style="text-align:right"><button class="sec" onclick="window.closeModal()">Fermer</button></div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
