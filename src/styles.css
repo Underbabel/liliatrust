@@ -369,3 +369,26 @@ html[lang=ar] body,html[lang=ar] button,html[lang=ar] input,html[lang=ar] select
   [dir=rtl] .usermenu{margin-left:0;margin-right:auto}
 }
 
+/* manual theme switch (account menu): same dark rules, forced by data-theme=dark */
+:root[data-theme=dark]{--bg:#0d1a26;--card:#152636;--ink:#e6edf2;--mut:#9aabb8;--line:#28394a;--ac:#3fb3ba}
+:root[data-theme=dark]{--bg:#0b1722;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 10px 28px -8px rgba(0,0,0,.6);--sh3:0 28px 70px -12px rgba(0,0,0,.75);--ac2:#2a9aa1}
+:root[data-theme=dark] .card{border-color:var(--line)}
+:root[data-theme=dark] td{border-bottom-color:rgba(255,255,255,.06)}
+:root[data-theme=dark] .g{background:rgba(63,200,120,.16);color:#7fe0a6}:root[data-theme=dark] .o{background:rgba(224,165,38,.16);color:#f0c668}:root[data-theme=dark] .r{background:rgba(236,96,86,.16);color:#f59b94}:root[data-theme=dark] .n{background:rgba(255,255,255,.08);color:#b7c5d0}:root[data-theme=dark] .b{background:rgba(88,160,230,.16);color:#9cc8f2}
+:root[data-theme=dark] .agent-tag{color:#f0c668}
+:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}
+.um-ico{flex:none;width:1.3em;text-align:center}
+.sw{margin-left:auto;flex:none;width:36px;height:20px;border-radius:99px;background:var(--line);position:relative;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .2s}
+[aria-checked=true]>.sw{background:var(--ac)}
+[aria-checked=true]>.sw::after{transform:translateX(16px)}
+[dir=rtl] .sw{margin-left:0;margin-right:auto}
+[dir=rtl] .sw::after{left:auto;right:2px}
+[dir=rtl] [aria-checked=true]>.sw::after{transform:translateX(-16px)}
+.gintro{margin:0 0 6px}
+.gstep{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.gstep:last-of-type{border-bottom:0}
+.gi{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(14,110,117,.13);font-size:1.15rem}
+.gstep b{display:block}
+.gstep p{margin:2px 0 0;color:var(--mut);font-size:.92rem}
