@@ -64,9 +64,11 @@ window.chk = async function(){
     const amt = +$('ca').value || 10000;
     const created = await window.insertIncident(client, {
       cat: 'Chèques', type: r.t, mTot: amt, mPaye: 0, retard: 5, ref: val('cn'),
-      d: new Date().toISOString().slice(0, 10), workflow: 'En vérification', origin: 'verification'
+      d: new Date().toISOString().slice(0, 10), workflow: r.s === 'r' ? 'Confirmé' : 'En vérification', origin: 'verification'
     });
-    if (created) window.toast('⚠️ Incident réseau déclaré suite au rejet de chèque ! Réf : ' + created.ref);
+    if (created) window.toast(r.s === 'r'
+      ? '⚠️ Incident réseau confirmé suite au rejet de chèque ! Réf : ' + created.ref
+      : '⚠️ Incident réseau à vérifier suite à l’alerte chèque ! Réf : ' + created.ref);
   }
   if (rs) rs.innerHTML = `<div class="res ${esc(r.s)}"><b>${{g:'🟢',o:'🟠',r:'🔴'}[r.s]} ${esc(r.t)}</b><br>${esc(r.d)}</div>`;
 };
