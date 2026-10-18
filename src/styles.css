@@ -391,3 +391,14 @@ html[lang=ar] body,html[lang=ar] button,html[lang=ar] input,html[lang=ar] select
 .gi{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(14,110,117,.13);font-size:1.15rem}
 .gstep b{display:block}
 .gstep p{margin:2px 0 0;color:var(--mut);font-size:.92rem}
+
+/* v18: ticket handling (SLA dashboard + settings) */
+.sla-bar{height:8px;border-radius:99px;background:rgba(127,127,127,.22);margin-top:10px;overflow:hidden}
+.sla-bar>i{display:block;height:100%;border-radius:99px;background:var(--ok,#2e8b57)}
+.hs-modes{display:grid;gap:8px}
+.hs-mode,.hs-agent-row{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.hs-agent-row{padding:8px 12px;margin-bottom:6px}
+.hs-mode input,.hs-agent-row input{width:auto!important;height:auto!important;padding:0!important;min-width:0;display:inline-block;vertical-align:middle;margin-inline-end:8px}
+.hs-mode input,.hs-agent-row input{background:transparent!important;border:0!important;box-shadow:none!important}
+#sla-dash td select{min-width:130px;width:auto}
+#sla-dash td:nth-child(7){white-space:nowrap}
