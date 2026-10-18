@@ -79,6 +79,7 @@ window.V = {
     if (!window.isAdmin()) return `<h2>Accès refusé</h2><p>Cette section est réservée aux administrateurs.</p>`;
     const tab = window._adminTab;
     if (tab === 'audit') return `<h2>Administration</h2>${window.adminTabsHtml()}${window.auditPanelHtml()}`;
+    if (tab === 'handling') return `<h2>Administration</h2>${window.adminTabsHtml()}${window.handlingTabHtml()}`;
     if (tab === 'compliance') return `<h2>Administration</h2>${window.adminTabsHtml()}${window.complianceHtml()}`;
     return `<h2>Administration</h2>${window.adminTabsHtml()}
     <div class="card">

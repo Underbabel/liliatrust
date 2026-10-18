@@ -1,6 +1,6 @@
 // ---------- notifications ----------
 window.N = { list: [], unread: 0, known: null };
-window.NOTIF_ICON = { incident_new: '🆕', workflow: '🔄', payment: '💰', file: '📎', payment_declared: '💬', ticket_new: '📂', ticket_status: '📌', ticket_firm: '🏢', statement: '🧾', rates: '💳', sla: '⏰' };
+window.NOTIF_ICON = { incident_new: '🆕', workflow: '🔄', payment: '💰', file: '📎', payment_declared: '💬', ticket_new: '📂', ticket_status: '📌', ticket_firm: '🏢', statement: '🧾', rates: '💳', sla: '⏰', ticket_owner: '👤' };
 window.renderBell = function() {
   const b = $('bell-count');
   if (N.unread > (N._last || 0)) N.seen = false;   // a new notification makes the bell shine again

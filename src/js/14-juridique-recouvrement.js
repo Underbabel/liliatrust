@@ -17,7 +17,7 @@ window.casesView = function(kind) {
         <tr><th>Dossier</th><th>Client</th><th>Montant</th><th>Statut</th><th>${esc(L.Firm)} assigné(e)</th><th>Initié par</th></tr>
         ${cases.map(c => `
           <tr class="${window.byAgent(c) ? 'by-agent' : ''}${window.isOwner(c) ? ' mine' : ''}${window.slaOverdue(c) ? ' sla-late' : ''}">
-            <td><a href="javascript:void(0)" class="lnk" data-id="${esc(c.id)}" title="Consulter le dossier" onclick="window.viewCase(this.dataset.id)">${esc(c.n)}</a>${window.slaBadge(c)}</td>
+            <td><a href="javascript:void(0)" class="lnk" data-id="${esc(c.id)}" title="Consulter le dossier" onclick="window.viewCase(this.dataset.id)">${esc(c.n)}</a>${window.urgBadge(c)}${window.slaBadge(c)}${c.ownerName ? `<br><small class="mut"><span>Responsable</span> : ${esc(c.ownerName)}</small>` : ''}</td>
             <td>${esc(c.c)}</td>
             <td>${window.mad(c.m)}</td>
             <td><select ${window.canChangeStatus(c) ? '' : 'disabled'} title="${window.canChangeStatus(c) ? '' : (window.canEditCase(c) ? 'Assignez d’abord le dossier à une société' : 'Réservé à l’administrateur et à l’agent qui a pris en charge le dossier')}" onchange="window.setS('${esc(c.id)}',this.value)">${window.ST[kind].map(s => `<option${s === c.s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></td>
