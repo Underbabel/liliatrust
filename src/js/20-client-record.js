@@ -14,6 +14,13 @@ window.setPartnerOnly = function(on) {
   window.go('clients', window._clientQ);
   if (fid && D.clients.some(x => x.id === fid)) window.fiche(fid, true);
 };
+// open the client record from anywhere (e.g. from the incidents table)
+window.openClientFiche = function(id) {
+  const c = D.clients.find(x => x.id == id);
+  if (!c) { window.toast('Fiche client introuvable.'); return; }
+  window.go('clients', c.nom);
+  window.fiche(id);
+};
 window.fiche = function(id, noScroll){
   window._ficheId = id;
   const c = D.clients.find(x => x.id == id);

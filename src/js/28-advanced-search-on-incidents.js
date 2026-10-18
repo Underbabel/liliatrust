@@ -17,7 +17,15 @@ window.incFiltered = function() {
     if (f.firm && !window.firmIdsOfClient(i.clientId).includes(f.firm)) return false;
     if (q && ![i.id, i.clientNom, i.type, i.cat, i.ref, i.declarantName].some(v => v && String(v).toLowerCase().includes(q))) return false;
     return true;
-  });
+  }).sort(window.incNewestFirst);
+};
+// newest first: incident date, then creation time, then reference (all descending)
+window.incNewestFirst = (a, b) => {
+  const da = window.incDate(a), db = window.incDate(b);
+  if (da !== db) return da < db ? 1 : -1;
+  const ca = String(a.createdAt || ''), cb = String(b.createdAt || '');
+  if (ca !== cb) return ca < cb ? 1 : -1;
+  return String(b.id || '').localeCompare(String(a.id || ''));
 };
 window.incFilterActive = () => Object.values(window._F).some(v => v !== '');
 window.renderIncList = function() {
@@ -63,7 +71,7 @@ window.renderIncTable = function() {
       ${shown.map(inc => `
         <tr>
           <td><a href="javascript:void(0)" class="lnk" data-id="${esc(inc.uid)}" title="Ouvrir l’incident" onclick="window.viewIncidentDetail(this.dataset.id)"><b>${esc(inc.id)}</b></a></td>
-          <td>${esc(inc.clientNom || 'Client')}</td>
+          <td><a href="javascript:void(0)" class="lnk" data-id="${esc(inc.clientId)}" title="Ouvrir la fiche client" onclick="window.openClientFiche(this.dataset.id)">${esc(inc.clientNom || 'Client')}</a></td>
           <td><small>${esc(inc.cat)}</small><br><b>${esc(inc.type)}</b></td>
           <td>${esc(window.incDate(inc))}</td>
           <td>${window.mad(inc.mRest)}</td>
