@@ -27,7 +27,9 @@ window.mapCaseRow = r => ({
   id: r.id, n: r.n, k: r.kind, clientId: r.client_id, c: r.clients?.nom || '',
   m: Number(r.montant) || 0, s: r.status, initiatorId: r.initiator_id,
   initiator: (r.initiator_name || 'Système') + (r.initiator_role ? ' (' + r.initiator_role + ')' : ''),
-  firmId: r.firm_id || null, firm: r.firms || null, assignedById: r.assigned_by || null, assignedByName: r.assigned_by_name || '', assignedByRole: r.assigned_by_role || '', createdAt: r.created_at || ''
+  firmId: r.firm_id || null, firm: r.firms || null, assignedById: r.assigned_by || null, assignedByName: r.assigned_by_name || '', assignedByRole: r.assigned_by_role || '', createdAt: r.created_at || '',
+  urgency: r.urgency || 'Normale', slaHours: Number(r.sla_hours) || 48, firstAssignedAt: r.first_assigned_at || null,
+  slaRemindedAt: r.sla_reminded_at || null, ownerId: r.owner_id || null, ownerName: r.owner_name || ''
 });
 window.mapFirmRow = f => ({
   id: f.id, kind: f.kind, name: f.name, phone1: f.phone1 || '', phone2: f.phone2 || '',
@@ -51,6 +53,13 @@ window.loadData = async function() {
     D.firms = (fr.data || []).map(window.mapFirmRow);
     // A PARTNER cannot read the tickets table: he gets number + status only, through a read-only function
     D.ticketStatus = [];
+    // v18: SLA rules and automatic-assignment settings (team only; absent until the v18 SQL is run)
+    D.slaRules = []; D.handling = null;
+    if (window.currentUser.role !== 'PARTNER') {
+      const [ru, hs] = await Promise.all([c.from('case_sla_rules').select('*'), c.from('case_handling_settings').select('*').limit(1)]);
+      if (ru.error || hs.error) console.warn('Ticket handling settings unavailable:', (ru.error || hs.error).message);
+      else { D.slaRules = ru.data || []; D.handling = (hs.data || [])[0] || null; }
+    }
     if (window.currentUser.role === 'PARTNER') {
       const ts = await c.rpc('ticket_statuses');
       if (ts.error) console.warn('Ticket statuses unavailable:', ts.error.message); else D.ticketStatus = ts.data || [];

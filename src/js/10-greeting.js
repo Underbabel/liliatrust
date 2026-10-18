@@ -11,7 +11,7 @@ window.greetingParts = function() {
     if (pend.length) chips.push({ ic: '💬', t: n(pend.length, 'paiement déclaré à vérifier', 'paiements déclarés à vérifier'), go: 'inc' });
     if (free.length) chips.push({ ic: '📂', t: n(free.length, 'dossier à prendre en charge', 'dossiers à prendre en charge'), go: free.filter(c => c.k === 'Juridique').length >= free.length / 2 ? 'Juridique' : 'Recouvrement' });
     const late = D.cases.filter(window.slaOverdue);
-    if (late.length) chips.push({ ic: '⏰', t: n(late.length, 'dossier sans prise en charge depuis plus de 48 h', 'dossiers sans prise en charge depuis plus de 48 h'), go: late.filter(c => c.k === 'Juridique').length >= late.length / 2 ? 'Juridique' : 'Recouvrement' });
+    if (late.length) chips.push({ ic: '⏰', t: n(late.length, 'dossier hors délai de prise en charge', 'dossiers hors délai de prise en charge'), go: late.filter(c => c.k === 'Juridique').length >= late.length / 2 ? 'Juridique' : 'Recouvrement' });
     if (u.role === 'ADMIN' && window.B && window.B.overview) {
       const due = window.B.overview.reduce((a, x) => a + Number(x.payable || 0), 0);
       if (due > 0) chips.push({ ic: '🧾', t: 'Facturation en cours : ' + window.mad(due), go: 'dash' });

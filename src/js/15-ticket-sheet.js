@@ -42,6 +42,13 @@ window.viewCase = function(id) {
       <div><span class="mut">Restant dû aujourd’hui</span><br><b style="color:var(--ko)">${window.mad(totRest)}</b></div>
       <div><span class="mut">Initié par</span><br><b>${esc(c.initiator)}</b></div>
       <div><span class="mut">Ouvert le</span><br><b>${esc(window.fmtDate(c.createdAt))}</b></div>
+      <div><span class="mut">Urgence</span><br>${window.isStaff()
+        ? `<select onchange="window.setCaseUrgency('${esc(c.id)}', this.value, 'modal')"><option value="Normale"${c.urgency === 'Normale' ? ' selected' : ''}>Normale</option><option value="Urgente"${c.urgency === 'Urgente' ? ' selected' : ''}>Urgente</option></select>`
+        : `<b>${esc(c.urgency)}</b>`}</div>
+      <div><span class="mut">Délai de prise en charge</span><br><b>${esc(c.slaHours)} h</b> ${c.firstAssignedAt
+        ? `<small class="mut">· pris en charge après ${window.fmtHours((new Date(c.firstAssignedAt) - new Date(c.createdAt)) / 3600000)}</small>`
+        : (window.slaOverdue(c) ? '<span class="badge r">Dépassé</span>' : window.slaReminder(c) ? '<span class="badge o">Bientôt atteint</span>' : '')}</div>
+      <div><span class="mut">Responsable</span><br><b>${esc(c.ownerName || 'Non attribué')}</b></div>
     </div>
     <div class="sec-head sh-1" style="margin-top:14px">Client</div>
     ${cl ? `<div class="f">
@@ -79,7 +86,7 @@ window.exportCasePdf = async function(id, btn) {
     b.h2('Dossier');
     b.kv([['N° dossier', c.n], ['Type', L.title], ['Statut', c.s], ['Montant à l\'ouverture', window.pdfMad(c.m)],
       ['Restant dû aujourd\'hui', window.pdfMad(incs.reduce((a, i) => a + (i.mRest || 0), 0))], ['Initié par', c.initiator],
-      ['Ouvert le', window.fmtDate(c.createdAt)]]);
+      ['Ouvert le', window.fmtDate(c.createdAt)], ['Urgence', c.urgency], ['Délai de prise en charge', c.slaHours + ' h'], ['Responsable', c.ownerName || 'Non attribué']]);
     b.space(3);
     b.h2('Client');
     if (cl) b.kv([['Nom / Raison sociale', cl.nom], ['Type', cl.typeEnt], ['RC / CNE', cl.rcCne], ['ICE', cl.ice || 'N/A'],
