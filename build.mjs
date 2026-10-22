@@ -1,6 +1,6 @@
 // Assemble src/ into dist/index.html.  Usage: node build.mjs [production|staging]
 import fs from 'node:fs'; import path from 'node:path';
-const target = process.argv[2] || 'production';
+const target = process.argv[2] || process.env.APP_ENV || 'production';
 const root = path.dirname(new URL(import.meta.url).pathname);
 const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 function env(name) {
@@ -16,6 +16,7 @@ let html = rd('src/head.html') + rd('src/styles.css') + rd('src/mid.html') + rd(
 const rep = (re, to) => { if (!re.test(html)) throw new Error('motif introuvable: ' + re); html = html.replace(re, () => to); };
 rep(/const SUPABASE_URL = '[^']*'/, `const SUPABASE_URL = '${e.SUPABASE_URL}'`);
 rep(/const SUPABASE_ANON_KEY = '[^']*'/, `const SUPABASE_ANON_KEY = '${e.SUPABASE_PUBLISHABLE_KEY}'`);
+rep(/<link rel="preconnect" href="https:\/\/cdn\.jsdelivr\.net"/, `<link rel="preconnect" href="${e.SUPABASE_URL}" crossorigin>\n<link rel="preconnect" href="https://cdn.jsdelivr.net"`); // connexion anticipée à Supabase
 if (target !== 'production') {
   rep(/<body>/, `<body>\n<div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#d97706;color:#fff;font:700 12px sans-serif;text-align:center;padding:3px">ENVIRONNEMENT DE TEST (${target.toUpperCase()}) – données fictives uniquement</div>`);
   rep(/<title>/, '<title>[TEST] ');
