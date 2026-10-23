@@ -1,10 +1,8 @@
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "com.liliatrust.pro",
-      "sha256_cert_fingerprints": ["REMPLACER_PAR_LEMPREINTE_SHA256_DE_PWABUILDER"]
-    }
-  }
-]
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.liliatrust.pro",
+        "sha256_cert_fingerprints": ["70:60:FB:D8:31:1B:A2:C8:FB:E3:2A:F2:6B:19:02:75:E8:D3:7F:6C:3A:80:4F:18:A0:E2:21:5E:8D:4D:8F:D2"]
+      }
+    }]
