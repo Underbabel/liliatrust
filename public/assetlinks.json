@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.liliatrust.pro",
+      "sha256_cert_fingerprints": ["REMPLACER_PAR_LEMPREINTE_SHA256_DE_PWABUILDER"]
+    }
+  }
+]

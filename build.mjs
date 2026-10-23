@@ -27,6 +27,13 @@ if (e.SENTRY_DSN) { // optionnel : alertes d'erreurs navigateur (voir docs/MONIT
 }
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.html'), html);
+if (fs.existsSync(path.join(root, 'public'))) { // manifest, service worker, icons, APK download page
+  fs.cpSync(path.join(root, 'public'), path.join(root, 'dist'), { recursive: true });
+  if (fs.existsSync(path.join(root, 'public/assetlinks.json'))) { // Android verification file must be served at /.well-known/assetlinks.json
+    fs.mkdirSync(path.join(root, 'dist/.well-known'), { recursive: true });
+    fs.renameSync(path.join(root, 'dist/assetlinks.json'), path.join(root, 'dist/.well-known/assetlinks.json'));
+  }
+}
 // contrôle de syntaxe du JS assemblé
 new Function(js.replace(/^[\s\S]*$/, m => m)); 
 console.log(`dist/index.html (${target}) : ${(html.length / 1024).toFixed(0)} Ko`);

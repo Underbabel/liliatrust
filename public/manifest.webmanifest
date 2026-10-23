@@ -1,0 +1,20 @@
+{
+  "id": "/?app=1",
+  "name": "LiliaTrust Pro",
+  "short_name": "LiliaTrust",
+  "description": "Plateforme B2B de confiance pour grossistes : vérification clients, incidents et dossiers.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/?app=1",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f4f3",
+  "theme_color": "#2f6ab5",
+  "categories": ["business", "finance"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
