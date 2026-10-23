@@ -6,6 +6,7 @@ window.checkProfile = function(profile, profileError, email) {
   if (profile.active !== true) return { error: 'Accès refusé : compte désactivé.' };
   const role = String(profile.role || '').toUpperCase();
   if (!['ADMIN', 'PARTNER', 'AGENT'].includes(role)) return { error: 'Accès refusé : rôle utilisateur invalide.' };
+  if (!window.appRoleAllowed(role)) return { blocked: true, error: 'Accès refusé : l’application mobile est réservée aux partenaires et aux administrateurs. Utilisez la plateforme web (app.liliatrust.com).' };
   return { user: {
     id: profile.id, name: profile.name || email || profile.email, email: profile.email || email,
     phone: profile.phone || '', adresse: profile.adresse || '', role, industry: profile.industry || '', active: true,
@@ -54,7 +55,7 @@ window.handleLogin = async function(e) {
 
 window.getNavItems = function() {
   const items = [['dash','◈ Dashboard'],['verif','✓ Vérification'],['inc','⚑ Incidents'],['clients','☰ Clients']];
-  if (window.isStaff()) items.push(['Juridique','⚖ Juridique'],['Recouvrement','↺ Recouvrement']);
+  if (window.isStaff() && !window.isAppMode()) items.push(['Juridique','⚖ Juridique'],['Recouvrement','↺ Recouvrement']); // handling workflows stay on the web platform
   items.push(['rapports','▤ Rapports']);
   if (window.isAdmin()) items.push(['admin','⚙ Administration']);
   return items;
@@ -102,7 +103,7 @@ window.tryResume = async function() {
     if (!s) return;
     const { data: profile, error } = await window.loadProfile(s.user.id);
     const chk = window.checkProfile(profile, error, s.user.email);
-    if (chk.error) { await c.auth.signOut(); return; }
+    if (chk.error) { await c.auth.signOut(); if (chk.blocked) window.toast(chk.error, 8000); return; }
     await window.enterApp(chk.user, false);
   } catch (e) { console.warn('Session resume failed:', e); }
 };
