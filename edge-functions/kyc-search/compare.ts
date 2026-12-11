@@ -109,14 +109,41 @@ export function same(key: FieldKey, a?: string | null, b?: string | null): boole
     case 'status': return normText(a) === normText(b);
   }
 }
+// Typo-tolerant name comparison: "Ice Magreb", "ICE-MAGHREB SARL", "Ste Ice Maghreb" all match "Ice Maghreb"
+export function lev(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length; if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+// similarity 0..1 of two words (1 = identical); short words must be identical
+export const wordSim = (a: string, b: string) => {
+  if (a === b) return 1;
+  if (Math.min(a.length, b.length) < 4) return 0;
+  return 1 - lev(a, b) / Math.max(a.length, b.length);
+};
+const fuzzyHas = (set: string[], w: string) => set.some(x => wordSim(x, w) >= 0.8);
+export function nameScore(a?: string | null, b?: string | null): number {
+  const x = nameTokens(a), y = nameTokens(b);
+  if (!x.length || !y.length) return 0;
+  const jx = x.join(''), jy = y.join('');
+  if (jx === jy) return 1;
+  const whole = 1 - lev(jx, jy) / Math.max(jx.length, jy.length);   // "icemagreb" vs "icemaghreb" = 0.9
+  const hit = x.filter(t => fuzzyHas(y, t)).length;                  // words found in the other name
+  const tok = hit / (x.length + y.length - hit);
+  return Math.max(whole, tok);
+}
 export function nameMatch(a?: string | null, b?: string | null): boolean {
   const x = nameTokens(a), y = nameTokens(b);
   if (!x.length || !y.length) return false;
-  if (x.join('') === y.join('')) return true;
-  if (jaccard(x, y) >= 0.6) return true;
+  if (nameScore(a, b) >= 0.8) return true;
   const [s, l] = x.length <= y.length ? [x, y] : [y, x];
-  const L = new Set(l);
-  return s.length >= 2 && s.every(t => L.has(t)); // "ice maghreb" inside "ice maghreb plv"
+  return s.length >= 2 && s.every(t => fuzzyHas(l, t));             // "ice maghreb" inside "ice maghreb plv"
 }
 
 // ---------------------------------------------------------------- sources

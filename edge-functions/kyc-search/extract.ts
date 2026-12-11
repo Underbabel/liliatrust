@@ -1,6 +1,6 @@
 // KYC web search, free mode: reads a page's text with fixed rules (no AI).
 // Fields: ICE, RC, capital, legal form, phone, creation year (+ company name, used only to confirm identity).
-import { digits, nameMatch, normIce, normRc, normText, type Fields, type KycQuery } from './compare.ts';
+import { digits, nameMatch, nameScore, normIce, normRc, normText, type Fields, type KycQuery } from './compare.ts';
 
 const NUM = String.raw`(?:n°|no|num(?:éro)?|:|-|–)?`;
 const LEGAL_FORMS: [RegExp, string][] = [
@@ -33,14 +33,28 @@ export function companyWindow(text: string, q: KycQuery, size = 2500): string | 
     const m = re.exec(text); if (m) i = m.index;
   }
   if (i < 0 && q.name) {
-    const t = normText(q.name);
-    const plain = normText(text);
-    const j = plain.indexOf(t);
-    if (j >= 0) i = Math.round(j * (text.length / Math.max(1, plain.length)));
+    const line = bestNameLine(text, q.name);
+    if (line) i = line.index;
   }
   if (i < 0) return null;
   const start = Math.max(0, i - Math.round(size * 0.45));
   return text.slice(start, start + size);
+}
+
+// Line of the page that best matches the company name, typos allowed ("Ice Magreb" finds "ICE MAGHREB SARL")
+export function bestNameLine(text: string, name: string): { index: number; line: string } | null {
+  let best: { index: number; line: string; score: number } | null = null, pos = 0;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (line.length >= 2 && line.length <= 140) {
+      // compare with the whole line and with its first part (lines like "ICE MAGHREB - Casablanca")
+      const head = line.split(/\s[|–—-]\s|\s:\s|,\s/)[0];
+      const sc = Math.max(nameScore(name, line), nameScore(name, head));
+      if (sc >= 0.8 && (!best || sc > best.score)) best = { index: pos + raw.indexOf(line), line: head.length >= 2 ? head : line, score: sc };
+    }
+    pos += raw.length + 1;
+  }
+  return best;
 }
 
 export function extractFields(text: string, q: KycQuery, title = ''): { found: boolean; fields: Fields } {
@@ -85,13 +99,12 @@ export function extractFields(text: string, q: KycQuery, title = ''): { found: b
   ]);
   if (ph) f.phone = ph[1].replace(/\s+/g, ' ').trim();
 
-  // Name: the searched name if it is written in the window, else the page title (to detect another company)
-  const winNorm = normText(win);
-  if (q.name && winNorm.includes(normText(q.name))) f.name = q.name;
-  else {
-    const t = title.split(/\s[|–—-]\s|\s:\s/)[0].trim();
-    if (t && t.length <= 120) f.name = t;
-  }
+  // Name: as written on the page (line matching the searched name, typos allowed), else the page title
+  const t = title.split(/\s[|–—-]\s|\s:\s/)[0].trim();
+  const hit = q.name ? bestNameLine(win, q.name) : null;
+  if (hit) f.name = hit.line.slice(0, 120);
+  else if (t && t.length <= 120 && (!q.name || nameMatch(q.name, t))) f.name = t;
+  else if (t && t.length <= 120) f.name = t;           // another name: lets compare() see an ICE used by another company
   // Page that mentions the company only in passing (no identifier at all, name not matching) = not a record
   const identified = !!(f.ice || f.rc) || (!!q.name && nameMatch(q.name, f.name));
   return { found: identified, fields: f };

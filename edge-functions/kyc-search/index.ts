@@ -182,13 +182,16 @@ async function tavily(query: string, extra: Record<string, unknown> = {}) {
 }
 async function searchFree(q: KycQuery): Promise<SourceRecord[]> {
   const ice = normIce(q.ice);
-  const who = q.name ? `"${q.name}"` : '';
-  const rcq = `"RC ${q.rc}"`;
+  const name = q.name || '';                 // unquoted: the search engine tolerates small typos
+  const rcq = q.rc ? `"RC ${q.rc}"` : '';
+  const city = q.city || '';
+  const clean = (t: string) => t.replace(/\s+/g, ' ').trim();
   const runs = await Promise.allSettled([
-    ice ? tavily(`"${ice}"`)                                                                     // 1 credit
-        : tavily(`registre de commerce ${q.rc} ${q.city || ''} Maroc ICE`.replace(/\s+/g, ' ').trim()),
-    tavily(`${who} ${rcq} ${q.city || ''} Maroc`.replace(/\s+/g, ' ').trim()),                   // 1 credit
-    tavily(`${who || rcq} ${q.city || ''}`.trim(), { include_domains: DIRECTORY_ROOTS }),         // 1 credit
+    ice ? tavily(`"${ice}"`)                                                                       // 1 credit
+        : q.rc ? tavily(clean(`registre de commerce ${q.rc} ${name} ${city} Maroc ICE`))
+        : tavily(clean(`${name} ${city} Maroc RC ICE capital`)),
+    tavily(clean(`${name} ${rcq} ${city} Maroc société`)),                                         // 1 credit
+    tavily(clean(`${name || rcq} ${city}`), { include_domains: DIRECTORY_ROOTS }),                  // 1 credit
   ]);
   const ok = runs.filter(r => r.status === 'fulfilled') as PromiseFulfilledResult<any[]>[];
   if (!ok.length) throw (runs[0] as PromiseRejectedResult).reason;
@@ -249,7 +252,7 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({}));
     const s = (v: unknown, n = 200) => String(v ?? '').trim().slice(0, n);
     const q: KycQuery = { name: s(b.name), ice: s(b.ice, 30), rc: s(b.rc, 60), phone: s(b.phone, 40), address: s(b.address, 300), city: s(b.city, 80) };
-    if (!q.rc) return reply({ success: false, error: 'Le RC est obligatoire.' });
+    if (!q.rc && !q.name) return reply({ success: false, error: 'Renseignez au moins le RC ou le nom.' });
     if (q.ice && normIce(q.ice).length !== 15) return reply({ success: false, error: 'L’ICE doit comporter 15 chiffres.' });
     const clientId = /^[0-9a-f-]{36}$/i.test(String(b.clientId || '')) ? String(b.clientId) : null;
 
@@ -284,10 +287,10 @@ Deno.serve(async (req) => {
       const pages = run.pages >= 0 ? run.pages : sources.filter(x => x.scraped).length;
       // 4. compare, keep only the 6 fields shown in the app
       const res = compare(q, sources, SHOWN_KEYS);
-      // RC only: also show the company name found (information row, not in the score)
-      const keys: FieldKey[] = q.name ? SHOWN_KEYS : ['name', ...SHOWN_KEYS];
+      // The name row is always shown: the name as written on the sites (corrects small typos)
+      const keys: FieldKey[] = ['name', ...SHOWN_KEYS];
       res.fields = res.fields.filter(f => keys.includes(f.key));
-      // page titles vary a lot: the name row only shows the most frequent value, never a red cross
+      // without a typed name, the row only shows the most frequent value, never a red cross
       for (const f of res.fields) if (f.key === 'name' && !q.name && f.values.length) {
         f.values = f.values.slice(0, 1); f.value = f.values[0].value; f.disagree = 0;
         f.status = f.values[0].count >= 2 ? 'ok' : 'single';
