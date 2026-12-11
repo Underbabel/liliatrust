@@ -41,13 +41,14 @@ window.tab = function(t){
     tb.innerHTML = `<div class="card" style="border-top:4px solid var(--sf)">
       <h3>KYC Entreprise (recherche web)</h3>
       <div class="f">
-        <div><label>RC *</label><input id="kyc-rc" placeholder="N° RC" inputmode="numeric" required></div>
+        <div><label>Nom *</label><input id="kyc-name" placeholder="Nom entreprise"></div>
+        <div><label>RC *</label><input id="kyc-rc" placeholder="N° RC" inputmode="numeric"></div>
         <div><label>Ville</label><input id="kyc-city" placeholder="Ville du RC"></div>
-        <div><label>Nom</label><input id="kyc-name" placeholder="Nom entreprise"></div>
         <div><label>ICE</label><input id="ki" placeholder="15 chiffres" inputmode="numeric" maxlength="20"></div>
         <div><label>Téléphone</label><input id="kyc-phone1" placeholder="Téléphone"></div>
         <div><label>Adresse</label><input id="kyc-adresse" placeholder="Adresse"></div>
       </div>
+      <p class="note">* Renseignez au moins le nom ou le RC. Les petites fautes de frappe dans le nom sont tolérées.</p>
       <p class="note">Le KYC interroge les annuaires d’entreprises marocains et d’autres sources publiques, puis compare les informations site par site. Durée : 30 à 90 secondes.</p>
       <button id="kyc-run" onclick="window.kyc()">Lancer le KYC</button><div id="rs"></div>
     </div>`;
@@ -84,7 +85,7 @@ window.KYC_LABELS = { name: 'Raison sociale', ice: 'ICE', rc: 'RC', legal_form: 
 window.KYC_VERDICT = {
   exists:            { c: 'ok',   i: '✔', t: 'Entreprise existante' },
   probable:          { c: 'warn', i: '●', t: 'Existence probable (une seule source)' },
-  not_found:         { c: 'ko',   i: '✘', t: 'Aucune trace de l’entreprise' },
+  not_found:         { c: 'warn', i: '?', t: 'Non confirmée par les sources publiques' },
   identity_conflict: { c: 'ko',   i: '✘', t: 'ICE attribué à une autre entreprise' }
 };
 window.kycTick = function(f) {
@@ -112,14 +113,31 @@ window.renderKyc = function(check) {
         <div class="kyc-score" title="Score de confiance"><b>${check.score || 0}</b><small>/100</small></div></div>
       ${check.conflictCount ? '<p class="kyc-alert">⚠️ Le même ICE apparaît sous un autre nom : risque d’usurpation ou de fausse identité.</p>' : ''}
       ${rows ? `<div class="tw"><table class="kyc-table"><tr><th>Champ</th><th>Saisi</th><th>Trouvé sur le web</th><th>Concordance</th></tr>${rows}</table></div>` : ''}
+      ${check.verdict === 'not_found' ? '<p class="note">Une entreprise peut exister sans apparaître sur les sites gratuits : vérifiez-la sur le registre officiel.</p>' : ''}
+      <div class="kyc-ompic"><button class="sec sm" onclick="window.kycOmpic(this)" data-name="${esc(window.kycNameOf(check))}">🏛 Vérifier sur le registre officiel (OMPIC)</button>
+        <small class="mut">Directinfo, gratuit : recherchez le nom pour voir le RC, le tribunal et le statut officiels.</small></div>
       <p class="note">${check.cached ? '<span>Résultat récent réutilisé (moins de 24 h)</span> · ' : ''}<span>${esc(when)}</span> · <span>Les valeurs divergentes indiquent entre parenthèses le nombre de sites concernés.</span></p>
       ${check.cached ? '<button class="sec sm" onclick="window.kyc(true)">Relancer une recherche complète</button>' : ''}
     </div>`;
 };
 
+// Name to search on Directinfo: the one found on the web, else the one typed
+window.kycNameOf = function(check) {
+  const f = (check.fields || []).find(x => x.key === 'name');
+  return (f && (f.value || f.input)) || val('kyc-name') || '';
+};
+// Directinfo (OMPIC) cannot be queried by the app: copy the name, then open the official site
+window.kycOmpic = async function(btn) {
+  const name = btn && btn.dataset ? btn.dataset.name : '';
+  if (name) {
+    try { await navigator.clipboard.writeText(name); window.toast('Nom copié : collez-le dans la recherche Directinfo (Ctrl+V).', 5000); } catch (e) {}
+  }
+  window.open('https://www.directinfo.ma/', '_blank', 'noopener');
+};
+
 window.kyc = async function(force){
   const name = val('kyc-name'), rcCne = val('kyc-rc'), ice = val('ki').replace(/\s/g, ''), phone1 = val('kyc-phone1'), adresse = val('kyc-adresse'), city = val('kyc-city');
-  if (!rcCne) { window.toast('Remplir les champs obligatoires (*)'); return; }
+  if (!rcCne && !name) { window.toast('Renseignez au moins le nom ou le RC.'); return; }
   if (ice && !/^\d{15}$/.test(ice)) { window.toast('L’ICE doit comporter 15 chiffres.'); return; }
   const rs = $('rs'), btn = $('kyc-run');
   if (window._kycBusy) return;
@@ -137,15 +155,15 @@ window.kyc = async function(force){
       return;
     }
     stats.kyc++;
-    if (!check.cached) window.recordUsage('KYC', ice || 'RC ' + rcCne);
+    if (!check.cached) window.recordUsage('KYC', ice || (rcCne ? 'RC ' + rcCne : name));
     if (rs) rs.innerHTML = window.renderKyc(check);
 
-    // Automatic vigilance incident (only on a fresh search, not when a recent result is re-used)
-    if (client && !check.cached && (check.verdict === 'not_found' || check.verdict === 'identity_conflict')) {
-      const conflict = check.verdict === 'identity_conflict';
+    // Automatic vigilance incident only on a clear fraud signal (the ICE is used by another company).
+    // A company absent from the free websites is NOT reported: many real companies are simply not listed.
+    if (client && !check.cached && check.verdict === 'identity_conflict') {
       const created = await window.insertIncident(client, {
-        cat: conflict ? 'Fraude et comportements suspects' : 'Risques liés à la situation du client',
-        type: conflict ? 'Fausse identité ou entreprise fictive' : "Cessation d'activité",
+        cat: 'Fraude et comportements suspects',
+        type: 'Fausse identité ou entreprise fictive',
         mTot: 0, mPaye: 0, retard: 0, d: new Date().toISOString().slice(0, 10), workflow: 'En vérification', origin: 'verification'
       });
       if (created) window.toast('⚠️ Incident réseau de vigilance créé suite au KYC ! Réf : ' + created.ref, 6000);
@@ -186,6 +204,13 @@ window.APP_ROWS.push(
   ['Résultat récent réutilisé (moins de 24 h)', 'Recent result re-used (less than 24 h)', 'تمت إعادة استخدام نتيجة حديثة (أقل من 24 ساعة)'],
   ['KYC web', 'Web KYC', 'KYC على الويب'],
   ['Aucun KYC web réalisé pour cette entité.', 'No web KYC run for this entity yet.', 'لم يُجرَ أي KYC على الويب لهذا الكيان بعد.'],
+  ['Non confirmée par les sources publiques', 'Not confirmed by public sources', 'غير مؤكدة من طرف المصادر العامة'],
+  ['* Renseignez au moins le nom ou le RC. Les petites fautes de frappe dans le nom sont tolérées.', '* Enter at least the name or the RC. Small typos in the name are tolerated.', '* أدخل على الأقل الاسم أو رقم السجل التجاري. يتم التسامح مع الأخطاء الإملائية البسيطة في الاسم.'],
+  ['Renseignez au moins le nom ou le RC.', 'Enter at least the name or the RC.', 'أدخل على الأقل الاسم أو رقم السجل التجاري.'],
+  ['Une entreprise peut exister sans apparaître sur les sites gratuits : vérifiez-la sur le registre officiel.', 'A company can exist without appearing on free websites: check it on the official register.', 'قد تكون الشركة موجودة دون أن تظهر على المواقع المجانية: تحقق منها في السجل الرسمي.'],
+  ['🏛 Vérifier sur le registre officiel (OMPIC)', '🏛 Check on the official register (OMPIC)', '🏛 التحقق في السجل الرسمي (OMPIC)'],
+  ['Directinfo, gratuit : recherchez le nom pour voir le RC, le tribunal et le statut officiels.', 'Directinfo, free: search the name to see the official RC, court and status.', 'Directinfo، مجاني: ابحث عن الاسم لرؤية رقم السجل والمحكمة والوضع الرسمي.'],
+  ['Nom copié : collez-le dans la recherche Directinfo (Ctrl+V).', 'Name copied: paste it into the Directinfo search (Ctrl+V).', 'تم نسخ الاسم: الصقه في بحث Directinfo (Ctrl+V).'],
   ['Relancer une recherche complète', 'Run a full search again', 'إعادة بحث كامل'],
   ['Sites qui confirment / sites consultés :', 'Confirming sites / sites consulted:', 'المواقع المؤكِّدة / المواقع التي تمت استشارتها:'],
   ['Sites où cet ICE porte un autre nom :', 'Sites where this ICE has another name:', 'المواقع التي يحمل فيها هذا ICE اسمًا آخر:'],
