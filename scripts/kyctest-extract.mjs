@@ -91,5 +91,18 @@ ok('ICE ok, RC ok, phone ok, year ok', ['ice', 'rc', 'phone', 'created'].every(k
 ok('legal form ok (2 agree)', F('legal_form').status === 'ok');
 ok('capital red (400 000 vs 850 000)', F('capital').status === 'ko');
 
+console.log('== RC only (no name, no ICE typed)');
+const qr = { rc: '206367', city: 'Casablanca' };
+const g1 = extractFields(pj, qr, 'Ice Maghreb - Casablanca');
+ok('found by RC', g1.found && g1.fields.ice === '000203949000067' && g1.fields.capital === '400 000', JSON.stringify(g1));
+const g2 = extractFields(kx, qr, 'Ice Maghreb');
+ok('found by RC (Rc: layout)', g2.found && g2.fields.created === '2009');
+const rr = compare(qr, [{ domain: 'a.ma', url: 'u1', ...g1 }, { domain: 'b.net', url: 'u2', ...g2 },
+  { domain: 'c.ma', url: 'u3', found: true, fields: { rc: '206367 Rabat', ice: '001999999000011', name: 'Autre Société' } }]);
+ok('exists with 2 sites, other city ignored', rr.verdict === 'exists' && rr.sourceCount === 2, rr.verdict + ' ' + rr.sourceCount);
+ok('RC green', rr.fields.find(x => x.key === 'rc').status === 'ok');
+ok('RC written with a dot', extractFields('Société X\nRC n° 206.367 Casablanca\nCapital 100 000 DH', qr, 'X').fields.capital === '100 000 DH');
+ok('unrelated page not found', !extractFields('RC 999 Rabat Capital 5 000', qr, 'Y').found);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
