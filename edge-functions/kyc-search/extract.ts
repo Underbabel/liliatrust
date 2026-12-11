@@ -27,6 +27,11 @@ export function companyWindow(text: string, q: KycQuery, size = 2500): string | 
     const re = new RegExp(ice.split('').join('\\s?'));
     const m = re.exec(text); if (m) i = m.index;
   }
+  const rcq = normRc(q.rc);
+  if (i < 0 && rcq) {                    // "RC 206367", "Rc: 206.367", "Registre de commerce n° 206367"
+    const re = new RegExp(String.raw`(?:\bR\.?\s?C\.?|registre (?:de|du) commerce|trade register)\s*(?:n°|no|:|-)?\s*0*` + rcq.split('').join('[.\\s]?') + String.raw`(?!\d)`, 'i');
+    const m = re.exec(text); if (m) i = m.index;
+  }
   if (i < 0 && q.name) {
     const t = normText(q.name);
     const plain = normText(text);
@@ -88,6 +93,6 @@ export function extractFields(text: string, q: KycQuery, title = ''): { found: b
     if (t && t.length <= 120) f.name = t;
   }
   // Page that mentions the company only in passing (no identifier at all, name not matching) = not a record
-  const identified = !!(f.ice || f.rc) || nameMatch(q.name, f.name);
+  const identified = !!(f.ice || f.rc) || (!!q.name && nameMatch(q.name, f.name));
   return { found: identified, fields: f };
 }

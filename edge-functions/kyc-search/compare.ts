@@ -143,7 +143,13 @@ export function relation(q: KycQuery, f: Fields): 'same' | 'conflict' | 'other' 
     return f.name && q.name && !nameOk ? 'conflict' : 'same';
   }
   const rcQ = normRc(q.rc), rcS = normRc(f.rc);
-  if (rcQ && rcS && rcQ === rcS && (nameOk || same('city', q.city, f.city))) return 'same';
+  if (rcQ && rcS && rcQ === rcS) {
+    const cityS = f.city || String(f.rc).replace(/^[^A-Za-zÀ-ÿ]+/, '').trim();   // "206367 Casablanca" -> Casablanca
+    if (nameOk || same('city', q.city, cityS)) return 'same';
+    // RC only (no name typed): same number in the same city, or no city on either side to contradict it
+    if (!q.name && (!q.city || !cityS)) return 'same';
+    return 'other';                                      // same number, another city's register
+  }
   if (rcQ && rcS && rcQ !== rcS && nameOk && q.city && f.city && same('city', q.city, f.city)) return 'other'; // namesake
   if (nameOk) return 'same';
   return 'other';
