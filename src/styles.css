@@ -424,3 +424,5 @@ html[lang=ar] body,html[lang=ar] button,html[lang=ar] input,html[lang=ar] select
 .kyc-table td{overflow-wrap:anywhere;white-space:normal!important}
 .kyc-table td:nth-child(4){white-space:nowrap!important}
 @media (max-width:640px){.kyc-table th:nth-child(2),.kyc-table td:nth-child(2){display:none}.kyc-table th:nth-child(4){width:110px}}
+.kyc-ompic{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.kyc-ompic small{text-transform:none;letter-spacing:0;font-weight:500}
