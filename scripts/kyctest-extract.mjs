@@ -1,6 +1,6 @@
 // Tests of the free-mode extraction rules (no network).  Run: node --experimental-strip-types scripts/kyctest-extract.mjs
 import { extractFields, companyWindow } from '../edge-functions/kyc-search/extract.ts';
-import { compare } from '../edge-functions/kyc-search/compare.ts';
+import { compare, nameMatch } from '../edge-functions/kyc-search/compare.ts';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('  PASS', name); } else { fail++; console.log('  FAIL', name, extra); } };
@@ -103,6 +103,31 @@ ok('exists with 2 sites, other city ignored', rr.verdict === 'exists' && rr.sour
 ok('RC green', rr.fields.find(x => x.key === 'rc').status === 'ok');
 ok('RC written with a dot', extractFields('Société X\nRC n° 206.367 Casablanca\nCapital 100 000 DH', qr, 'X').fields.capital === '100 000 DH');
 ok('unrelated page not found', !extractFields('RC 999 Rabat Capital 5 000', qr, 'Y').found);
+
+console.log('== name with typos (name only)');
+ok('missing letter', nameMatch('Ice Magreb', 'ICE MAGHREB'));
+ok('extra legal words + dash', nameMatch('ICE-MAGHREB SARL', 'Ice Maghreb'));
+ok('Ste prefix', nameMatch('Ste Ice Maghreb', 'ICE MAGHREB'));
+ok('swapped letters', nameMatch('Transprot Khoumassi', 'Societe De Transport Khoumassi'));
+ok('accent / case', nameMatch('societe generale electrique', 'Société Générale Électrique SA'));
+ok('NOT: ICE NET vs ICE MAGHREB', !nameMatch('ICE NET', 'ICE MAGHREB'));
+ok('NOT: ICE AFRICA vs ICE MAGHREB', !nameMatch('ICE AFRICA', 'ICE MAGHREB'));
+ok('NOT: Atlas Negoce vs Atlas Transport', !nameMatch('Atlas Negoce', 'Atlas Transport'));
+ok('NOT: Optima vs Optimus', !nameMatch('Optima', 'Optimus Telecom'));
+const qn = { name: 'Ice Magreb' };
+const n1 = extractFields(pj, qn, 'Ice Maghreb - Casablanca');
+ok('name only: record read, RC + ICE extracted', n1.found && n1.fields.rc === '206367 Casablanca' && n1.fields.ice === '000203949000067', JSON.stringify(n1.fields));
+ok('name as written on the page', n1.fields.name === 'Ice Maghreb', n1.fields.name);
+const n2 = extractFields(kx, qn, 'Ice Maghreb');
+const rn = compare(qn, [{ domain: 'a.ma', url: 'u1', ...n1 }, { domain: 'b.net', url: 'u2', ...n2 }]);
+const G = k => rn.fields.find(x => x.key === k);
+ok('name only: exists, 2 sites', rn.verdict === 'exists' && rn.sourceCount === 2, rn.verdict);
+ok('name green despite typo', G('name').status === 'ok', JSON.stringify(G('name')));
+ok('RC found by 2 sites -> green', G('rc').status === 'ok' && G('rc').value === '206367 Casablanca', JSON.stringify(G('rc')));
+ok('ICE found by 2 sites -> green', G('ice').status === 'ok');
+const listing = `ICE NET\nRC 449196 Rabat ICE 000111222000033\n${'z '.repeat(1500)}\nICE MAGHREB SARL\nRC 206367 Casablanca\nICE 000203949000067`;
+const n3 = extractFields(listing, qn, 'Annuaire');
+ok('listing: our company block, not the namesake', n3.fields.rc === '206367 Casablanca', JSON.stringify(n3.fields));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
