@@ -4,10 +4,10 @@
 src/            front-end découpé (head, styles.css, body.html, js/00…33, tail)
 build.mjs       assemble src/ → dist/index.html (production ou staging)
 env/            URL + clé publishable Supabase par environnement
-sql/            liliatrust_database.sql (idempotent, section 12 toujours en dernier)
-edge-functions/ admin-create-user, admin-update-user, admin-disable-user
-docs/           STAGING.md, WORKFLOW.md, MONITORING.md
-scripts/        dbtest.mjs (tests SQL, PostgreSQL embarqué)
+sql/            liliatrust_database.sql (idempotent, section 12 toujours en dernier), puis kyc_web_search.sql
+edge-functions/ admin-create-user, admin-update-user, admin-disable-user, kyc-search (KYC web)
+docs/           STAGING.md, WORKFLOW.md, MONITORING.md, KYC.md
+scripts/        dbtest.mjs (tests SQL, PostgreSQL embarqué), kyctest.mjs + kyctest-extract.mjs (KYC)
 ```
 
 ## Commandes

@@ -50,6 +50,8 @@ window.fiche = function(id, noScroll){
       </div>
     </div>
 
+    ${c.typeEnt === 'entreprise' && !c.anonymizedAt ? '<div id="kyc-fiche"></div>' : ''}
+
     ${window.isStaff() ? `<div class="sec">
       <div class="sec-head sh-2">Workflows Actifs & Suivi des Tickets</div>
       <div class="sec-body tint-2">
@@ -98,6 +100,7 @@ window.fiche = function(id, noScroll){
       <button class="sec" ${c.anonymizedAt ? 'disabled' : ''} onclick="window.anonymizeClient('${esc(c.id)}', this)">Anonymiser</button>
       <button class="ko" onclick="window.eraseClient('${esc(c.id)}', this)">Effacer définitivement</button>
     </div>` : ''}`;
+  if (c.typeEnt === 'entreprise' && !c.anonymizedAt) window.loadKycFiche(c.id);
   if (!noScroll) fi.scrollIntoView();
 };
 
