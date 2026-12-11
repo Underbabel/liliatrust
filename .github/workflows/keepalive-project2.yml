@@ -1,0 +1,28 @@
+name: Supabase keep-alive (projet 2)
+
+on:
+  schedule:
+    - cron: "23 6 * * 1,4"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/keepalive-project2.yml"
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.PROJECT2_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.PROJECT2_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          status=$(curl -s -o response.json -w "%{http_code}" \
+            "$SUPABASE_URL/rest/v1/keep_alive?select=id&limit=1" \
+            -H "apikey: $SUPABASE_KEY")
+          echo "HTTP $status"
+          cat response.json; echo
+          if [ "$status" -ne 200 ]; then
+            echo "Keep-alive ping failed"
+            exit 1
+          fi
