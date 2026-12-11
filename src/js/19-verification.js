@@ -41,12 +41,12 @@ window.tab = function(t){
     tb.innerHTML = `<div class="card" style="border-top:4px solid var(--sf)">
       <h3>KYC Entreprise (recherche web)</h3>
       <div class="f">
-        <div><label>Nom *</label><input id="kyc-name" placeholder="Nom entreprise" required></div>
-        <div><label>ICE *</label><input id="ki" placeholder="15 chiffres" inputmode="numeric" maxlength="20" required></div>
-        <div><label>RC/CNE *</label><input id="kyc-rc" placeholder="RC" required></div>
-        <div><label>Ville</label><input id="kyc-city" placeholder="Ville du siège"></div>
-        <div><label>Téléphone *</label><input id="kyc-phone1" placeholder="Téléphone" required></div>
-        <div><label>Adresse *</label><input id="kyc-adresse" placeholder="Adresse" required></div>
+        <div><label>RC *</label><input id="kyc-rc" placeholder="N° RC" inputmode="numeric" required></div>
+        <div><label>Ville</label><input id="kyc-city" placeholder="Ville du RC"></div>
+        <div><label>Nom</label><input id="kyc-name" placeholder="Nom entreprise"></div>
+        <div><label>ICE</label><input id="ki" placeholder="15 chiffres" inputmode="numeric" maxlength="20"></div>
+        <div><label>Téléphone</label><input id="kyc-phone1" placeholder="Téléphone"></div>
+        <div><label>Adresse</label><input id="kyc-adresse" placeholder="Adresse"></div>
       </div>
       <p class="note">Le KYC interroge les annuaires d’entreprises marocains et d’autres sources publiques, puis compare les informations site par site. Durée : 30 à 90 secondes.</p>
       <button id="kyc-run" onclick="window.kyc()">Lancer le KYC</button><div id="rs"></div>
@@ -119,13 +119,14 @@ window.renderKyc = function(check) {
 
 window.kyc = async function(force){
   const name = val('kyc-name'), rcCne = val('kyc-rc'), ice = val('ki').replace(/\s/g, ''), phone1 = val('kyc-phone1'), adresse = val('kyc-adresse'), city = val('kyc-city');
-  if (!name || !rcCne || !ice || !phone1 || !adresse) { window.toast('Remplir les champs obligatoires (*)'); return; }
-  if (!/^\d{15}$/.test(ice)) { window.toast('L’ICE doit comporter 15 chiffres.'); return; }
+  if (!rcCne) { window.toast('Remplir les champs obligatoires (*)'); return; }
+  if (ice && !/^\d{15}$/.test(ice)) { window.toast('L’ICE doit comporter 15 chiffres.'); return; }
   const rs = $('rs'), btn = $('kyc-run');
   if (window._kycBusy) return;
   window._kycBusy = true; if (btn) btn.disabled = true;
   try {
-    const client = await window.ensureClient({ nom: name, typeEnt: 'entreprise', rcCne, ice, phone1, adresse: [adresse, city].filter(Boolean).join(', ') });
+    // A client record needs a name: without it, the KYC runs on the RC only and is not attached to a client
+    const client = name ? await window.ensureClient({ nom: name, typeEnt: 'entreprise', rcCne, ice, phone1, adresse: [adresse, city].filter(Boolean).join(', ') }) : null;
     if (rs) rs.innerHTML = `<div class="kyc-wait"><span class="kyc-spin"></span><div><b>Recherche en cours…</b><br>
       <small>Annuaires d’entreprises, sources publiques, lecture des fiches puis comparaison. 30 à 90 secondes.</small></div></div>`;
     let check;
@@ -136,7 +137,7 @@ window.kyc = async function(force){
       return;
     }
     stats.kyc++;
-    if (!check.cached) window.recordUsage('KYC', ice);
+    if (!check.cached) window.recordUsage('KYC', ice || 'RC ' + rcCne);
     if (rs) rs.innerHTML = window.renderKyc(check);
 
     // Automatic vigilance incident (only on a fresh search, not when a recent result is re-used)
@@ -158,7 +159,7 @@ window.APP_ROWS.push(
   ['KYC Entreprise (recherche web)', 'Company KYC (web search)', 'معرفة عميل الشركة (بحث على الويب)'],
   ['15 chiffres', '15 digits', '15 رقمًا'],
   ['Ville', 'City', 'المدينة'],
-  ['Ville du siège', 'Head office city', 'مدينة المقر'],
+  ['Ville du RC', 'City of the RC', 'مدينة السجل التجاري'], ['N° RC', 'RC no.', 'رقم السجل التجاري'],
   ['Le KYC interroge les annuaires d’entreprises marocains et d’autres sources publiques, puis compare les informations site par site. Durée : 30 à 90 secondes.',
    'KYC queries Moroccan company directories and other public sources, then compares the information site by site. Takes 30 to 90 seconds.',
    'يستعلم KYC من أدلة الشركات المغربية ومصادر عامة أخرى، ثم يقارن المعلومات موقعًا بموقع. المدة: من 30 إلى 90 ثانية.'],
